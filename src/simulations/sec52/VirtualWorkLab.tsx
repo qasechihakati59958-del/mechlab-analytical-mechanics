@@ -47,11 +47,20 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
     if (typeof params.thetaDeg === 'number') setThetaDeg(params.thetaDeg);
     if (typeof params.loadP === 'number') {
       setLoadP(params.loadP);
-      const thRad = ((typeof params.thetaDeg === 'number' ? params.thetaDeg : thetaDeg) * Math.PI) / 180;
-      const eqF = (2 * G + params.loadP) * Math.tan(thRad);
-      setPullF(Number(eqF.toFixed(1)));
+      if (typeof params.pullF === 'number') {
+        setPullF(params.pullF);
+      } else {
+        const thRad = ((typeof params.thetaDeg === 'number' ? params.thetaDeg : thetaDeg) * Math.PI) / 180;
+        const eqF = (2 * G + params.loadP) * Math.tan(thRad);
+        setPullF(Number(eqF.toFixed(1)));
+      }
+    } else if (typeof params.pullF === 'number') {
+      setPullF(params.pullF);
     }
     if (typeof params.deltaQ === 'number') setDeltaQ(params.deltaQ);
+    if (typeof params.sphThetaDeg === 'number') setSphThetaDeg(params.sphThetaDeg);
+    if (typeof params.sphV0 === 'number') setSphV0(params.sphV0);
+    if (typeof params.deltaR === 'number') setDeltaR(params.deltaR);
     setHighlighted(true);
     const id = window.setTimeout(() => setHighlighted(false), 1000);
     return () => window.clearTimeout(id);

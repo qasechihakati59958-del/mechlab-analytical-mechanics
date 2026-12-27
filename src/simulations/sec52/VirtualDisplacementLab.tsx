@@ -23,9 +23,10 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
   const [tab, setTab] = useState<TabKey>('wedge');
   const [highlighted, setHighlighted] = useState(false);
 
-  // 共享冻结时间控制（δt = 0）与虚位移滑块 δs
+  // 共享冻结时间控制（δt = 0）、虚位移滑块 δs 与演化倍速
   const [frozen, setFrozen] = useState(true);
   const [deltaS, setDeltaS] = useState(0.75);
+  const [animSpeed, setAnimSpeed] = useState(1);
 
   // Tab 1: 平动光滑斜面
   const [alphaDeg, setAlphaDeg] = useState(35);
@@ -48,6 +49,7 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
     if (targetTab) setTab(targetTab as TabKey);
     if (typeof params.alphaDeg === 'number') setAlphaDeg(params.alphaDeg);
     if (typeof params.uVel === 'number') setUVel(params.uVel);
+    if (typeof params.omega === 'number') setOmega(params.omega);
     if (typeof params.deltaS === 'number') setDeltaS(params.deltaS);
     if (typeof params.frozen === 'boolean') setFrozen(params.frozen);
     setHighlighted(true);
@@ -62,7 +64,7 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
 
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      const dt = Math.min((now - last) / 1000, 0.035);
+      const dt = Math.min((now - last) / 1000, 0.035) * animSpeed;
       last = now;
       const st = stateRef.current;
       st.t += dt;
@@ -76,7 +78,7 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
       } else {
         st.rodAngle += omega * dt;
         // 光滑旋转直杆上小珠 r(t) 离心滑出：r̈ = ω² r
-        st.rBead += (0.55 * omega * st.rBead) * dt;
+        st.rBead += 0.55 * omega * st.rBead * dt;
         if (st.rBead > 2.05) {
           st.rBead = 0.65;
         }
@@ -85,7 +87,7 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [frozen, tab, alphaDeg, uVel, omega]);
+  }, [frozen, tab, alphaDeg, uVel, omega, animSpeed]);
 
   // 计算当前实位移 dr、虚位移 δr、约束反力 N 及其所做实功与虚功
   const physics = useMemo(() => {
@@ -226,6 +228,8 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
             onReset={reset}
             playLabel="演化"
             pauseLabel="冻结"
+            speed={animSpeed}
+            onSpeedChange={setAnimSpeed}
           />
         </>
       }

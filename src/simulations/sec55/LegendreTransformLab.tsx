@@ -27,6 +27,8 @@ export const LegendreTransformLab: React.FC<{ activePreset: SimulationPresetProp
     const { tab: targetTab, params } = activePreset.payload;
     if (targetTab) setTab(targetTab as LegendreTab);
     if (typeof params.qdot === 'number') setQdot(params.qdot);
+    if (typeof params.mass === 'number') setMass(params.mass);
+    if (typeof params.vOffset === 'number') setVOffset(params.vOffset);
     setHighlighted(true);
     const id = window.setTimeout(() => setHighlighted(false), 1000);
     return () => window.clearTimeout(id);

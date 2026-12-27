@@ -1,14 +1,17 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CHAPTER_SECTIONS } from './data/curriculum';
 import { ExamplePresetPayload, MainView, SectionId } from './types/curriculum';
 import { TopNav } from './components/layout/TopNav';
 import { SidebarTree } from './components/layout/SidebarTree';
+import { StartHereView } from './components/views/StartHereView';
 import { KnowledgeView } from './components/views/KnowledgeView';
 import { ModelsOverview } from './components/views/ModelsOverview';
 import { SymbolsCheatSheet } from './components/views/SymbolsCheatSheet';
 
+const PROGRESS_KEY = 'mechlab_ch5_completed_v1';
+
 export const App: React.FC = () => {
-  const [activeView, setActiveView] = useState<MainView>('knowledge');
+  const [activeView, setActiveView] = useState<MainView>('guide');
   const [activeSectionId, setActiveSectionId] = useState<SectionId>('5.1');
   const [activeSubsectionId, setActiveSubsectionId] = useState<string | undefined>('5.1.1');
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -16,6 +19,29 @@ export const App: React.FC = () => {
     nonce: number;
     payload: ExamplePresetPayload;
   } | null>(null);
+  const [completedSections, setCompletedSections] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = window.localStorage.getItem(PROGRESS_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(completedSections));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [completedSections]);
+
+  const handleToggleComplete = useCallback((sectionId: SectionId, forceTrue?: boolean) => {
+    setCompletedSections((prev) => ({
+      ...prev,
+      [sectionId]: forceTrue ? true : !prev[sectionId],
+    }));
+  }, []);
 
   const currentSection = useMemo(
     () => CHAPTER_SECTIONS.find((s) => s.id === activeSectionId) ?? CHAPTER_SECTIONS[0],
@@ -45,7 +71,7 @@ export const App: React.FC = () => {
     window.setTimeout(() => {
       const el = document.getElementById(preset.modelId);
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
     }, 50);
   }, []);
@@ -64,12 +90,22 @@ export const App: React.FC = () => {
         onToggleSidebar={() => setSidebarOpen((v) => !v)}
       />
 
+      {activeView === 'guide' && (
+        <main className="min-h-[calc(100vh-3.5rem)] bg-white">
+          <StartHereView
+            completedSections={completedSections}
+            onStartSection={(id) => handleSelectSection(id)}
+          />
+        </main>
+      )}
+
       {activeView === 'knowledge' && (
         <div className="flex min-h-[calc(100vh-3.5rem)] w-full">
           <SidebarTree
             sections={CHAPTER_SECTIONS}
             activeSectionId={activeSectionId}
             activeSubsectionId={activeSubsectionId}
+            completedSections={completedSections}
             onSelectSection={handleSelectSection}
             open={sidebarOpen}
           />
@@ -78,6 +114,8 @@ export const App: React.FC = () => {
               section={currentSection}
               allSections={CHAPTER_SECTIONS}
               activePreset={activePreset}
+              completedSections={completedSections}
+              onToggleComplete={handleToggleComplete}
               onApplyPreset={handleApplyPreset}
               onSelectSection={handleSelectSection}
             />

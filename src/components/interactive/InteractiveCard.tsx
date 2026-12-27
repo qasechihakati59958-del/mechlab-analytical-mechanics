@@ -204,9 +204,12 @@ interface PlayControlsProps {
   playLabel?: string;
   pauseLabel?: string;
   resetLabel?: string;
+  speed?: number;
+  onSpeedChange?: (speed: number) => void;
+  speedOptions?: number[];
 }
 
-/** 极简播放/暂停与重置按钮组 */
+/** 极简播放/暂停、倍速调节与重置按钮组 */
 export const PlayControls: React.FC<PlayControlsProps> = ({
   playing,
   onTogglePlay,
@@ -214,9 +217,12 @@ export const PlayControls: React.FC<PlayControlsProps> = ({
   playLabel = '播放',
   pauseLabel = '暂停',
   resetLabel = '重置',
+  speed,
+  onSpeedChange,
+  speedOptions = [0.2, 0.5, 1, 2],
 }) => {
   return (
-    <div className="inline-flex items-center gap-1.5">
+    <div className="inline-flex flex-wrap items-center gap-1.5">
       <button
         type="button"
         onClick={onTogglePlay}
@@ -225,6 +231,34 @@ export const PlayControls: React.FC<PlayControlsProps> = ({
         {playing ? <Pause className="h-3.5 w-3.5 text-[#4F6D9A]" /> : <Play className="h-3.5 w-3.5 text-[#0F172A]" />}
         <span>{playing ? pauseLabel : playLabel}</span>
       </button>
+
+      {typeof speed === 'number' && onSpeedChange && (
+        <div
+          className="inline-flex items-center rounded-md border border-[#E2E8F0] bg-white p-0.5"
+          role="group"
+          aria-label="动画速度"
+        >
+          <span className="px-1.5 text-[11px] text-[#94A3B8] select-none">倍速</span>
+          {speedOptions.map((opt) => {
+            const active = Math.abs(speed - opt) < 0.01;
+            return (
+              <button
+                key={opt}
+                type="button"
+                onClick={() => onSpeedChange(opt)}
+                className={`rounded px-1.5 py-0.5 font-mono text-[11.5px] transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#0F172A] font-semibold text-white'
+                    : 'text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
+                }`}
+              >
+                {opt}×
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <button
         type="button"
         onClick={onReset}

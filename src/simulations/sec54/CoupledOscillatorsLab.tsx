@@ -23,6 +23,7 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
   const [x1Init, setX1Init] = useState(1.0);
   const [x2Init, setX2Init] = useState(0.0);
   const [playing, setPlaying] = useState(true);
+  const [animSpeed, setAnimSpeed] = useState(1);
   const [highlighted, setHighlighted] = useState(false);
 
   const timeRef = useRef(0);
@@ -48,18 +49,13 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
       };
     }
     if (tab === 'co2') {
-      // 线性对称三原子分子 O(m=1) - C(M=0.75) - O(m=1)，化学键刚度 k = 1.6 + kPrime
-      // 消除质心平动后的两个内部伸缩简正模：
-      // 对称伸缩模 Q1: u_O1 = -u_O2, u_C = 0, ω1 = sqrt(k / m)
-      // 反对称伸缩模 Q2: u_O1 = u_O2, u_C = -(2m/M) u_O1, ω2 = sqrt(k*(1 + 2m/M)/m)
       const mO = 1.0;
       const mC = 0.75;
       const kBond = 1.8 + kPrime * 2.2;
       const omega1 = Math.sqrt(kBond / mO);
       const omega2 = Math.sqrt((kBond * (1 + (2 * mO) / mC)) / mO);
-      // 将两侧氧原子初位移 (x1Init, x2Init) 投影到对称 (u1=-u2) 与反对称 (u1=u2) 模式
-      const A1 = (x1Init - x2Init) / Math.SQRT2; // 对称伸缩模幅值
-      const A2 = (x1Init + x2Init) / Math.SQRT2; // 反对称伸缩模幅值
+      const A1 = (x1Init - x2Init) / Math.SQRT2;
+      const A2 = (x1Init + x2Init) / Math.SQRT2;
       return {
         omega1,
         omega2,
@@ -71,7 +67,6 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
         massRatio2mOverM: (2 * mO) / mC,
       };
     }
-    // 三弹簧双质点：wall - k(=2.5) - m1(=1) - k' - m2(=1.25) - k(=2.5) - wall
     const kWall = 2.5;
     const nm = solve2DNormalModes(kWall + kPrime * 2.2, -kPrime * 2.2, kWall + kPrime * 2.2, 1.0, 1.25);
     const A1 = nm.v1[0] * 1.0 * x1Init + nm.v1[1] * 1.25 * x2Init;
@@ -91,15 +86,15 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
     if (mode === 'sym') {
       if (targetTab === 'co2') {
         setX1Init(1.0);
-        setX2Init(-1.0); // 对称伸缩：两氧反相背离碳原子
+        setX2Init(-1.0);
       } else {
         setX1Init(1.0);
-        setX2Init(1.0); // 同相摆动
+        setX2Init(1.0);
       }
     } else if (mode === 'antisym') {
       if (targetTab === 'co2') {
         setX1Init(1.0);
-        setX2Init(1.0); // 反对称伸缩：两氧同向，中心碳反向
+        setX2Init(1.0);
       } else {
         setX1Init(1.0);
         setX2Init(-1.0);
@@ -135,14 +130,14 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
     let last = performance.now();
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      const dt = Math.min((now - last) / 1000, 0.035);
+      const dt = Math.min((now - last) / 1000, 0.035) * animSpeed;
       last = now;
       timeRef.current += dt;
       setTick((n) => (n + 1) % 10000);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [playing]);
+  }, [playing, animSpeed]);
 
   const evalAt = (t: number) => {
     const Q1 = modal.A1 * Math.cos(modal.omega1 * t);
@@ -220,6 +215,8 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
               timeRef.current = 0;
               setTick((n) => n + 1);
             }}
+            speed={animSpeed}
+            onSpeedChange={setAnimSpeed}
           />
         </>
       }

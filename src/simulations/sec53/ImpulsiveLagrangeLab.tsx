@@ -21,6 +21,7 @@ export const ImpulsiveLagrangeLab: React.FC<{ activePreset: SimulationPresetProp
   const [impulseMag, setImpulseMag] = useState(3.0);
   const [impacted, setImpacted] = useState(true);
   const [playing, setPlaying] = useState(false);
+  const [animSpeed, setAnimSpeed] = useState(0.5);
   const [highlighted, setHighlighted] = useState(false);
 
   const animRef = useRef({
@@ -100,7 +101,7 @@ export const ImpulsiveLagrangeLab: React.FC<{ activePreset: SimulationPresetProp
     return () => window.clearTimeout(id);
   }, [activePreset]);
 
-  // 冲击后慢动作运动展示（一阶瞬时惯性展开，清晰展现刚体平动+双杆绕铰链旋转）
+  // 冲击后可调倍速慢动作运动展示
   useEffect(() => {
     if (!playing || !impacted) return;
     let raf = 0;
@@ -108,7 +109,7 @@ export const ImpulsiveLagrangeLab: React.FC<{ activePreset: SimulationPresetProp
 
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      const dt = Math.min((now - last) / 1000, 0.035) * 0.25; // 0.25x 慢动作
+      const dt = Math.min((now - last) / 1000, 0.035) * 0.4 * animSpeed;
       last = now;
       const st = animRef.current;
       st.t += dt;
@@ -127,7 +128,7 @@ export const ImpulsiveLagrangeLab: React.FC<{ activePreset: SimulationPresetProp
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [playing, impacted, solution, initAngles]);
+  }, [playing, impacted, solution, initAngles, animSpeed]);
 
   const formulaLatex = useMemo(() => {
     return `\\Delta p_\\alpha = \\left(\\frac{\\partial T}{\\partial \\dot{q}_\\alpha}\\right)_+ - 0 = Q_\\alpha^* \\implies \\dot{x}_B^+ = \\textcolor{#4F6D9A}{${fmt(solution.vxB, 2)}},\\; \\dot{y}_B^+ = \\textcolor{#4F6D9A}{${fmt(solution.vyB, 2)}},\\; \\dot{\\phi}_1^+ = \\textcolor{#D99B26}{${fmt(solution.w1, 2)}},\\; \\dot{\\phi}_2^+ = \\textcolor{#0D9488}{${fmt(solution.w2, 2)}}`;
@@ -198,6 +199,9 @@ export const ImpulsiveLagrangeLab: React.FC<{ activePreset: SimulationPresetProp
             onReset={resetPose}
             playLabel="慢动作"
             pauseLabel="定格 t=0⁺"
+            speed={animSpeed}
+            onSpeedChange={setAnimSpeed}
+            speedOptions={[0.1, 0.25, 0.5, 1]}
           />
         </>
       }

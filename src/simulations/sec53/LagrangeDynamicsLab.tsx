@@ -28,6 +28,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
 }) => {
   const [tab, setTab] = useState<TabKey>('hoop');
   const [highlighted, setHighlighted] = useState(false);
+  const [animSpeed, setAnimSpeed] = useState(1);
 
   // Tab 1: 可动光滑斜面
   const [massRatio, setMassRatio] = useState(2.0); // M / m
@@ -46,8 +47,8 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
   const [hoopTheta0, setHoopTheta0] = useState(0.42);
   const [hoopRightMode, setHoopRightMode] = useState<'veff' | 'energy'>('veff');
   const [hPlaying, setHPlaying] = useState(true);
-  const hoopParamsRef = useRef({ omega: 4.2, playing: true });
-  hoopParamsRef.current = { omega: hoopOmega, playing: hPlaying };
+  const hoopParamsRef = useRef({ omega: 4.2, playing: true, speed: 1 });
+  hoopParamsRef.current = { omega: hoopOmega, playing: hPlaying, speed: animSpeed };
   const hoopRef = useRef({
     t: 0,
     ringPhi: 0,
@@ -60,8 +61,8 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
   const [sphPphi, setSphPphi] = useState(1.15);
   const [sphTh0, setSphTh0] = useState(1.05);
   const [sPlaying, setSPlaying] = useState(true);
-  const sphParamsRef = useRef({ pPhi: 1.15, playing: true });
-  sphParamsRef.current = { pPhi: sphPphi, playing: sPlaying };
+  const sphParamsRef = useRef({ pPhi: 1.15, playing: true, speed: 1 });
+  sphParamsRef.current = { pPhi: sphPphi, playing: sPlaying, speed: animSpeed };
   const sphRef = useRef({
     t: 0,
     y: [1.05, 0, 0], // [theta, dtheta, phi]
@@ -112,12 +113,19 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
     setDTick((n) => n + 1);
   };
 
-  // 例题参数联动
+  // 例题与导学步骤参数联动
   useEffect(() => {
     if (!activePreset || activePreset.payload.modelId !== 'model-5-3-1') return;
     const { tab: targetTab, params } = activePreset.payload;
     if (targetTab) setTab(targetTab as TabKey);
-    if (targetTab === 'hoop') {
+    if (targetTab === 'wedge') {
+      if (typeof params.massRatio === 'number') setMassRatio(params.massRatio);
+      if (typeof params.wedgeAlphaDeg === 'number') setWedgeAlphaDeg(params.wedgeAlphaDeg);
+      const nvx = typeof params.initVx === 'number' ? params.initVx : initVx;
+      if (typeof params.initVx === 'number') setInitVx(nvx);
+      resetWedge(nvx);
+      setWPlaying(true);
+    } else if (targetTab === 'hoop') {
       const nw = typeof params.omega === 'number' ? params.omega : 4.4;
       const nt = typeof params.theta0 === 'number' ? params.theta0 : 0.35;
       setHoopOmega(nw);
@@ -151,7 +159,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
 
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      const dt = Math.min((now - last) / 1000, 0.03) * 0.48;
+      const dt = Math.min((now - last) / 1000, 0.03) * 0.48 * animSpeed;
       last = now;
       const st = wedgeRef.current;
       const res = rk4Substep(ode, st.t, st.y, dt, 4);
@@ -171,7 +179,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, wPlaying, massRatio, wedgeAlphaDeg, initVx]);
+  }, [tab, wPlaying, massRatio, wedgeAlphaDeg, initVx, animSpeed]);
 
   // Tab 4: 双摆 RK4 循环
   useEffect(() => {
@@ -202,7 +210,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
 
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      const dt = Math.min((now - last) / 1000, 0.03);
+      const dt = Math.min((now - last) / 1000, 0.03) * animSpeed;
       last = now;
       const s = dpRef.current;
       const r1 = rk4Substep(dpOde, s.t, s.y1, dt, 8);
@@ -228,7 +236,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [tab, dPlaying]);
+  }, [tab, dPlaying, animSpeed]);
 
   // 计算球面摆能量与转折点区间
   const sphEnergy = useMemo(() => {
@@ -339,6 +347,8 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               playing={wPlaying}
               onTogglePlay={() => setWPlaying((p) => !p)}
               onReset={() => resetWedge(initVx)}
+              speed={animSpeed}
+              onSpeedChange={setAnimSpeed}
             />
           </>
         ) : tab === 'hoop' ? (
@@ -386,6 +396,8 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               playing={hPlaying}
               onTogglePlay={() => setHPlaying((p) => !p)}
               onReset={() => resetHoop(hoopTheta0)}
+              speed={animSpeed}
+              onSpeedChange={setAnimSpeed}
             />
           </>
         ) : tab === 'spherical' ? (
@@ -423,6 +435,8 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               playing={sPlaying}
               onTogglePlay={() => setSPlaying((p) => !p)}
               onReset={() => resetSph(sphTh0)}
+              speed={animSpeed}
+              onSpeedChange={setAnimSpeed}
             />
           </>
         ) : (
@@ -474,6 +488,8 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               playing={dPlaying}
               onTogglePlay={() => setDPlaying((p) => !p)}
               onReset={() => resetDp(dpTh1, dpTh2)}
+              speed={animSpeed}
+              onSpeedChange={setAnimSpeed}
             />
           </>
         )
@@ -663,8 +679,9 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
 
               let frameCnt = 0;
               return {
-                onFrame: (dt) => {
-                  const { omega, playing } = hoopParamsRef.current;
+                onFrame: (rawDt) => {
+                  const { omega, playing, speed } = hoopParamsRef.current;
+                  const dt = rawDt * speed;
                   const s = hoopRef.current;
                   const physR = 1.0;
 
@@ -937,8 +954,9 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
 
               let fCnt = 0;
               return {
-                onFrame: (dt) => {
-                  const { pPhi, playing } = sphParamsRef.current;
+                onFrame: (rawDt) => {
+                  const { pPhi, playing, speed } = sphParamsRef.current;
+                  const dt = rawDt * speed;
                   const s = sphRef.current;
                   if (playing) {
                     const ode = (_t: number, y: readonly number[]) => {

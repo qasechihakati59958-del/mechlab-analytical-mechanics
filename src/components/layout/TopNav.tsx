@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, LayoutGrid, Sigma, PanelLeftClose, PanelLeft } from 'lucide-react';
+import { Compass, BookOpen, LayoutGrid, Sigma, PanelLeftClose, PanelLeft } from 'lucide-react';
 import { MainView } from '../../types/curriculum';
 
 interface TopNavProps {
@@ -10,9 +10,10 @@ interface TopNavProps {
 }
 
 const NAV_ITEMS: { id: MainView; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'guide', label: '零基础入门', icon: Compass },
   { id: 'knowledge', label: '知识库', icon: BookOpen },
-  { id: 'overview', label: '全部模型总览', icon: LayoutGrid },
-  { id: 'symbols', label: '符号速查表', icon: Sigma },
+  { id: 'overview', label: '全部模型', icon: LayoutGrid },
+  { id: 'symbols', label: '符号速查', icon: Sigma },
 ];
 
 /** 顶部极简学术导航栏：纯白底 #FFFFFF + 1px 淡灰底边 #E2E8F0 */

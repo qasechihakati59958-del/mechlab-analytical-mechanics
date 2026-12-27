@@ -34,6 +34,7 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
   const [q0, setQ0] = useState(1.65);
   const [p0, setP0] = useState(0.5);
   const [playing, setPlaying] = useState(true);
+  const [animSpeed, setAnimSpeed] = useState(1);
   const [highlighted, setHighlighted] = useState(false);
 
   const system = useMemo(() => {
@@ -67,7 +68,6 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
         sepE: null as number | null,
       };
     }
-    // Duffing 双势阱 V(q) = -0.5 q² + 0.25 q⁴
     return {
       V: (q: number) => -0.5 * q * q + 0.25 * q * q * q * q,
       dVdq: (q: number) => -q + q * q * q,
@@ -127,7 +127,7 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
 
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      const dt = Math.min((now - last) / 1000, 0.035);
+      const dt = Math.min((now - last) / 1000, 0.035) * animSpeed;
       last = now;
       const sub = 6;
       const h = dt / sub;
@@ -138,7 +138,6 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
           pt.q = next.q;
           pt.p = next.p;
         }
-        // 单摆整周转动时在相空间做周期回卷以便持续观察
         if (tab === 'pendulum') {
           if (pt.q > system.qMax) {
             pt.q -= 2 * Math.PI;
@@ -155,7 +154,7 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [playing, system, tab]);
+  }, [playing, system, tab, animSpeed]);
 
   const primary = particlesRef.current[0] ?? { q: q0, p: p0, E0: system.H(q0, p0) };
   const curE = system.H(primary.q, primary.p);
@@ -251,6 +250,8 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
             playing={playing}
             onTogglePlay={() => setPlaying((p) => !p)}
             onReset={() => resetParticles(q0, p0)}
+            speed={animSpeed}
+            onSpeedChange={setAnimSpeed}
           />
         </>
       }

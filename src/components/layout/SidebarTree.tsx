@@ -1,23 +1,25 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Search, X } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronRight, Search, X } from 'lucide-react';
 import { ChapterSection, SectionId } from '../../types/curriculum';
 
 interface SidebarTreeProps {
   sections: ChapterSection[];
   activeSectionId: SectionId;
   activeSubsectionId?: string;
+  completedSections: Record<string, boolean>;
   onSelectSection: (sectionId: SectionId, anchorId?: string) => void;
   open: boolean;
 }
 
 /**
  * 左侧固定目录树（宽 270px，可折叠）
- * 严格对齐周衍柏第 5 版 §5.1–§5.7 及其原书子目，当前阅读节左侧细竖线高亮
+ * 严格对齐周衍柏第 5 版 §5.1–§5.7 及其原书子目，显示掌握进度与细竖线高亮
  */
 export const SidebarTree: React.FC<SidebarTreeProps> = ({
   sections,
   activeSectionId,
   activeSubsectionId,
+  completedSections,
   onSelectSection,
   open,
 }) => {
@@ -33,6 +35,7 @@ export const SidebarTree: React.FC<SidebarTreeProps> = ({
   });
 
   const normalizedQuery = query.trim().toLowerCase();
+  const doneCount = sections.filter((s) => completedSections[s.id]).length;
 
   const filteredSections = useMemo(() => {
     if (!normalizedQuery) return sections;
@@ -62,14 +65,21 @@ export const SidebarTree: React.FC<SidebarTreeProps> = ({
       aria-label="第五章目录"
       className="academic-scroll sticky top-14 hidden h-[calc(100vh-3.5rem)] w-[270px] shrink-0 overflow-y-auto border-r border-[#E2E8F0] bg-[#FAFBFD] px-3.5 py-5 lg:block"
     >
-      {/* 课程标题 */}
+      {/* 课程标题与学习进度条 */}
       <div className="mb-3 px-1">
-        <div className="text-[11px] font-medium uppercase tracking-wider text-[#94A3B8]">
-          周衍柏 · 第 5 版
+        <div className="flex items-center justify-between text-[11px] font-medium text-[#94A3B8]">
+          <span>周衍柏 · 第 5 版</span>
+          <span className="font-mono text-[#0F766E]">已掌握 {doneCount}/{sections.length}</span>
         </div>
         <h2 className="mt-0.5 text-[15px] font-bold tracking-tight text-[#0F172A]">
           第五章 分析力学基础
         </h2>
+        <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+          <div
+            className="h-full rounded-full bg-[#0D9488] transition-all duration-300"
+            style={{ width: `${(doneCount / sections.length) * 100}%` }}
+          />
+        </div>
       </div>
 
       {/* 搜索输入框 */}
@@ -104,6 +114,7 @@ export const SidebarTree: React.FC<SidebarTreeProps> = ({
           filteredSections.map((sec) => {
             const isSectionActive = sec.id === activeSectionId;
             const isExpanded = normalizedQuery ? true : (expandedIds[sec.id] ?? isSectionActive);
+            const isDone = !!completedSections[sec.id];
 
             return (
               <div key={sec.id} className="select-none">
@@ -136,14 +147,17 @@ export const SidebarTree: React.FC<SidebarTreeProps> = ({
                       setExpandedIds((prev) => ({ ...prev, [sec.id]: true }));
                       onSelectSection(sec.id);
                     }}
-                    className={`flex flex-1 items-baseline gap-1.5 py-1.5 pr-2 text-left text-[13px] cursor-pointer ${
+                    className={`flex flex-1 items-center justify-between gap-1 py-1.5 pr-2 text-left text-[13px] cursor-pointer min-w-0 ${
                       isSectionActive
                         ? 'font-semibold text-[#0F172A]'
                         : 'font-medium text-[#334155] group-hover:text-[#0F172A]'
                     }`}
                   >
-                    <span className="font-mono text-[12px] text-[#4F6D9A]">{sec.code}</span>
-                    <span className="truncate">{sec.title}</span>
+                    <span className="flex items-baseline gap-1.5 min-w-0">
+                      <span className="font-mono text-[12px] text-[#4F6D9A] shrink-0">{sec.code}</span>
+                      <span className="truncate">{sec.title}</span>
+                    </span>
+                    {isDone && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0D9488]" />}
                   </button>
                 </div>
 

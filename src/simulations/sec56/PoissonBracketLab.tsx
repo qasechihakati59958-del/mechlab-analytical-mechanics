@@ -28,6 +28,7 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
 }) => {
   const [tab, setTab] = useState<PoissonTab>('geometry');
   const [highlighted, setHighlighted] = useState(false);
+  const [animSpeed, setAnimSpeed] = useState(1);
 
   // Tab 1: 2D 相空间泊松括号几何 {f, H}
   const [obs, setObs] = useState<ObservableId>('q');
@@ -43,16 +44,14 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
   const [showLx, setShowLx] = useState(true);
   const [showLy, setShowLy] = useState(true);
   const [kPlaying, setKPlaying] = useState(true);
-  const kParamsRef = useRef({ ecc: 0.42, tiltDeg: 32, showLx: true, showLy: true, playing: true });
-  kParamsRef.current = { ecc, tiltDeg, showLx, showLy, playing: kPlaying };
+  const kParamsRef = useRef({ ecc: 0.42, tiltDeg: 32, showLx: true, showLy: true, playing: true, speed: 1 });
+  kParamsRef.current = { ecc, tiltDeg, showLx, showLy, playing: kPlaying, speed: animSpeed };
 
   const makeInitialKepler = (e: number, tilt: number) => {
     const r0 = 1.6 * (1 - e);
     const mu = 4.5;
     const v0 = Math.sqrt((mu / 1.6) * ((1 + e) / (1 - e)));
     const rad = (tilt * Math.PI) / 180;
-    // 在倾斜轨道平面初始化：r = (r0, 0, 0), v = (0, v0 cos(tilt), v0 sin(tilt))
-    // 同时再绕 z 轴偏转 25° 令 Lx, Ly, Lz 三个分量全非零，最直观验证 {Lx, Ly} = Lz！
     const yaw = 0.45;
     const rx = r0 * Math.cos(yaw);
     const ry = r0 * Math.sin(yaw);
@@ -85,11 +84,17 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
     if (!activePreset || activePreset.payload.modelId !== 'model-5-6') return;
     const { tab: targetTab, params } = activePreset.payload;
     if (targetTab) setTab(targetTab as PoissonTab);
+    if (typeof params.obs === 'string') setObs(params.obs as ObservableId);
+    if (typeof params.omega === 'number') setOmega(params.omega);
     if (typeof params.showLx === 'boolean') setShowLx(params.showLx);
     if (typeof params.showLy === 'boolean') setShowLy(params.showLy);
-    if (typeof params.eccentricity === 'number') {
-      setEcc(params.eccentricity);
-      resetKepler(params.eccentricity, tiltDeg);
+    const nextEcc = typeof params.eccentricity === 'number' ? params.eccentricity : ecc;
+    const nextTilt = typeof params.tiltDeg === 'number' ? params.tiltDeg : tiltDeg;
+    if (typeof params.eccentricity === 'number') setEcc(nextEcc);
+    if (typeof params.tiltDeg === 'number') setTiltDeg(nextTilt);
+    if (targetTab === 'theorem') {
+      resetKepler(nextEcc, nextTilt);
+      setKPlaying(true);
     }
     setHighlighted(true);
     const id = window.setTimeout(() => setHighlighted(false), 1000);
@@ -104,7 +109,7 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
     let last = performance.now();
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      const dt = Math.min((now - last) / 1000, 0.035);
+      const dt = Math.min((now - last) / 1000, 0.035) * animSpeed;
       last = now;
       gTimeRef.current = (gTimeRef.current + dt * omega) % (2 * Math.PI);
       setPhaseAngle(gTimeRef.current);
@@ -112,7 +117,7 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [tab, gPlaying, omega]);
+  }, [tab, gPlaying, omega, animSpeed]);
 
   // Tab 1 力学量 f(q,p) 及其梯度与泊松括号 {f, H}
   const geo = useMemo(() => {
@@ -240,6 +245,8 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
                 gTimeRef.current = 0.65;
                 setPhaseAngle(0.65);
               }}
+              speed={animSpeed}
+              onSpeedChange={setAnimSpeed}
             />
           </>
         ) : (
@@ -279,6 +286,8 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
               playing={kPlaying}
               onTogglePlay={() => setKPlaying((p) => !p)}
               onReset={() => resetKepler(ecc, tiltDeg)}
+              speed={animSpeed}
+              onSpeedChange={setAnimSpeed}
             />
           </>
         )
@@ -635,8 +644,9 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
               let fCnt = 0;
 
               return {
-                onFrame: (dt) => {
+                onFrame: (rawDt) => {
                   const p = kParamsRef.current;
+                  const dt = rawDt * p.speed;
                   const s = keplerRef.current;
                   const mu = 4.5;
 

@@ -1,6 +1,68 @@
 export type SectionId = '5.1' | '5.2' | '5.3' | '5.4' | '5.5' | '5.6' | '5.7';
 
-export type MainView = 'knowledge' | 'overview' | 'symbols';
+export type MainView = 'guide' | 'knowledge' | 'overview' | 'symbols';
+
+export interface FormulaPart {
+  latex: string;
+  color: string;
+  label: string;
+  plainMeaning: string;
+  newtonAnalogy?: string;
+}
+
+export interface FormulaAnatomyData {
+  title: string;
+  fullLatex: string;
+  oneLineSummary: string;
+  parts: FormulaPart[];
+}
+
+export interface GuidedExperimentStep {
+  stepNumber: number;
+  title: string;
+  actionLabel: string;
+  whatToWatch: string;
+  takeaway: string;
+  preset: ExamplePresetPayload;
+}
+
+export interface GuidedMissionData {
+  modelId: string;
+  goal: string;
+  steps: GuidedExperimentStep[];
+}
+
+export interface QuizQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface SectionPedagogy {
+  sectionId: SectionId;
+  /** 一句话大白话本质 */
+  plainOneLiner: string;
+  /** 日常生活直觉类比 */
+  everydayAnalogy: string;
+  /** 为什么学这节（和上一节的承接痛点） */
+  whyLearnThis: string;
+  /** 学完这一节你将掌握什么 */
+  learningGoals: string[];
+  /** 核心公式逐项白话拆解 */
+  formulaAnatomy: FormulaAnatomyData;
+  /** 配套交互模型的 3 步手把手导学任务 */
+  guidedMissions: GuidedMissionData[];
+  /** 做题万能四步模板 */
+  solveTemplate: {
+    title: string;
+    steps: string[];
+    pitfallWarning: string;
+  };
+  /** 30秒防踩坑自测 */
+  quizzes: QuizQuestion[];
+}
 
 export interface SubsectionItem {
   id: string;

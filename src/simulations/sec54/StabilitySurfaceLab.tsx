@@ -16,16 +16,21 @@ import {
 } from '../../components/interactive/ThreeViewport';
 import { rk4Substep } from '../../physics/rk4';
 import { fmt } from '../../physics/analytical';
+import { SimulationPresetProp } from '../index';
 
 type SurfaceKind = 'elliptic' | 'peak' | 'saddle';
 
-export const StabilitySurfaceLab: React.FC = () => {
+export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp | null }> = ({
+  activePreset,
+}) => {
   const [kind, setKind] = useState<SurfaceKind>('elliptic');
   const [sliceC, setSliceC] = useState(0.55);
   const [playing, setPlaying] = useState(true);
+  const [animSpeed, setAnimSpeed] = useState(1);
+  const [highlighted, setHighlighted] = useState(false);
 
-  const paramsRef = useRef({ kind: 'elliptic' as SurfaceKind, sliceC: 0.55, playing: true });
-  paramsRef.current = { kind, sliceC, playing };
+  const paramsRef = useRef({ kind: 'elliptic' as SurfaceKind, sliceC: 0.55, playing: true, speed: 1 });
+  paramsRef.current = { kind, sliceC, playing, speed: animSpeed };
 
   // 测试质点状态 [q1, q2, dq1, dq2]
   const particleRef = useRef({
@@ -65,6 +70,19 @@ export const StabilitySurfaceLab: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind]);
 
+  useEffect(() => {
+    if (!activePreset || activePreset.payload.modelId !== 'model-5-4-1') return;
+    const { tab: targetTab, params } = activePreset.payload;
+    if (targetTab) setKind(targetTab as SurfaceKind);
+    if (typeof params.sliceC === 'number') {
+      window.setTimeout(() => setSliceC(params.sliceC as number), 20);
+    }
+    setPlaying(true);
+    setHighlighted(true);
+    const id = window.setTimeout(() => setHighlighted(false), 1000);
+    return () => window.clearTimeout(id);
+  }, [activePreset]);
+
   const detH = coeffs.v11 * coeffs.v22 - coeffs.v12 * coeffs.v12;
   const stabilityTag =
     kind === 'elliptic'
@@ -82,6 +100,7 @@ export const StabilitySurfaceLab: React.FC = () => {
       id="model-5-4-1"
       figureCode="交互 5.4.1"
       title="势能曲面、等势能截痕与平衡稳定性海森判据（3D 线框截面）"
+      highlighted={highlighted}
       tabs={[
         { id: 'elliptic', label: '稳定极小值（椭圆盆）' },
         { id: 'peak', label: '不稳定极大值（山峰）' },
@@ -106,7 +125,9 @@ export const StabilitySurfaceLab: React.FC = () => {
             playing={playing}
             onTogglePlay={() => setPlaying((p) => !p)}
             onReset={() => resetParticle(kind)}
-            resetLabel="重新投放测试质点"
+            resetLabel="重新投放"
+            speed={animSpeed}
+            onSpeedChange={setAnimSpeed}
           />
         </>
       }
@@ -260,8 +281,9 @@ export const StabilitySurfaceLab: React.FC = () => {
             let lastC = NaN;
             let fCnt = 0;
             return {
-              onFrame: (dt) => {
+              onFrame: (rawDt) => {
                 const p = paramsRef.current;
+                const dt = rawDt * p.speed;
                 slicePlane.position.y = p.sliceC;
                 if (Math.abs(p.sliceC - lastC) > 1e-4) {
                   lastC = p.sliceC;

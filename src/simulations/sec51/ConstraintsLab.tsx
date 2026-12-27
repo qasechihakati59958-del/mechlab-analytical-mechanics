@@ -29,6 +29,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
 }) => {
   const [tab, setTab] = useState<TabKey>('rheonomic');
   const [highlighted, setHighlighted] = useState(false);
+  const [animSpeed, setAnimSpeed] = useState(1);
 
   // Tab 1: 定常 vs 非定常（运动抛物线导轨）
   const [ampA, setAmpA] = useState(0.75);
@@ -61,8 +62,8 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
   const [spinRate, setSpinRate] = useState(1.5);
   const [steerRate, setSteerRate] = useState(0.48);
   const [t3Playing, setT3Playing] = useState(true);
-  const diskParamsRef = useRef({ spinRate: 1.5, steerRate: 0.48, playing: true });
-  diskParamsRef.current = { spinRate, steerRate, playing: t3Playing };
+  const diskParamsRef = useRef({ spinRate: 1.5, steerRate: 0.48, playing: true, speed: 1 });
+  diskParamsRef.current = { spinRate, steerRate, playing: t3Playing, speed: animSpeed };
   const diskStateRef = useRef({
     x: 0,
     y: 0,
@@ -117,17 +118,23 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
     setT4Tick((n) => n + 1);
   };
 
-  // 响应例题一键载入参数
+  // 响应例题与导学步骤一键载入参数
   useEffect(() => {
     if (!activePreset || activePreset.payload.modelId !== 'model-5-1') return;
     const { tab: targetTab, params } = activePreset.payload;
     if (targetTab) setTab(targetTab as TabKey);
-    if (targetTab === 'unilateral') {
+    if (targetTab === 'rheonomic') {
+      if (typeof params.ampA === 'number') setAmpA(params.ampA);
+      if (typeof params.driveW === 'number') setDriveW(params.driveW);
+      resetT1();
+      setT1Playing(true);
+    } else if (targetTab === 'unilateral') {
       const nv0 = typeof params.v0 === 'number' ? params.v0 : 0;
       const nR = typeof params.R === 'number' ? params.R : 1.8;
       setV0(nv0);
       setRadiusR(nR);
-      setUnilateralMode(true);
+      if (typeof params.unilateralMode === 'boolean') setUnilateralMode(params.unilateralMode);
+      else setUnilateralMode(true);
       resetT2(nv0, nR);
       setT2Playing(true);
     } else if (targetTab === 'nonholonomic') {
@@ -159,7 +166,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
 
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      const dt = Math.min((now - last) / 1000, 0.035);
+      const dt = Math.min((now - last) / 1000, 0.035) * animSpeed;
       last = now;
       const s = t1Ref.current;
       const res = rk4Substep(f, s.t, [s.u, s.du], dt, 6);
@@ -175,7 +182,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [tab, t1Playing, ampA, driveW]);
+  }, [tab, t1Playing, ampA, driveW, animSpeed]);
 
   // Tab 2 RK4 + 事件检测循环（球面滑落脱离）
   useEffect(() => {
@@ -190,7 +197,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
 
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      const dt = Math.min((now - last) / 1000, 0.03);
+      const dt = Math.min((now - last) / 1000, 0.03) * animSpeed;
       last = now;
       const s = t2Ref.current;
 
@@ -253,7 +260,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, t2Playing, v0, radiusR, unilateralMode]);
+  }, [tab, t2Playing, v0, radiusR, unilateralMode, animSpeed]);
 
   // Tab 4 双摆 RK4 动画循环
   useEffect(() => {
@@ -281,7 +288,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
 
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      const dt = Math.min((now - last) / 1000, 0.03);
+      const dt = Math.min((now - last) / 1000, 0.03) * animSpeed;
       last = now;
       const s = t4Ref.current;
       const res = rk4Substep(dpOde, s.t, s.y, dt, 6);
@@ -298,7 +305,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [tab, t4Playing]);
+  }, [tab, t4Playing, animSpeed]);
 
   // 计算当前理论临界脱离角
   const criticalAngleDeg = useMemo(() => {
@@ -367,6 +374,8 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
             playing={t1Playing}
             onTogglePlay={() => setT1Playing((p) => !p)}
             onReset={resetT1}
+            speed={animSpeed}
+            onSpeedChange={setAnimSpeed}
           />
         </>
       );
@@ -416,6 +425,8 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
             playing={t2Playing}
             onTogglePlay={() => setT2Playing((p) => !p)}
             onReset={() => resetT2(v0, radiusR)}
+            speed={animSpeed}
+            onSpeedChange={setAnimSpeed}
           />
         </>
       );
@@ -451,6 +462,8 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
             playing={t3Playing}
             onTogglePlay={() => setT3Playing((p) => !p)}
             onReset={resetT3}
+            speed={animSpeed}
+            onSpeedChange={setAnimSpeed}
           />
         </>
       );
@@ -491,11 +504,13 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
           playing={t4Playing}
           onTogglePlay={() => setT4Playing((p) => !p)}
           onReset={() => resetT4(th1Init, th2Init)}
+          speed={animSpeed}
+          onSpeedChange={setAnimSpeed}
         />
       </>
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, ampA, driveW, t1Playing, v0, radiusR, unilateralMode, t2Playing, spinRate, steerRate, t3Playing, th1Init, th2Init, t4Playing]);
+  }, [tab, ampA, driveW, t1Playing, v0, radiusR, unilateralMode, t2Playing, spinRate, steerRate, t3Playing, th1Init, th2Init, t4Playing, animSpeed]);
 
   return (
     <InteractiveCard
@@ -955,8 +970,9 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
 
               let frameCounter = 0;
               return {
-                onFrame: (dt) => {
+                onFrame: (rawDt) => {
                   const p = diskParamsRef.current;
+                  const dt = rawDt * p.speed;
                   const s = diskStateRef.current;
                   if (p.playing) {
                     s.theta += p.steerRate * dt;
