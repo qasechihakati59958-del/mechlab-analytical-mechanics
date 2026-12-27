@@ -48,17 +48,17 @@ interface MathTextProps {
   className?: string;
 }
 
-/** 解析包含行内 $...$ 与块级 $$...$$ 公式的学术文本 */
+/** 解析包含行内 $...$、块级 $$...$$ 公式以及 **加粗** 标记的学术文本 */
 export const MathText: React.FC<MathTextProps> = ({ text, className = '' }) => {
-  const tokens = useMemo(() => {
+  const renderMathSegments = (segment: string, keyPrefix: string) => {
     const parts: { type: 'text' | 'inline' | 'block'; value: string }[] = [];
     const regex = /(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g;
     let lastIndex = 0;
     let match: RegExpExecArray | null;
 
-    while ((match = regex.exec(text)) !== null) {
+    while ((match = regex.exec(segment)) !== null) {
       if (match.index > lastIndex) {
-        parts.push({ type: 'text', value: text.slice(lastIndex, match.index) });
+        parts.push({ type: 'text', value: segment.slice(lastIndex, match.index) });
       }
       const raw = match[0];
       if (raw.startsWith('$$') && raw.endsWith('$$')) {
@@ -69,22 +69,31 @@ export const MathText: React.FC<MathTextProps> = ({ text, className = '' }) => {
       lastIndex = regex.lastIndex;
     }
 
-    if (lastIndex < text.length) {
-      parts.push({ type: 'text', value: text.slice(lastIndex) });
+    if (lastIndex < segment.length) {
+      parts.push({ type: 'text', value: segment.slice(lastIndex) });
     }
-    return parts;
-  }, [text]);
+
+    return parts.map((tok, idx) => {
+      const k = `${keyPrefix}-${idx}`;
+      if (tok.type === 'block') return <MathFormula key={k} latex={tok.value} display />;
+      if (tok.type === 'inline') return <MathFormula key={k} latex={tok.value} />;
+      return <React.Fragment key={k}>{tok.value}</React.Fragment>;
+    });
+  };
+
+  const boldSegments = useMemo(() => text.split(/(\*\*[^*]+\*\*)/g), [text]);
 
   return (
     <span className={className}>
-      {tokens.map((tok, idx) => {
-        if (tok.type === 'block') {
-          return <MathFormula key={idx} latex={tok.value} display />;
+      {boldSegments.map((seg, idx) => {
+        if (seg.startsWith('**') && seg.endsWith('**') && seg.length > 4) {
+          return (
+            <strong key={idx} className="font-semibold text-[#0F172A]">
+              {renderMathSegments(seg.slice(2, -2), `b-${idx}`)}
+            </strong>
+          );
         }
-        if (tok.type === 'inline') {
-          return <MathFormula key={idx} latex={tok.value} />;
-        }
-        return <React.Fragment key={idx}>{tok.value}</React.Fragment>;
+        return <React.Fragment key={idx}>{renderMathSegments(seg, `t-${idx}`)}</React.Fragment>;
       })}
     </span>
   );
