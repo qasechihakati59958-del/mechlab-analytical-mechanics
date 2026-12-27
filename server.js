@@ -1,5 +1,6 @@
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -13,6 +14,7 @@ const MIME_TYPES = {
   '.mjs': 'application/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -24,7 +26,7 @@ const MIME_TYPES = {
 };
 
 const port = Number(process.env.PORT) || 8080;
-const host = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
+const host = process.env.HOST || (process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1');
 
 const server = http.createServer((req, res) => {
   const reqUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
@@ -46,7 +48,8 @@ const server = http.createServer((req, res) => {
 
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-  const cacheControl = ext === '.html' ? 'no-cache' : 'public, max-age=31536000, immutable';
+  const noCache = ext === '.html' || safePath === '/sw.js' || ext === '.webmanifest';
+  const cacheControl = noCache ? 'no-cache' : 'public, max-age=31536000, immutable';
 
   fs.readFile(filePath, (err, content) => {
     if (err) {
@@ -65,4 +68,14 @@ const server = http.createServer((req, res) => {
 
 server.listen(port, host, () => {
   console.log(`MechLab server running at http://localhost:${port}`);
+  if (host === '0.0.0.0') {
+    const ifaces = os.networkInterfaces();
+    for (const list of Object.values(ifaces)) {
+      for (const info of list || []) {
+        if (info.family === 'IPv4' && !info.internal) {
+          console.log(`局域网手机/平板访问地址: http://${info.address}:${port}`);
+        }
+      }
+    }
+  }
 });

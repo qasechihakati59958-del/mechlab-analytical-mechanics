@@ -18,10 +18,13 @@
 
 @layer base {
   html {
-    font-family: "Inter", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
     color: var(--text-primary);
     background-color: var(--bg-page);
     scroll-behavior: smooth;
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -31,6 +34,7 @@
     background-color: var(--bg-page);
     color: var(--text-primary);
     line-height: 1.75;
+    overflow-x: clip;
   }
 }
 
@@ -42,23 +46,38 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Minimalist Unimathity-style Hairline Range Slider */
+/* 隐藏横向滚动条（手机/平板 Tab 与章节条流畅滑动） */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* iPhone / iPad 底部安全区适配 */
+.pb-safe {
+  padding-bottom: max(0.45rem, env(safe-area-inset-bottom));
+}
+
+/* Minimalist Unimathity-style Hairline Range Slider (Desktop + Touch friendly) */
 input[type="range"].mech-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 2px;
+  height: 2.5px;
   border-radius: 9999px;
   background: #CBD5E1;
   outline: none;
   cursor: pointer;
+  touch-action: pan-y;
   transition: background 150ms ease;
 }
 
 input[type="range"].mech-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
   border-radius: 9999px;
   background: #334155;
   border: 2px solid #FFFFFF;
@@ -79,8 +98,8 @@ input[type="range"].mech-slider:focus-visible::-webkit-slider-thumb {
 }
 
 input[type="range"].mech-slider::-moz-range-thumb {
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
   border-radius: 9999px;
   background: #334155;
   border: 2px solid #FFFFFF;
@@ -90,9 +109,28 @@ input[type="range"].mech-slider::-moz-range-thumb {
 }
 
 input[type="range"].mech-slider::-moz-range-track {
-  height: 2px;
+  height: 2.5px;
   border-radius: 9999px;
   background: #CBD5E1;
+}
+
+/* 手机和平板触摸屏自动放大滑块圆点，方便手指精准拖动 */
+@media (pointer: coarse) {
+  input[type="range"].mech-slider {
+    height: 4px;
+    padding: 8px 0;
+    background-clip: content-box;
+  }
+
+  input[type="range"].mech-slider::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+  }
+
+  input[type="range"].mech-slider::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+  }
 }
 
 /* Subtle custom scrollbars for academic sidebar */
@@ -114,20 +152,32 @@ input[type="range"].mech-slider::-moz-range-track {
   background: #CBD5E1;
 }
 
-/* KaTeX typography refinement */
+/* KaTeX typography refinement + Mobile horizontal scroll safety */
 .katex-display {
-  margin: 0.75rem 0;
+  margin: 0.65rem 0;
+  max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
   padding: 0.15rem 0;
 }
 
 .katex {
-  font-size: 1.03em;
+  font-size: 1.02em;
+}
+
+@media (max-width: 640px) {
+  .katex {
+    font-size: 0.92em;
+  }
+
+  .formula-bar .katex {
+    font-size: 0.88em;
+  }
 }
 
 .formula-bar .katex-display {
-  margin: 0.2rem 0;
+  margin: 0.15rem 0;
 }
 
 /* Subtle flash pulse when loading example preset parameters */

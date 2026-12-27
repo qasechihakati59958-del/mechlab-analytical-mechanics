@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CHAPTER_SECTIONS } from './data/curriculum';
 import { ExamplePresetPayload, MainView, SectionId } from './types/curriculum';
-import { TopNav } from './components/layout/TopNav';
+import { TopNav, BottomNav } from './components/layout/TopNav';
 import { SidebarTree } from './components/layout/SidebarTree';
 import { StartHereView } from './components/views/StartHereView';
 import { KnowledgeView } from './components/views/KnowledgeView';
@@ -15,6 +15,7 @@ export const App: React.FC = () => {
   const [activeSectionId, setActiveSectionId] = useState<SectionId>('5.1');
   const [activeSubsectionId, setActiveSubsectionId] = useState<string | undefined>('5.1.1');
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [activePreset, setActivePreset] = useState<{
     nonce: number;
     payload: ExamplePresetPayload;
@@ -51,6 +52,7 @@ export const App: React.FC = () => {
   const handleSelectSection = useCallback((sectionId: SectionId, anchorId?: string) => {
     setActiveView('knowledge');
     setActiveSectionId(sectionId);
+    setMobileDrawerOpen(false);
     if (anchorId) {
       const sec = CHAPTER_SECTIONS.find((s) => s.id === sectionId);
       const sub = sec?.subsections.find((s) => s.anchorId === anchorId);
@@ -78,6 +80,7 @@ export const App: React.FC = () => {
 
   const handleViewChange = useCallback((view: MainView) => {
     setActiveView(view);
+    setMobileDrawerOpen(false);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
@@ -88,10 +91,12 @@ export const App: React.FC = () => {
         onViewChange={handleViewChange}
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen((v) => !v)}
+        mobileDrawerOpen={mobileDrawerOpen}
+        onToggleMobileDrawer={() => setMobileDrawerOpen((v) => !v)}
       />
 
       {activeView === 'guide' && (
-        <main className="min-h-[calc(100vh-3.5rem)] bg-white">
+        <main className="min-h-[calc(100vh-3.5rem)] bg-white pb-20 sm:pb-0">
           <StartHereView
             completedSections={completedSections}
             onStartSection={(id) => handleSelectSection(id)}
@@ -108,8 +113,10 @@ export const App: React.FC = () => {
             completedSections={completedSections}
             onSelectSection={handleSelectSection}
             open={sidebarOpen}
+            mobileOpen={mobileDrawerOpen}
+            onCloseMobile={() => setMobileDrawerOpen(false)}
           />
-          <main className="min-w-0 flex-1 bg-white">
+          <main className="min-w-0 flex-1 bg-white pb-20 sm:pb-0">
             <KnowledgeView
               section={currentSection}
               allSections={CHAPTER_SECTIONS}
@@ -124,16 +131,18 @@ export const App: React.FC = () => {
       )}
 
       {activeView === 'overview' && (
-        <main className="min-h-[calc(100vh-3.5rem)] bg-white">
+        <main className="min-h-[calc(100vh-3.5rem)] bg-white pb-20 sm:pb-0">
           <ModelsOverview onJumpToModel={handleSelectSection} />
         </main>
       )}
 
       {activeView === 'symbols' && (
-        <main className="min-h-[calc(100vh-3.5rem)] bg-white">
+        <main className="min-h-[calc(100vh-3.5rem)] bg-white pb-20 sm:pb-0">
           <SymbolsCheatSheet onJumpToSection={(id) => handleSelectSection(id)} />
         </main>
       )}
+
+      <BottomNav activeView={activeView} onViewChange={handleViewChange} />
     </div>
   );
 };

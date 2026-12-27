@@ -16,16 +16,33 @@
 | **§5.6 泊松括号与泊松定理** | 交互 5.6 | 2D 相空间梯度张成的有向平行四边形面积 $\{f,H\}$；3D 中心力场验证 $\{L_x,L_y\}=L_z$ 与轨道平面锁定 |
 | **§5.7 哈密顿原理** | 交互 5.7 | 时空图等时变分试探路径（1–4 阶正弦及高阶叠加）与复化辛普森积分作用量泛函极值曲线 $S(\varepsilon)$ |
 
-## 本地开发与运行
+## 手机端、平板端与国内网络环境运行指南
 
+本项目已实现 **0 外部 CDN 依赖**（React、Three.js、KaTeX 公式引擎与全部数学字体、图标均本地打包，运行时不请求 Google Fonts、jsDelivr、unpkg 等任何海外资源），并针对手机端（375px–430px）和平板端（768px–1024px）做了全套触控与响应式适配（底部主导航栏、侧滑章节目录抽屉、3D 防误触滚屏锁、大尺寸滑块、PWA 离线缓存）。
+
+由于 `github.io` 在部分国内移动网络下可能访问较慢或不稳定，提供以下 **4 种在国内网络下 100% 稳定运行的方案**：
+
+### 方案一：离线单文件版（手机 / 平板 / 电脑完全免联网，最推荐）
+- 在线直链下载单文件版：`https://qasechihakati59958-del.github.io/mechlab-analytical-mechanics/mechlab-offline.html`
+- 或本地一键构建：`npm run build:offline`（输出 `dist-offline/mechlab-offline.html`，仅 1 个 HTML 文件，内含全部代码、样式、KaTeX 字体与 3D 引擎）。
+- 把 `mechlab-offline.html` 发到手机/平板（微信文件传输助手、AirDrop、网盘或数据线）后，用 **Safari / Chrome / Edge / 夸克 / Via** 直接打开即可离线使用全部动画、3D 视口与公式。
+
+### 方案二：一键部署到国内免费静态托管（手机/平板随时直连，极速访问）
+直接将本仓库导入以下支持国内高速节点的静态托管平台，构建命令 `npm run build`，输出目录 `dist`：
+- **腾讯云 EdgeOne Pages** / **阿里云 ESA Pages** / **腾讯云 COS 静态网站** / **Gitee Pages**（仓库已配置相对路径 `base: './'`，开箱即用）。
+- 访问一次后，页面会自动注册 **PWA 离线缓存（Service Worker）**，手机/平板浏览器选择 **「添加到主屏幕」** 即可像原生 App 一样秒开、断网继续刷题看图。
+
+### 方案三：局域网 Wi-Fi 共享（电脑启动，同 Wi-Fi 下手机/平板直接访问）
 ```bash
 npm install
-npm run dev
-```
-
-生产构建与预览：
-
-```bash
 npm run build
-npm start
+npm run serve:lan
+```
+终端会自动打印本机局域网地址（如 `http://192.168.x.x:8080`），手机和平板连同一个 Wi-Fi，在浏览器输入该地址即可流畅交互。
+
+### 方案四：本地开发模式
+```bash
+npm install
+npm run dev        # 本机开发预览
+npm run dev:lan    # 局域网热更新调试（手机/平板同步看效果）
 ```

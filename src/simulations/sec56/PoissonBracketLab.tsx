@@ -765,15 +765,28 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
               drawLine((d) => d.Lz, PHYS_COLORS.amber, 2.8);
 
               ctx.save();
-              ctx.font = '600 11px "Inter", "Noto Sans SC", sans-serif';
+              const compact = w < 400;
+              ctx.font = compact
+                ? '600 10.5px "Inter", "Noto Sans SC", sans-serif'
+                : '600 11px "Inter", "Noto Sans SC", sans-serif';
               ctx.fillStyle = PHYS_COLORS.amber;
-              ctx.fillText(`— L_z = {Lₓ, Lᵧ} = ${fmt(curL.Lz, 3)}（守恒）`, tf.plotLeft + 8, tf.plotTop + 15);
+              ctx.fillText(
+                compact
+                  ? `— Lz = {Lx,Ly} = ${fmt(curL.Lz, 2)}（守恒）`
+                  : `— L_z = {Lₓ, Lᵧ} = ${fmt(curL.Lz, 3)}（守恒）`,
+                tf.plotLeft + 8,
+                tf.plotTop + 15
+              );
               ctx.fillStyle = PHYS_COLORS.blue;
-              ctx.fillText(`— Lₓ = ${fmt(curL.Lx, 3)}`, tf.plotLeft + 8, tf.plotTop + 31);
+              ctx.fillText(`— Lₓ = ${fmt(curL.Lx, 2)}`, tf.plotLeft + 8, tf.plotTop + 31);
               ctx.fillStyle = PHYS_COLORS.teal;
-              ctx.fillText(`— Lᵧ = ${fmt(curL.Ly, 3)}`, tf.plotLeft + 92, tf.plotTop + 31);
+              ctx.fillText(`— Lᵧ = ${fmt(curL.Ly, 2)}`, tf.plotLeft + (compact ? 82 : 92), tf.plotTop + 31);
               ctx.fillStyle = '#94A3B8';
-              ctx.fillText('-- 径距 r(t)（非守恒）', tf.plotLeft + 178, tf.plotTop + 31);
+              if (compact) {
+                ctx.fillText('-- r(t) 非守恒', tf.plotLeft + 158, tf.plotTop + 31);
+              } else {
+                ctx.fillText('-- 径距 r(t)（非守恒）', tf.plotLeft + 178, tf.plotTop + 31);
+              }
               ctx.restore();
             }}
           />

@@ -97,15 +97,15 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
   const nextSection = currentIdx < allSections.length - 1 ? allSections[currentIdx + 1] : null;
 
   return (
-    <article className="mx-auto w-full max-w-[980px] px-5 py-9 sm:px-10 sm:py-10">
-      {/* 移动端快速切换章节条 */}
-      <div className="mb-6 flex items-center gap-1.5 overflow-x-auto pb-1 lg:hidden">
+    <article className="mx-auto w-full max-w-[980px] px-4 py-6 sm:px-8 sm:py-9 lg:px-10 lg:py-10">
+      {/* 移动端与平板快速切换章节条 */}
+      <div className="no-scrollbar mb-5 flex items-center gap-1.5 overflow-x-auto pb-1 lg:hidden">
         {allSections.map((sec) => (
           <button
             key={sec.id}
             type="button"
             onClick={() => onSelectSection(sec.id)}
-            className={`shrink-0 rounded-full border px-3 py-1 text-[12px] font-medium cursor-pointer ${
+            className={`min-h-[34px] shrink-0 rounded-full border px-3 py-1 text-[12px] font-medium cursor-pointer ${
               sec.id === section.id
                 ? 'border-[#0F172A] bg-[#0F172A] text-white'
                 : 'border-[#E2E8F0] bg-white text-[#475569]'

@@ -886,11 +886,22 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                 }
 
                 ctx.save();
-                ctx.font = '600 11px "Inter", "Noto Sans SC", sans-serif';
+                const compact = w < 410;
+                ctx.font = compact
+                  ? '600 10.5px "Inter", "Noto Sans SC", sans-serif'
+                  : '600 11px "Inter", "Noto Sans SC", sans-serif';
                 ctx.fillStyle = PHYS_COLORS.red;
-                ctx.fillText('— 机械能 E = T + V（非定常约束反力做功 → 波动）', tf.plotLeft + 8, tf.plotTop + 16);
+                ctx.fillText(
+                  compact ? '— 机械能 E=T+V（约束力做功→波动）' : '— 机械能 E = T + V（非定常约束反力做功 → 波动）',
+                  tf.plotLeft + 8,
+                  tf.plotTop + 16
+                );
                 ctx.fillStyle = PHYS_COLORS.amber;
-                ctx.fillText('— 广义能量 h = T₂ - T₀ + V（∂L/∂t = 0 → 恒定）', tf.plotLeft + 8, tf.plotTop + 32);
+                ctx.fillText(
+                  compact ? '— 广义能量 h（∂L/∂t=0 → 守恒）' : '— 广义能量 h = T₂ - T₀ + V（∂L/∂t = 0 → 恒定）',
+                  tf.plotLeft + 8,
+                  tf.plotTop + 32
+                );
                 ctx.restore();
               }}
             />
@@ -1245,13 +1256,16 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                 drawCurve((d) => d.E, PHYS_COLORS.amber, 2.5);
 
                 ctx.save();
-                ctx.font = '600 11px "Inter", "Noto Sans SC", sans-serif';
+                const compact = w < 380;
+                ctx.font = compact
+                  ? '600 10.5px "Inter", "Noto Sans SC", sans-serif'
+                  : '600 11px "Inter", "Noto Sans SC", sans-serif';
                 ctx.fillStyle = PHYS_COLORS.amber;
-                ctx.fillText('— 总能 E=T+V（守恒）', tf.plotLeft + 8, tf.plotTop + 16);
+                ctx.fillText(compact ? '— E=T+V 守恒' : '— 总能 E=T+V（守恒）', tf.plotLeft + 8, tf.plotTop + 16);
                 ctx.fillStyle = PHYS_COLORS.teal;
-                ctx.fillText('— 动能 T', tf.plotLeft + 148, tf.plotTop + 16);
+                ctx.fillText('— 动能 T', tf.plotLeft + (compact ? 102 : 148), tf.plotTop + 16);
                 ctx.fillStyle = PHYS_COLORS.blue;
-                ctx.fillText('— 势能 V', tf.plotLeft + 210, tf.plotTop + 16);
+                ctx.fillText('— 势能 V', tf.plotLeft + (compact ? 162 : 210), tf.plotTop + 16);
                 ctx.restore();
               }}
             />

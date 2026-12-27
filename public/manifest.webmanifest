@@ -1,0 +1,19 @@
+{
+  "name": "MechLab · 周衍柏《理论力学》第五章",
+  "short_name": "MechLab 理论力学",
+  "description": "周衍柏《理论力学教程（第5版）》第五章（§5.1–§5.7）分析力学交互式可视化与零基础教学平台",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

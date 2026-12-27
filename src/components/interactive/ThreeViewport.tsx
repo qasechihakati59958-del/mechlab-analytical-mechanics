@@ -1,6 +1,7 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { Lock, Move3d } from 'lucide-react';
 
 export interface ThreeSceneContext {
   scene: THREE.Scene;
@@ -22,6 +23,18 @@ interface ThreeViewportProps {
     onFrame?: (dt: number, elapsed: number) => void;
     dispose?: () => void;
   } | void;
+}
+
+function getViewportProfile(baseHeight: number) {
+  if (typeof window === 'undefined') {
+    return { isTouchLayout: false, height: baseHeight };
+  }
+  const w = window.innerWidth;
+  const coarse = window.matchMedia('(pointer: coarse)').matches;
+  const isTouchLayout = coarse || w < 1024;
+  const responsiveHeight =
+    w < 640 ? Math.min(baseHeight, 235) : w < 1024 ? Math.min(baseHeight, 265) : baseHeight;
+  return { isTouchLayout, height: responsiveHeight };
 }
 
 /** 创建极简学术风 3D 文字标签精灵 */
@@ -78,7 +91,7 @@ export function addAcademicAxes3D(
 
 /**
  * 低畸变学术风 Three.js 3D 视口封装
- * 支持鼠标拖拽旋转与滚轮缩放，柔和白底照明，自动回收 WebGL 资源
+ * 桌面端支持鼠标拖拽旋转与滚轮缩放；手机/平板端默认防误触滚屏锁，可一键切换 3D 触摸旋转
  */
 export const ThreeViewport: React.FC<ThreeViewportProps> = ({
   height = 290,
@@ -91,24 +104,53 @@ export const ThreeViewport: React.FC<ThreeViewportProps> = ({
   setup,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<OrbitControls | null>(null);
+  const domElementRef = useRef<HTMLCanvasElement | null>(null);
   const setupRef = useRef(setup);
   setupRef.current = setup;
+
+  const [profile, setProfile] = useState(() => getViewportProfile(height));
+  const [touchInteractive, setTouchInteractive] = useState(false);
+
+  const effectiveInteractive = !profile.isTouchLayout || touchInteractive;
+  const interactiveRef = useRef(effectiveInteractive);
+  interactiveRef.current = effectiveInteractive;
+
+  useEffect(() => {
+    const onResize = () => setProfile(getViewportProfile(height));
+    onResize();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [height]);
+
+  useEffect(() => {
+    if (controlsRef.current) {
+      controlsRef.current.enabled = effectiveInteractive;
+    }
+    if (domElementRef.current) {
+      domElementRef.current.style.touchAction = effectiveInteractive ? 'none' : 'pan-y';
+    }
+  }, [effectiveInteractive]);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    const width = Math.max(160, container.clientWidth);
+    const initW = Math.max(160, container.clientWidth);
+    const initH = Math.max(180, container.clientHeight || height);
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xfafbfd);
 
-    const camera = new THREE.PerspectiveCamera(fov, width / height, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(fov, initW / initH, 0.1, 100);
     camera.position.set(...cameraPosition);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height);
+    renderer.setSize(initW, initH);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.domElement.style.display = 'block';
+    renderer.domElement.style.touchAction = interactiveRef.current ? 'none' : 'pan-y';
+    domElementRef.current = renderer.domElement;
     container.appendChild(renderer.domElement);
 
     // 柔和学术照明
@@ -129,8 +171,10 @@ export const ThreeViewport: React.FC<ThreeViewportProps> = ({
     controls.enablePan = false;
     controls.minDistance = 1.6;
     controls.maxDistance = 14;
+    controls.enabled = interactiveRef.current;
     controls.target.set(...cameraTarget);
     controls.update();
+    controlsRef.current = controls;
 
     const hooks = setupRef.current({ scene, camera, renderer, controls }) || {};
 
@@ -153,15 +197,18 @@ export const ThreeViewport: React.FC<ThreeViewportProps> = ({
     const observer = new ResizeObserver(() => {
       if (!container) return;
       const w = Math.max(160, container.clientWidth);
-      camera.aspect = w / height;
+      const h = Math.max(180, container.clientHeight || height);
+      camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setSize(w, height);
+      renderer.setSize(w, h);
     });
     observer.observe(container);
 
     return () => {
       cancelAnimationFrame(rafId);
       observer.disconnect();
+      controlsRef.current = null;
+      domElementRef.current = null;
       if (hooks.dispose) hooks.dispose();
       controls.dispose();
       scene.traverse((obj) => {
@@ -181,19 +228,56 @@ export const ThreeViewport: React.FC<ThreeViewportProps> = ({
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [height]);
+  }, []);
 
   return (
     <div
       className={`flex w-full flex-col overflow-hidden rounded-md border border-[#E2E8F0]/70 bg-[#FAFBFD] ${className}`}
     >
-      {title && (
-        <div className="flex items-center justify-between border-b border-[#E2E8F0]/60 bg-[#F8FAFC]/80 px-3 py-1.5 text-[11.5px] font-medium tracking-wide text-[#475569]">
-          <span className="truncate">{title}</span>
-          {hint && <span className="ml-2 shrink-0 text-[10.5px] font-normal text-[#94A3B8]">{hint}</span>}
+      {(title || profile.isTouchLayout) && (
+        <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0]/60 bg-[#F8FAFC]/80 px-2.5 sm:px-3 py-1.5 text-[11.5px] font-medium tracking-wide text-[#475569]">
+          <span className="truncate">{title ?? '3D 视口'}</span>
+          {profile.isTouchLayout ? (
+            <button
+              type="button"
+              onClick={() => setTouchInteractive((v) => !v)}
+              aria-pressed={touchInteractive}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                touchInteractive
+                  ? 'border-[#4F6D9A] bg-[#4F6D9A] text-white'
+                  : 'border-[#CBD5E1] bg-white text-[#334155]'
+              }`}
+            >
+              {touchInteractive ? (
+                <>
+                  <Lock className="h-3 w-3" />
+                  <span>锁定滚屏</span>
+                </>
+              ) : (
+                <>
+                  <Move3d className="h-3 w-3 text-[#4F6D9A]" />
+                  <span>开启 3D 旋转</span>
+                </>
+              )}
+            </button>
+          ) : (
+            hint && <span className="ml-2 shrink-0 text-[10.5px] font-normal text-[#94A3B8]">{hint}</span>
+          )}
         </div>
       )}
-      <div ref={containerRef} className="relative w-full bg-[#FAFBFD]" style={{ height }} />
+      <div
+        ref={containerRef}
+        className="relative w-full bg-[#FAFBFD]"
+        style={{ height: profile.height }}
+      >
+        {profile.isTouchLayout && !touchInteractive && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center px-2">
+            <span className="rounded-full border border-[#E2E8F0]/90 bg-white/85 px-2.5 py-0.5 text-[10.5px] text-[#64748B] backdrop-blur-xs">
+              防误触已开（上下滑动页面流畅）· 点右上角可 3D 旋转
+            </span>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

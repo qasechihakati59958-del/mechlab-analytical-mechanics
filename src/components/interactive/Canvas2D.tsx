@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 /** 统一学术物理配色常量 */
 export const PHYS_COLORS = {
@@ -32,7 +32,7 @@ interface Canvas2DProps {
 
 /**
  * 高 DPI（devicePixelRatio）响应式 HTML5 Canvas 容器
- * 自动响应容器宽度变化，确保矢量线、网格与文字在 Retina 屏下锐利清晰
+ * 自动响应容器宽度变化与手机窄屏高度缩放，确保矢量线、网格与文字在 Retina 屏下锐利清晰
  */
 export const Canvas2D: React.FC<Canvas2DProps> = ({
   height = 290,
@@ -50,6 +50,21 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
   const drawRef = useRef(draw);
   drawRef.current = draw;
 
+  const [isNarrow, setIsNarrow] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth < 640
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const update = () => setIsNarrow(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
+  const effectiveHeight = isNarrow && height >= 260 ? Math.round(height * 0.84) : height;
+
   const renderCanvas = () => {
     const container = containerRef.current;
     const canvas = canvasRef.current;
@@ -57,7 +72,7 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
     const width = Math.max(120, Math.floor(container.clientWidth));
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     const targetW = Math.round(width * dpr);
-    const targetH = Math.round(height * dpr);
+    const targetH = Math.round(effectiveHeight * dpr);
     if (canvas.width !== targetW || canvas.height !== targetH) {
       canvas.width = targetW;
       canvas.height = targetH;
@@ -66,15 +81,15 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
     if (!ctx) return;
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-    drawRef.current(ctx, width, height);
+    ctx.clearRect(0, 0, width, effectiveHeight);
+    drawRef.current(ctx, width, effectiveHeight);
     ctx.restore();
   };
 
   useEffect(() => {
     renderCanvas();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [height, ...deps]);
+  }, [effectiveHeight, ...deps]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -85,7 +100,7 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
     observer.observe(container);
     return () => observer.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [height]);
+  }, [effectiveHeight]);
 
   const handlePointer = (
     e: React.PointerEvent<HTMLCanvasElement>,
@@ -103,15 +118,18 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
       className={`flex w-full flex-col overflow-hidden rounded-md border border-[#E2E8F0]/70 bg-[#FAFBFD] ${className}`}
     >
       {title && (
-        <div className="border-b border-[#E2E8F0]/60 bg-[#F8FAFC]/80 px-3 py-1.5 text-[11.5px] font-medium tracking-wide text-[#475569]">
+        <div className="border-b border-[#E2E8F0]/60 bg-[#F8FAFC]/80 px-2.5 sm:px-3 py-1.5 text-[11.5px] font-medium tracking-wide text-[#475569]">
           {title}
         </div>
       )}
-      <div ref={containerRef} className="relative w-full" style={{ height }}>
+      <div ref={containerRef} className="relative w-full" style={{ height: effectiveHeight }}>
         <canvas
           ref={canvasRef}
           className="block h-full w-full"
-          style={{ cursor: cursor || (onPointerDown ? 'crosshair' : 'default') }}
+          style={{
+            cursor: cursor || (onPointerDown ? 'crosshair' : 'default'),
+            touchAction: onPointerMove ? 'none' : onPointerDown ? 'manipulation' : 'pan-y',
+          }}
           onPointerDown={(e) => handlePointer(e, onPointerDown)}
           onPointerMove={(e) => handlePointer(e, onPointerMove)}
           onPointerUp={onPointerUp}

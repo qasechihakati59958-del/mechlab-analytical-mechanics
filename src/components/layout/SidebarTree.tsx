@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight, Search, X } from 'lucide-react';
 import { ChapterSection, SectionId } from '../../types/curriculum';
 
@@ -9,11 +9,13 @@ interface SidebarTreeProps {
   completedSections: Record<string, boolean>;
   onSelectSection: (sectionId: SectionId, anchorId?: string) => void;
   open: boolean;
+  mobileOpen: boolean;
+  onCloseMobile: () => void;
 }
 
 /**
- * 左侧固定目录树（宽 270px，可折叠）
- * 严格对齐周衍柏第 5 版 §5.1–§5.7 及其原书子目，显示掌握进度与细竖线高亮
+ * 左侧固定目录树（桌面端 >= lg 宽 270px 可折叠；手机与平板端 < lg 为滑出式抽屉目录）
+ * 严格对齐周衍柏第 5 版 §5.1–§5.7 及其全部 23 个原书子目，显示掌握进度与细竖线高亮
  */
 export const SidebarTree: React.FC<SidebarTreeProps> = ({
   sections,
@@ -22,6 +24,8 @@ export const SidebarTree: React.FC<SidebarTreeProps> = ({
   completedSections,
   onSelectSection,
   open,
+  mobileOpen,
+  onCloseMobile,
 }) => {
   const [query, setQuery] = useState('');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({
@@ -33,6 +37,15 @@ export const SidebarTree: React.FC<SidebarTreeProps> = ({
     '5.6': true,
     '5.7': true,
   });
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseMobile();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen, onCloseMobile]);
 
   const normalizedQuery = query.trim().toLowerCase();
   const doneCount = sections.filter((s) => completedSections[s.id]).length;
@@ -58,18 +71,20 @@ export const SidebarTree: React.FC<SidebarTreeProps> = ({
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  if (!open) return null;
+  const handleSelect = (sectionId: SectionId, anchorId?: string, closeDrawer = false) => {
+    onSelectSection(sectionId, anchorId);
+    if (closeDrawer) onCloseMobile();
+  };
 
-  return (
-    <aside
-      aria-label="第五章目录"
-      className="academic-scroll sticky top-14 hidden h-[calc(100vh-3.5rem)] w-[270px] shrink-0 overflow-y-auto border-r border-[#E2E8F0] bg-[#FAFBFD] px-3.5 py-5 lg:block"
-    >
+  const renderTreeBody = (isDrawer: boolean) => (
+    <>
       {/* 课程标题与学习进度条 */}
       <div className="mb-3 px-1">
         <div className="flex items-center justify-between text-[11px] font-medium text-[#94A3B8]">
           <span>周衍柏 · 第 5 版</span>
-          <span className="font-mono text-[#0F766E]">已掌握 {doneCount}/{sections.length}</span>
+          <span className="font-mono text-[#0F766E]">
+            已掌握 {doneCount}/{sections.length}
+          </span>
         </div>
         <h2 className="mt-0.5 text-[15px] font-bold tracking-tight text-[#0F172A]">
           第五章 分析力学基础
@@ -90,7 +105,7 @@ export const SidebarTree: React.FC<SidebarTreeProps> = ({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="搜索知识点/公式/模型..."
-          className="w-full rounded-md border border-[#E2E8F0] bg-white py-1.5 pl-8 pr-7 text-[12.5px] text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#4F6D9A] focus:outline-none"
+          className="w-full rounded-md border border-[#E2E8F0] bg-white py-2 sm:py-1.5 pl-8 pr-7 text-[13px] sm:text-[12.5px] text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#4F6D9A] focus:outline-none"
         />
         {query && (
           <button
@@ -132,7 +147,7 @@ export const SidebarTree: React.FC<SidebarTreeProps> = ({
                     type="button"
                     onClick={() => toggleExpand(sec.id)}
                     aria-label={isExpanded ? '折叠子目' : '展开子目'}
-                    className="flex h-8 w-6 shrink-0 items-center justify-center pl-1 text-[#94A3B8] hover:text-[#334155] cursor-pointer"
+                    className="flex h-9 w-7 lg:h-8 lg:w-6 shrink-0 items-center justify-center pl-1 text-[#94A3B8] hover:text-[#334155] cursor-pointer"
                   >
                     {isExpanded ? (
                       <ChevronDown className="h-3.5 w-3.5" />
@@ -145,9 +160,9 @@ export const SidebarTree: React.FC<SidebarTreeProps> = ({
                     type="button"
                     onClick={() => {
                       setExpandedIds((prev) => ({ ...prev, [sec.id]: true }));
-                      onSelectSection(sec.id);
+                      handleSelect(sec.id, undefined, isDrawer);
                     }}
-                    className={`flex flex-1 items-center justify-between gap-1 py-1.5 pr-2 text-left text-[13px] cursor-pointer min-w-0 ${
+                    className={`flex flex-1 items-center justify-between gap-1 py-2 lg:py-1.5 pr-2 text-left text-[13.5px] lg:text-[13px] cursor-pointer min-w-0 ${
                       isSectionActive
                         ? 'font-semibold text-[#0F172A]'
                         : 'font-medium text-[#334155] group-hover:text-[#0F172A]'
@@ -170,8 +185,8 @@ export const SidebarTree: React.FC<SidebarTreeProps> = ({
                         <li key={sub.id}>
                           <button
                             type="button"
-                            onClick={() => onSelectSection(sec.id, sub.anchorId)}
-                            className={`relative flex w-full items-baseline gap-1.5 rounded px-2 py-1 text-left text-[12px] leading-snug transition-colors cursor-pointer ${
+                            onClick={() => handleSelect(sec.id, sub.anchorId, isDrawer)}
+                            className={`relative flex w-full items-baseline gap-1.5 rounded px-2 py-1.5 lg:py-1 text-left text-[12.5px] lg:text-[12px] leading-snug transition-colors cursor-pointer ${
                               isSubActive
                                 ? 'bg-white font-medium text-[#0F172A] shadow-[inset_2px_0_0_#4F6D9A]'
                                 : 'text-[#64748B] hover:bg-white/70 hover:text-[#1E293B]'
@@ -193,6 +208,49 @@ export const SidebarTree: React.FC<SidebarTreeProps> = ({
           })
         )}
       </nav>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      {/* 桌面端（>= lg）固定侧边栏 */}
+      {open && (
+        <aside
+          aria-label="第五章目录"
+          className="academic-scroll sticky top-14 hidden h-[calc(100vh-3.5rem)] w-[270px] shrink-0 overflow-y-auto border-r border-[#E2E8F0] bg-[#FAFBFD] px-3.5 py-5 lg:block"
+        >
+          {renderTreeBody(false)}
+        </aside>
+      )}
+
+      {/* 手机与平板端（< lg）滑出式目录抽屉 */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-40 flex lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="第五章目录抽屉"
+        >
+          <div
+            className="fixed inset-0 bg-[#0F172A]/35 backdrop-blur-[1px]"
+            onClick={onCloseMobile}
+          />
+          <aside className="academic-scroll relative z-10 flex h-full w-[84vw] max-w-[320px] flex-col overflow-y-auto border-r border-[#E2E8F0] bg-[#FAFBFD] px-4 py-4 shadow-xl">
+            <div className="mb-3 flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
+              <span className="text-[13px] font-semibold text-[#0F172A]">章节与子目导航</span>
+              <button
+                type="button"
+                onClick={onCloseMobile}
+                aria-label="关闭目录"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            {renderTreeBody(true)}
+          </aside>
+        </div>
+      )}
+    </>
   );
 };

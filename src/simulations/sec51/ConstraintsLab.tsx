@@ -1086,8 +1086,14 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
               // 位形维数说明
               ctx.save();
               ctx.fillStyle = PHYS_COLORS.slate;
-              ctx.font = '500 11.5px "Inter", "Noto Sans SC", sans-serif';
-              ctx.fillText('位形坐标数 = 4 (x, y, θ, φ)  |  瞬时速度自由度 = 2', tf.plotLeft + 8, tf.plotBottom - 10);
+              ctx.font = w < 380 ? '500 10.5px "Inter", "Noto Sans SC", sans-serif' : '500 11.5px "Inter", "Noto Sans SC", sans-serif';
+              ctx.fillText(
+                w < 380
+                  ? '位形 4 维 (x,y,θ,φ) | 速度自由度 = 2'
+                  : '位形坐标数 = 4 (x, y, θ, φ)  |  瞬时速度自由度 = 2',
+                tf.plotLeft + 8,
+                tf.plotBottom - 10
+              );
               ctx.restore();
             }}
           />
@@ -1270,8 +1276,14 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
 
               // 右下角自由度对照小注释
               ctx.fillStyle = PHYS_COLORS.slate;
-              ctx.font = '500 11px "Inter", "Noto Sans SC", sans-serif';
-              ctx.fillText('笛卡尔 (x₁,y₁,x₂,y₂) 4 维 → 广义 (θ₁,θ₂) 2 维', tf.plotLeft + 8, tf.plotBottom - 10);
+              ctx.font = w < 380 ? '500 10.5px "Inter", "Noto Sans SC", sans-serif' : '500 11px "Inter", "Noto Sans SC", sans-serif';
+              ctx.fillText(
+                w < 380
+                  ? '笛卡尔 4 维 → 广义 (θ₁,θ₂) 2 维'
+                  : '笛卡尔 (x₁,y₁,x₂,y₂) 4 维 → 广义 (θ₁,θ₂) 2 维',
+                tf.plotLeft + 8,
+                tf.plotBottom - 10
+              );
               ctx.restore();
             }}
           />
