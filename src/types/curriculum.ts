@@ -89,16 +89,35 @@ export interface TextbookExample {
   preset?: ExamplePresetPayload;
 }
 
+export interface TeachingTable {
+  headers: string[];
+  rows: string[][];
+}
+
+export interface DerivationBox {
+  title: string;
+  steps: string[];
+  defaultOpen?: boolean;
+}
+
 export interface PrincipleBlock {
   subsectionId: string;
   heading: string;
   paragraphs: string[];
+  /** 精炼核心要点（条理化短句，拒绝大段堆砌） */
+  bullets?: string[];
+  /** 清晰对比/分类/性质速查表 */
+  table?: TeachingTable;
   keyFormula?: string;
+  /** 教材关键定理的逐步严格推导（可折叠） */
+  derivation?: DerivationBox;
   keyNote?: {
     title: string;
     body: string;
     tone?: 'info' | 'warning';
   };
+  /** 紧跟在本子目后穿插渲染的交互模型 ID */
+  embedModelId?: string;
 }
 
 export interface ChapterSection {

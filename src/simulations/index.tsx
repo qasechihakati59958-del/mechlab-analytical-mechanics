@@ -19,86 +19,60 @@ export interface SimulationPresetProp {
   payload: ExamplePresetPayload;
 }
 
-interface SectionSimulationsProps {
+interface SingleSimulationProps {
   sectionId: SectionId;
+  modelId: string;
   activePreset: SimulationPresetProp | null;
   showGuidedMissions?: boolean;
   onApplyPreset?: (preset: ExamplePresetPayload) => void;
 }
 
-/** 全部 7 节（§5.1–§5.7）、11 个真实物理交互仿真模块与对应实验导学条调度入口 */
-export const SectionSimulations: React.FC<SectionSimulationsProps> = ({
+/** 按 modelId 渲染单个交互实验卡片及其配套导学步骤条（支持穿插在对应教材子目正下方） */
+export const SingleSimulation: React.FC<SingleSimulationProps> = ({
   sectionId,
+  modelId,
   activePreset,
   showGuidedMissions = true,
   onApplyPreset,
 }) => {
   const missions = SECTION_PEDAGOGY[sectionId]?.guidedMissions ?? [];
+  const mission = missions.find((m) => m.modelId === modelId);
 
-  const renderMission = (modelId: string) => {
-    if (!showGuidedMissions || !onApplyPreset) return null;
-    const found = missions.find((m) => m.modelId === modelId);
-    if (!found) return null;
-    return <GuidedMissionBox key={modelId} mission={found} onApplyPreset={onApplyPreset} />;
+  const renderLab = () => {
+    switch (modelId) {
+      case 'model-5-1':
+        return <ConstraintsLab activePreset={activePreset} />;
+      case 'model-5-2-1':
+        return <VirtualDisplacementLab activePreset={activePreset} />;
+      case 'model-5-2-2':
+        return <VirtualWorkLab activePreset={activePreset} />;
+      case 'model-5-3-1':
+        return <LagrangeDynamicsLab activePreset={activePreset} />;
+      case 'model-5-3-2':
+        return <ImpulsiveLagrangeLab activePreset={activePreset} />;
+      case 'model-5-4-1':
+        return <StabilitySurfaceLab activePreset={activePreset} />;
+      case 'model-5-4-2':
+        return <CoupledOscillatorsLab activePreset={activePreset} />;
+      case 'model-5-5-1':
+        return <LegendreTransformLab activePreset={activePreset} />;
+      case 'model-5-5-2':
+        return <PhaseSpaceFlowLab activePreset={activePreset} />;
+      case 'model-5-6':
+        return <PoissonBracketLab activePreset={activePreset} />;
+      case 'model-5-7':
+        return <HamiltonPrincipleLab activePreset={activePreset} />;
+      default:
+        return null;
+    }
   };
 
-  switch (sectionId) {
-    case '5.1':
-      return (
-        <>
-          {renderMission('model-5-1')}
-          <ConstraintsLab activePreset={activePreset} />
-        </>
-      );
-    case '5.2':
-      return (
-        <>
-          {renderMission('model-5-2-1')}
-          <VirtualDisplacementLab activePreset={activePreset} />
-          {renderMission('model-5-2-2')}
-          <VirtualWorkLab activePreset={activePreset} />
-        </>
-      );
-    case '5.3':
-      return (
-        <>
-          {renderMission('model-5-3-1')}
-          <LagrangeDynamicsLab activePreset={activePreset} />
-          {renderMission('model-5-3-2')}
-          <ImpulsiveLagrangeLab activePreset={activePreset} />
-        </>
-      );
-    case '5.4':
-      return (
-        <>
-          {renderMission('model-5-4-1')}
-          <StabilitySurfaceLab activePreset={activePreset} />
-          {renderMission('model-5-4-2')}
-          <CoupledOscillatorsLab activePreset={activePreset} />
-        </>
-      );
-    case '5.5':
-      return (
-        <>
-          {renderMission('model-5-5-1')}
-          <LegendreTransformLab activePreset={activePreset} />
-          {renderMission('model-5-5-2')}
-          <PhaseSpaceFlowLab activePreset={activePreset} />
-        </>
-      );
-    case '5.6':
-      return (
-        <>
-          {renderMission('model-5-6')}
-          <PoissonBracketLab activePreset={activePreset} />
-        </>
-      );
-    case '5.7':
-      return (
-        <>
-          {renderMission('model-5-7')}
-          <HamiltonPrincipleLab activePreset={activePreset} />
-        </>
-      );
-  }
+  return (
+    <div className="my-2">
+      {showGuidedMissions && mission && onApplyPreset && (
+        <GuidedMissionBox mission={mission} onApplyPreset={onApplyPreset} />
+      )}
+      {renderLab()}
+    </div>
+  );
 };
