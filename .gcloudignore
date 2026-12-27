@@ -1,0 +1,16 @@
+.git/
+.env*
+.gemini/
+.cache/
+.npm/
+.gradle/
+.android/
+.bash_logout
+.bashrc
+.profile
+upload/
+node_modules/.cache/
+coverage/
+*.map
+*.d.ts
+*.tsbuildinfo

@@ -1,0 +1,278 @@
+import React from 'react';
+import { Play, Pause, RotateCcw } from 'lucide-react';
+import { MathFormula } from '../math/MathFormula';
+
+export interface TabOption {
+  id: string;
+  label: string;
+}
+
+interface InteractiveCardProps {
+  id?: string;
+  figureCode: string; // e.g. "交互 5.1"
+  title: string;
+  subtitle?: string;
+  tabs?: TabOption[];
+  activeTab?: string;
+  onTabChange?: (tabId: string) => void;
+  controls?: React.ReactNode;
+  secondaryControls?: React.ReactNode;
+  formulaLatex?: string;
+  legend?: { color: string; label: string; dashed?: boolean }[];
+  highlighted?: boolean;
+  children: React.ReactNode;
+}
+
+/**
+ * 统一学术出版物风交互卡片组件（严格对齐 Unimathity / Distill 视觉语言）
+ * 结构：顶栏下划线 Tab + 极简滑块/播放控件 → 中部多视图联动画布 → 实时彩色公式条 → 居中图注
+ */
+export const InteractiveCard: React.FC<InteractiveCardProps> = ({
+  id,
+  figureCode,
+  title,
+  subtitle,
+  tabs,
+  activeTab,
+  onTabChange,
+  controls,
+  secondaryControls,
+  formulaLatex,
+  legend,
+  highlighted = false,
+  children,
+}) => {
+  return (
+    <figure
+      id={id}
+      className={`my-9 scroll-mt-20 transition-colors ${highlighted ? 'preset-flash rounded-lg' : ''}`}
+    >
+      <div className="border-y border-[#E2E8F0] bg-white py-5">
+        {/* 顶栏居中控件区 */}
+        {(tabs && tabs.length > 0) || controls ? (
+          <div className="mb-4 flex flex-col items-center gap-3 px-2">
+            {tabs && tabs.length > 0 && onTabChange && (
+              <div
+                className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5"
+                role="tablist"
+              >
+                {tabs.map((tab) => {
+                  const isActive = tab.id === activeTab;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => onTabChange(tab.id)}
+                      className={`relative pb-1.5 text-[13.5px] transition-colors cursor-pointer ${
+                        isActive
+                          ? 'font-semibold text-[#0F172A]'
+                          : 'font-normal text-[#64748B] hover:text-[#334155]'
+                      }`}
+                    >
+                      {tab.label}
+                      {isActive && (
+                        <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#0F172A]" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {controls && (
+              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5 text-[13px] text-[#334155]">
+                {controls}
+              </div>
+            )}
+
+            {secondaryControls && (
+              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-[12.5px]">
+                {secondaryControls}
+              </div>
+            )}
+          </div>
+        ) : null}
+
+        {/* 中部多视图联动画布 */}
+        <div className="w-full">{children}</div>
+
+        {/* 语义图例（可选，精炼单行） */}
+        {legend && legend.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-[12px] text-[#64748B]">
+            {legend.map((item, idx) => (
+              <span key={idx} className="inline-flex items-center gap-1.5">
+                {item.dashed ? (
+                  <span
+                    className="inline-block w-4 border-t-2 border-dashed"
+                    style={{ borderColor: item.color }}
+                  />
+                ) : (
+                  <span
+                    className="inline-block h-2 w-2 rounded-full"
+                    style={{ backgroundColor: item.color }}
+                  />
+                )}
+                <span>{item.label}</span>
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* 底部实时动态 KaTeX 公式条 */}
+        {formulaLatex && (
+          <div className="formula-bar mt-4 flex justify-center px-3 text-center text-[15px] text-[#0F172A]">
+            <MathFormula latex={formulaLatex} display />
+          </div>
+        )}
+      </div>
+
+      {/* 居中图注：交互 5.x.x 标题 */}
+      <figcaption className="mt-3 text-center text-[13px] text-[#475569]">
+        <span className="font-semibold text-[#0F172A]">{figureCode}</span>
+        <span className="mx-1.5 text-[#CBD5E1]">·</span>
+        <span>{title}</span>
+        {subtitle && <span className="ml-2 text-[#94A3B8]">({subtitle})</span>}
+      </figcaption>
+    </figure>
+  );
+};
+
+interface SliderControlProps {
+  label: string;
+  latexLabel?: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  unit?: string;
+  digits?: number;
+  widthClass?: string;
+  accentColor?: string;
+  disabled?: boolean;
+  onChange: (value: number) => void;
+}
+
+/** 极简发丝级学术参数滑块 */
+export const SliderControl: React.FC<SliderControlProps> = ({
+  label,
+  latexLabel,
+  value,
+  min,
+  max,
+  step,
+  unit = '',
+  digits = 2,
+  widthClass = 'w-28 sm:w-32',
+  accentColor = '#334155',
+  disabled = false,
+  onChange,
+}) => {
+  const pct = max > min ? Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100)) : 0;
+
+  return (
+    <label className={`inline-flex items-center gap-2 select-none ${disabled ? 'opacity-45' : ''}`}>
+      <span className="text-[13px] text-[#475569] whitespace-nowrap">
+        {latexLabel ? <MathFormula latex={latexLabel} /> : label}
+      </span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(parseFloat(e.target.value))}
+        className={`mech-slider ${widthClass}`}
+        style={{
+          background: `linear-gradient(to right, ${accentColor} 0%, ${accentColor} ${pct}%, #CBD5E1 ${pct}%, #CBD5E1 100%)`,
+        }}
+      />
+      <span className="min-w-[3.4rem] text-right font-mono text-[12.5px] font-medium text-[#0F172A] tabular-nums">
+        {value.toFixed(digits)}
+        {unit ? <span className="ml-0.5 text-[11px] font-normal text-[#64748B]">{unit}</span> : null}
+      </span>
+    </label>
+  );
+};
+
+interface PlayControlsProps {
+  playing: boolean;
+  onTogglePlay: () => void;
+  onReset: () => void;
+  playLabel?: string;
+  pauseLabel?: string;
+  resetLabel?: string;
+}
+
+/** 极简播放/暂停与重置按钮组 */
+export const PlayControls: React.FC<PlayControlsProps> = ({
+  playing,
+  onTogglePlay,
+  onReset,
+  playLabel = '播放',
+  pauseLabel = '暂停',
+  resetLabel = '重置',
+}) => {
+  return (
+    <div className="inline-flex items-center gap-1.5">
+      <button
+        type="button"
+        onClick={onTogglePlay}
+        className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[12.5px] font-medium text-[#0F172A] transition-colors hover:border-[#CBD5E1] hover:bg-[#F1F5F9] cursor-pointer"
+      >
+        {playing ? <Pause className="h-3.5 w-3.5 text-[#4F6D9A]" /> : <Play className="h-3.5 w-3.5 text-[#0F172A]" />}
+        <span>{playing ? pauseLabel : playLabel}</span>
+      </button>
+      <button
+        type="button"
+        onClick={onReset}
+        title={resetLabel}
+        className="inline-flex items-center gap-1 rounded-md border border-transparent px-2 py-1 text-[12.5px] text-[#64748B] transition-colors hover:border-[#E2E8F0] hover:bg-[#F8FAFC] hover:text-[#0F172A] cursor-pointer"
+      >
+        <RotateCcw className="h-3.5 w-3.5" />
+        <span>{resetLabel}</span>
+      </button>
+    </div>
+  );
+};
+
+interface ToggleChipProps {
+  active: boolean;
+  label: string;
+  onClick: () => void;
+  accent?: 'blue' | 'amber' | 'red' | 'teal';
+}
+
+export const ToggleChip: React.FC<ToggleChipProps> = ({
+  active,
+  label,
+  onClick,
+  accent = 'blue',
+}) => {
+  const accentMap = {
+    blue: active
+      ? 'border-[#4F6D9A] bg-[#4F6D9A]/10 text-[#2E486E]'
+      : 'border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#CBD5E1] hover:text-[#334155]',
+    amber: active
+      ? 'border-[#D99B26] bg-[#D99B26]/12 text-[#9A6B0E]'
+      : 'border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#CBD5E1] hover:text-[#334155]',
+    red: active
+      ? 'border-[#E11D48] bg-[#E11D48]/10 text-[#BE123C]'
+      : 'border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#CBD5E1] hover:text-[#334155]',
+    teal: active
+      ? 'border-[#0D9488] bg-[#0D9488]/10 text-[#0F766E]'
+      : 'border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#CBD5E1] hover:text-[#334155]',
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-full border px-3 py-0.5 text-[12px] font-medium transition-colors cursor-pointer ${accentMap[accent]}`}
+    >
+      {label}
+    </button>
+  );
+};
