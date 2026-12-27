@@ -1,0 +1,187 @@
+import React, { useState } from 'react';
+import {
+  Sparkles,
+  Lightbulb,
+  MessageCircleQuestion,
+  ChevronDown,
+  ChevronRight,
+  Mic,
+  Eye,
+} from 'lucide-react';
+import {
+  FeynmanDeepDiveData,
+  FeynmanHookData,
+  FeynmanTeachBackData,
+} from '../../types/curriculum';
+import { MathText } from '../math/MathFormula';
+
+interface FeynmanOpeningPuzzleProps {
+  hook: FeynmanHookData;
+  plainOneLiner: string;
+  everydayAnalogy: string;
+}
+
+/**
+ * 费曼式开场谜题卡片：
+ * 不一上来就甩定义和结论，而是先抛出一个让人坐不住的物理现象或直觉悖论，
+ * 让学习者先停顿 3 秒想想“为什么”，再一键展开直觉破局。
+ */
+export const FeynmanOpeningPuzzle: React.FC<FeynmanOpeningPuzzleProps> = ({
+  hook,
+  plainOneLiner,
+  everydayAnalogy,
+}) => {
+  const [revealed, setRevealed] = useState(false);
+
+  return (
+    <div className="mt-4 rounded-lg border border-[#FDE68A] bg-[#FFFDF5] px-4 py-4 text-[14px] leading-relaxed">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 rounded bg-[#FEF3C7] px-2 py-0.5 text-[11.5px] font-semibold text-[#92400E]">
+          <Sparkles className="h-3.5 w-3.5 text-[#D99B26]" />
+          <span>{hook.badge}</span>
+        </span>
+        <span className="text-[11.5px] text-[#9A6B0E]">先别急着看公式，先花 3 秒想想</span>
+      </div>
+
+      <p className="mt-2.5 text-[15.5px] font-semibold leading-snug text-[#0F172A]">
+        <MathText text={hook.question} />
+      </p>
+
+      <p className="mt-1.5 text-[13.5px] leading-[1.78] text-[#475569]">
+        <MathText text={hook.setup} />
+      </p>
+
+      <div className="mt-3">
+        {!revealed ? (
+          <button
+            type="button"
+            onClick={() => setRevealed(true)}
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[#D99B26]/50 bg-white px-3 py-1 text-[12.5px] font-medium text-[#92400E] transition-colors hover:bg-[#FEF3C7]/60 cursor-pointer"
+          >
+            <Lightbulb className="h-3.5 w-3.5 text-[#D99B26]" />
+            <span>我想好了，揭晓费曼直觉拆解</span>
+          </button>
+        ) : (
+          <div className="space-y-2 rounded-md border border-[#FDE68A]/80 bg-white px-3.5 py-3 text-[13.5px]">
+            <div className="flex items-start justify-between gap-2">
+              <div className="space-y-1.5">
+                <p className="font-medium text-[#0F172A]">
+                  <span className="mr-1.5 rounded bg-[#F0FDFA] px-1.5 py-0.5 text-[11.5px] font-semibold text-[#0F766E]">
+                    本质破局
+                  </span>
+                  <MathText text={plainOneLiner} />
+                </p>
+                <p className="text-[#475569]">
+                  <strong className="text-[#334155]">物理画面：</strong>
+                  <MathText text={everydayAnalogy} />
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRevealed(false)}
+                className="shrink-0 text-[11.5px] text-[#94A3B8] hover:text-[#475569] cursor-pointer"
+              >
+                收起
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+interface FeynmanDeepDiveCardProps {
+  data: FeynmanDeepDiveData;
+}
+
+/**
+ * 费曼式诚实追问卡片：
+ * 专门回答“聪明学生心里都在嘀咕、但普通教材常常一笔带过”的底层困惑。
+ */
+export const FeynmanDeepDiveCard: React.FC<FeynmanDeepDiveCardProps> = ({ data }) => {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <section className="my-7 overflow-hidden rounded-lg border border-[#DBEAFE] bg-[#F8FAFF]">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-start justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#EFF6FF]/70 cursor-pointer"
+      >
+        <div className="flex items-start gap-2.5">
+          <MessageCircleQuestion className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#4F6D9A]" />
+          <div>
+            <div className="text-[11.5px] font-semibold uppercase tracking-wide text-[#4F6D9A]">
+              费曼式诚实追问 · 别被术语糊弄过去
+            </div>
+            <div className="mt-0.5 text-[14px] font-semibold leading-snug text-[#0F172A]">
+              <MathText text={data.question} />
+            </div>
+          </div>
+        </div>
+        <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-[#4F6D9A]">
+          <span>{open ? '收起' : '听费曼怎么说'}</span>
+          {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+        </span>
+      </button>
+
+      {open && (
+        <div className="border-t border-[#DBEAFE] bg-white px-4 py-3.5 text-[13.8px] leading-[1.82] text-[#334155]">
+          <MathText text={data.answer} />
+        </div>
+      )}
+    </section>
+  );
+};
+
+interface FeynmanTeachBackCardProps {
+  data: FeynmanTeachBackData;
+}
+
+/**
+ * 费曼讲台自检卡片：
+ * “凡是我不能用简单的话讲明白的，我就还没有真正理解。”
+ */
+export const FeynmanTeachBackCard: React.FC<FeynmanTeachBackCardProps> = ({ data }) => {
+  const [showKey, setShowKey] = useState(false);
+
+  return (
+    <section className="mt-7 rounded-lg border border-[#CCFBF1] bg-[#F0FDFA]/55 px-4 py-4">
+      <div className="flex items-center gap-2 text-[13.5px] font-semibold text-[#0F766E]">
+        <Mic className="h-4 w-4 shrink-0" />
+        <span>费曼讲台自检 · 说得出来才算真懂</span>
+      </div>
+      <p className="mt-2 text-[13.8px] leading-relaxed text-[#1E293B]">
+        <MathText text={data.prompt} />
+      </p>
+
+      <div className="mt-3">
+        {!showKey ? (
+          <button
+            type="button"
+            onClick={() => setShowKey(true)}
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[#0D9488]/40 bg-white px-3 py-1 text-[12.5px] font-medium text-[#0F766E] transition-colors hover:bg-[#CCFBF1]/40 cursor-pointer"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            <span>我试着讲完了，对照费曼核心脉络</span>
+          </button>
+        ) : (
+          <div className="rounded-md border border-[#99F6E4] bg-white px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[#334155]">
+            <div className="mb-1 flex items-center justify-between text-[11.5px] font-semibold text-[#0F766E]">
+              <span>核心讲法参考（意思到位就算过关）</span>
+              <button
+                type="button"
+                onClick={() => setShowKey(false)}
+                className="font-normal text-[#94A3B8] hover:text-[#475569] cursor-pointer"
+              >
+                收起
+              </button>
+            </div>
+            <MathText text={data.keyInsight} />
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};

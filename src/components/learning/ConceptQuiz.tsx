@@ -28,7 +28,7 @@ export const ConceptQuiz: React.FC<ConceptQuizProps> = ({ questions, onAllCorrec
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2 text-[14.5px] font-semibold text-[#0F172A]">
           <HelpCircle className="h-4 w-4 text-[#4F6D9A]" />
-          <span>30 秒自测：检查你是否避开了高频误区</span>
+          <span>30 秒直觉检验：看看直觉有没有被悄悄骗到</span>
         </div>
         <span className="font-mono text-[12px] text-[#64748B]">
           已答对 {questions.filter((q) => selected[q.id] === q.correctIndex).length} / {questions.length}

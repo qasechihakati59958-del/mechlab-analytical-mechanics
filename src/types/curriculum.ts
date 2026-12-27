@@ -20,6 +20,8 @@ export interface FormulaAnatomyData {
 export interface GuidedExperimentStep {
   stepNumber: number;
   title: string;
+  /** 费曼式“先猜一下”直觉押注问题（点击实验前先动脑，不剧透答案） */
+  predictPrompt?: string;
   actionLabel: string;
   whatToWatch: string;
   takeaway: string;
@@ -40,8 +42,33 @@ export interface QuizQuestion {
   explanation: string;
 }
 
+export interface FeynmanHookData {
+  /** 如 "费曼式开场谜题 · Vol. I Ch. 4" */
+  badge: string;
+  /** 让人坐不住的一个具体物理谜题 */
+  question: string;
+  /** 两三句对话式情境铺垫，先勾起好奇不急着甩公式 */
+  setup: string;
+}
+
+export interface FeynmanDeepDiveData {
+  /** 聪明学生一定会追问、普通教材却常回避的底层追问 */
+  question: string;
+  /** 诚实、直击本质的费曼式拆解 */
+  answer: string;
+}
+
+export interface FeynmanTeachBackData {
+  /** “合上书，试着给朋友讲明白……” */
+  prompt: string;
+  /** 对照检验的核心物理脉络 */
+  keyInsight: string;
+}
+
 export interface SectionPedagogy {
   sectionId: SectionId;
+  /** 费曼式开场谜题（先抛惊奇现象，再揭晓直觉） */
+  feynmanHook: FeynmanHookData;
   /** 一句话大白话本质 */
   plainOneLiner: string;
   /** 日常生活直觉类比 */
@@ -52,16 +79,22 @@ export interface SectionPedagogy {
   learningGoals: string[];
   /** 核心公式逐项白话拆解 */
   formulaAnatomy: FormulaAnatomyData;
-  /** 配套交互模型的 3 步手把手导学任务 */
+  /** 配套交互模型的“先猜后验”手把手导学任务 */
   guidedMissions: GuidedMissionData[];
-  /** 做题万能四步模板 */
+  /** 动手推导起手式 + 费曼极限特例自检 */
   solveTemplate: {
     title: string;
     steps: string[];
+    /** 费曼最爱用的“代入极限特例检查公式对不对” */
+    limitSanityCheck: string;
     pitfallWarning: string;
   };
+  /** 费曼式底层追问（诚实面对直觉困惑与理论边界） */
+  feynmanDeepDive: FeynmanDeepDiveData;
   /** 30秒防踩坑自测 */
   quizzes: QuizQuestion[];
+  /** 费曼讲台自检：说得出来才算真懂 */
+  feynmanTeachBack: FeynmanTeachBackData;
 }
 
 export interface SubsectionItem {

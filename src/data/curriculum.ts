@@ -760,7 +760,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
             ['**1. 链式/线性法则**', '$\\delta F(q,\\dot{q},t) = \\frac{\\partial F}{\\partial q}\\delta q + \\frac{\\partial F}{\\partial\\dot{q}}\\delta\\dot{q}$', '与普通全微分形式完全相同，但 $\\delta t = 0$ 无时间项'],
             ['**2. 变分与求导可交换**', '$\\delta\\!\\left(\\frac{dq}{dt}\\right) = \\frac{d}{dt}(\\delta q)$', '速度的变分等于变分的时间导数（因为时间网格未变）'],
             ['**3. 变分与积分可交换**', '$\\delta\\int_{t_1}^{t_2} L\\,dt = \\int_{t_1}^{t_2} \\delta L\\,dt$', '积分限 $t_1, t_2$ 固定不变，变分号可直接移进积分号内'],
-            ['**4. 变分基本引理**', '$\\int_{t_1}^{t_2} M(t)\\delta q(t)\\,dt = 0 \\;(\\forall\\,\\delta q) \\implies M(t) \\equiv 0$', '只要对一切端点为零的光滑试探函数积分为零，被积函数必恒为零'],
+            ['**4. 变分基本引理（费曼局部小凸起）**', '$\\int_{t_1}^{t_2} M(t)\\delta q(t)\\,dt = 0 \\;(\\forall\\,\\delta q) \\implies M(t) \\equiv 0$', '把 $\\delta q(t)$ 取成只在任意时刻 $t_0$ 短暂鼓起的小凸起（blip），积分只挑出 $M(t_0)$，故每一点必有 $M(t_0)=0$'],
           ],
         },
       },
@@ -775,7 +775,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
         derivation: {
           title: '一步步双向打通：由 δS = 0 导出拉格朗日方程与哈密顿正则方程',
           steps: [
-            '**导出拉格朗日方程**：$\\delta S = \\int_{t_1}^{t_2} \\sum_\\alpha\\left(\\frac{\\partial L}{\\partial q_\\alpha}\\delta q_\\alpha + \\frac{\\partial L}{\\partial\\dot{q}_\\alpha}\\frac{d(\\delta q_\\alpha)}{dt}\\right)dt = 0$。对第二项分部积分并用端点条件 $\\delta q_\\alpha(t_1)=\\delta q_\\alpha(t_2)=0$ 消去边界项，得 $\\int_{t_1}^{t_2}\\sum_\\alpha\\left(\\frac{\\partial L}{\\partial q_\\alpha} - \\frac{d}{dt}\\frac{\\partial L}{\\partial\\dot{q}_\\alpha}\\right)\\delta q_\\alpha\\,dt = 0$，由变分基本引理即得拉格朗日方程！',
+            '**导出拉格朗日方程**：$\\delta S = \\int_{t_1}^{t_2} \\sum_\\alpha\\left(\\frac{\\partial L}{\\partial q_\\alpha}\\delta q_\\alpha + \\frac{\\partial L}{\\partial\\dot{q}_\\alpha}\\frac{d(\\delta q_\\alpha)}{dt}\\right)dt = 0$。对第二项分部积分把导数从 $\\delta q_\\alpha$ 头上甩走，并用端点钉死条件 $\\delta q_\\alpha(t_1)=\\delta q_\\alpha(t_2)=0$ 消去边界项，得 $\\int_{t_1}^{t_2}\\sum_\\alpha\\left(\\frac{\\partial L}{\\partial q_\\alpha} - \\frac{d}{dt}\\frac{\\partial L}{\\partial\\dot{q}_\\alpha}\\right)\\delta q_\\alpha\\,dt = 0$。用费曼“局部小凸起”扫过每个时刻，括号内必处处为零，拉格朗日方程证毕！',
             '**导出哈密顿正则方程（修正哈密顿原理）**：将 $L = \\sum p_\\alpha\\dot{q}_\\alpha - H(q,p,t)$ 代入，视 $q_\\alpha$ 与 $p_\\alpha$ 为**各自独立变分**的相空间路径，计算 $\\delta\\int_{t_1}^{t_2}(\\sum p_\\alpha\\dot{q}_\\alpha - H)\\,dt = 0$。',
             '对 $p_\\alpha\\delta\\dot{q}_\\alpha$ 分部积分并令端点 $\\delta q_\\alpha(t_1)=\\delta q_\\alpha(t_2)=0$，整理得 $\\int\\sum_\\alpha\\left[(\\dot{q}_\\alpha - \\frac{\\partial H}{\\partial p_\\alpha})\\delta p_\\alpha - (\\dot{p}_\\alpha + \\frac{\\partial H}{\\partial q_\\alpha})\\delta q_\\alpha\\right]dt = 0$。因 $\\delta p_\\alpha, \\delta q_\\alpha$ 独立任意，同时导出两组正则方程！',
           ],

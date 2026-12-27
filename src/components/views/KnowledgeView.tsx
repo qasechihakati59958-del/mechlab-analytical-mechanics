@@ -4,13 +4,13 @@ import {
   ArrowRight,
   AlertTriangle,
   Info,
-  Lightbulb,
   CheckCircle2,
   ClipboardList,
   BookOpenCheck,
   ChevronDown,
   ChevronRight,
   Sigma,
+  Compass,
 } from 'lucide-react';
 import {
   ChapterSection,
@@ -23,6 +23,11 @@ import { MathFormula, MathText } from '../math/MathFormula';
 import { ExampleCard } from '../interactive/ExampleCard';
 import { FormulaAnatomy } from '../learning/FormulaAnatomy';
 import { ConceptQuiz } from '../learning/ConceptQuiz';
+import {
+  FeynmanOpeningPuzzle,
+  FeynmanDeepDiveCard,
+  FeynmanTeachBackCard,
+} from '../learning/FeynmanBlocks';
 import { SingleSimulation } from '../../simulations';
 
 interface KnowledgeViewProps {
@@ -76,8 +81,8 @@ const CollapsibleDerivation: React.FC<{ derivation: DerivationBox }> = ({ deriva
 
 /**
  * 右侧主阅读区（最大宽 980px，居中大留白）
- * 完整覆盖周衍柏第 5 版第五章正则变换前（§5.1–§5.7）全部 23 个子目：
- * 一句话直觉 → 主公式拆解 → 逐子目系统教学（要点/对比表/严格推导/穿插交互实验）→ 做题模板 → 典型例题 → 30 秒自测
+ * 融合费曼讲义教学法（先抛物理谜题 → 先猜后验实验 → 极限特例自检 → 诚实追问 → 讲台复述）
+ * 与周衍柏第 5 版第五章正则变换前（§5.1–§5.7）全部 23 个原书子目系统教学
  */
 export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
   section,
@@ -133,7 +138,7 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
                 beginnerMode ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#64748B] hover:text-[#0F172A]'
               }`}
             >
-              零基础导学
+              费曼直觉课
             </button>
             <button
               type="button"
@@ -142,7 +147,7 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
                 !beginnerMode ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#64748B] hover:text-[#0F172A]'
               }`}
             >
-              精简速览
+              教材速览
             </button>
           </div>
         </div>
@@ -151,25 +156,14 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
           {section.code} {section.title}
         </h1>
 
-        {/* 零基础一句话直觉定位 */}
+        {/* 费曼式开场谜题：先抛让人坐不住的现象，再一键揭晓本质与画面 */}
         {beginnerMode && pedagogy ? (
-          <div className="mt-4 rounded-lg border border-[#FDE68A] bg-[#FFFDF5] px-4 py-3.5 text-[14px] leading-relaxed">
-            <div className="flex items-start gap-2.5 text-[#0F172A]">
-              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-[#D99B26]" />
-              <div className="space-y-1.5">
-                <p className="font-medium">
-                  <span className="mr-1.5 rounded bg-[#FEF3C7] px-1.5 py-0.5 text-[11.5px] font-semibold text-[#92400E]">
-                    一句话看懂
-                  </span>
-                  <MathText text={pedagogy.plainOneLiner} />
-                </p>
-                <p className="text-[13.5px] text-[#475569]">
-                  <strong className="text-[#334155]">直觉类比：</strong>
-                  <MathText text={pedagogy.everydayAnalogy} />
-                </p>
-              </div>
-            </div>
-          </div>
+          <FeynmanOpeningPuzzle
+            key={`hook-${section.id}`}
+            hook={pedagogy.feynmanHook}
+            plainOneLiner={pedagogy.plainOneLiner}
+            everydayAnalogy={pedagogy.everydayAnalogy}
+          />
         ) : (
           <p className="mt-2 text-[14.5px] leading-relaxed text-[#475569]">{section.shortDesc}</p>
         )}
@@ -195,7 +189,7 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
       {/* 核心公式逐项翻译 */}
       {beginnerMode && pedagogy && <FormulaAnatomy data={pedagogy.formulaAnatomy} />}
 
-      {/* 完整教材子目系统教学（含对比表、可折叠严格推导与穿插交互实验） */}
+      {/* 完整教材子目系统教学（含对比表、可折叠严格推导与穿插“先猜后验”交互实验） */}
       <section className="space-y-8">
         {section.principles.map((block) => {
           const anchorSub = section.subsections.find((s) => s.id === block.subsectionId);
@@ -294,7 +288,7 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
                 </div>
               )}
 
-              {/* 穿插渲染对应交互模型与分步导学条 */}
+              {/* 穿插渲染对应交互模型与“先猜后验”导学条 */}
               {block.embedModelId && (
                 <SingleSimulation
                   sectionId={section.id}
@@ -309,9 +303,9 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
         })}
       </section>
 
-      {/* 做题万能步骤卡 */}
+      {/* 动手推一遍 + 费曼极限特例自检 */}
       {beginnerMode && pedagogy && (
-        <section className="my-8 rounded-lg border border-[#E2E8F0] bg-[#FAFBFD] px-5 py-4">
+        <section className="my-8 rounded-lg border border-[#E2E8F0] bg-[#FAFBFD] px-4 sm:px-5 py-4">
           <div className="flex items-center gap-2 text-[14.5px] font-semibold text-[#0F172A]">
             <ClipboardList className="h-4 w-4 text-[#4F6D9A]" />
             <span>{pedagogy.solveTemplate.title}</span>
@@ -328,10 +322,23 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
               </li>
             ))}
           </ol>
-          <div className="mt-3 rounded border border-[#FECDD3] bg-[#FFF1F2] px-3 py-2 text-[12.5px] text-[#9F1239]">
+
+          <div className="mt-3 flex items-start gap-2 rounded border border-[#CCFBF1] bg-[#F0FDFA] px-3 py-2 text-[12.5px] leading-relaxed text-[#0F766E]">
+            <Compass className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <div>
+              <MathText text={pedagogy.solveTemplate.limitSanityCheck} />
+            </div>
+          </div>
+
+          <div className="mt-2 rounded border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-[12.5px] leading-relaxed text-[#78350F]">
             <MathText text={pedagogy.solveTemplate.pitfallWarning} />
           </div>
         </section>
+      )}
+
+      {/* 费曼式底层诚实追问 */}
+      {beginnerMode && pedagogy && (
+        <FeynmanDeepDiveCard key={`deep-${section.id}`} data={pedagogy.feynmanDeepDive} />
       )}
 
       {/* 典型例题区 */}
@@ -351,13 +358,18 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
         </section>
       )}
 
-      {/* 30 秒防踩坑自测 */}
+      {/* 30 秒直觉自测 */}
       {pedagogy && (
         <ConceptQuiz
           key={section.id}
           questions={pedagogy.quizzes}
           onAllCorrect={() => onToggleComplete(section.id, true)}
         />
+      )}
+
+      {/* 费曼讲台自检：说得出来才算真懂 */}
+      {beginnerMode && pedagogy && (
+        <FeynmanTeachBackCard key={`teach-${section.id}`} data={pedagogy.feynmanTeachBack} />
       )}
 
       {/* 掌握打卡 + 上下节衔接导航 */}
