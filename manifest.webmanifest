@@ -1,7 +1,7 @@
 {
-  "name": "MechLab · 周衍柏《理论力学》第五章",
-  "short_name": "MechLab 理论力学",
-  "description": "周衍柏《理论力学教程（第5版）》第五章（§5.1–§5.7）分析力学交互式可视化与零基础教学平台",
+  "name": "PhysicsLab · 理论物理交互学习平台",
+  "short_name": "PhysicsLab",
+  "description": "理论力学、量子力学与热力学与统计物理交互式可视化与期末精刷平台",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
