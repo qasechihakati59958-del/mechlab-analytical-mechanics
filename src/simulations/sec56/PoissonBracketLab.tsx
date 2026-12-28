@@ -36,7 +36,6 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
   const [phaseAngle, setPhaseAngle] = useState(0.65);
   const [gPlaying, setGPlaying] = useState(true);
   const gTimeRef = useRef(0.65);
-  const [, setGTick] = useState(0);
 
   // Tab 2: 3D 中心力场角动量泊松定理 {L_x, L_y} = L_z
   const [ecc, setEcc] = useState(0.42);
@@ -83,7 +82,8 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
   useEffect(() => {
     if (!activePreset || activePreset.payload.modelId !== 'model-5-6') return;
     const { tab: targetTab, params } = activePreset.payload;
-    if (targetTab) setTab(targetTab as PoissonTab);
+    const resolvedTab = (targetTab as PoissonTab) || tab;
+    if (targetTab) setTab(resolvedTab);
     if (typeof params.obs === 'string') setObs(params.obs as ObservableId);
     if (typeof params.omega === 'number') setOmega(params.omega);
     if (typeof params.showLx === 'boolean') setShowLx(params.showLx);
@@ -92,9 +92,11 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
     const nextTilt = typeof params.tiltDeg === 'number' ? params.tiltDeg : tiltDeg;
     if (typeof params.eccentricity === 'number') setEcc(nextEcc);
     if (typeof params.tiltDeg === 'number') setTiltDeg(nextTilt);
-    if (targetTab === 'theorem') {
+    if (resolvedTab === 'theorem') {
       resetKepler(nextEcc, nextTilt);
       setKPlaying(true);
+    } else {
+      setGPlaying(true);
     }
     setHighlighted(true);
     const id = window.setTimeout(() => setHighlighted(false), 1000);
@@ -102,7 +104,7 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePreset]);
 
-  // Tab 1 沿哈密顿等能面 H = 1.6 流动
+  // Tab 1 沿哈密顿等能面 H = 1.45 流动
   useEffect(() => {
     if (tab !== 'geometry' || !gPlaying) return;
     let raf = 0;
@@ -113,7 +115,6 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
       last = now;
       gTimeRef.current = (gTimeRef.current + dt * omega) % (2 * Math.PI);
       setPhaseAngle(gTimeRef.current);
-      setGTick((n) => (n + 1) % 10000);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
@@ -187,12 +188,17 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
               : obs === 'circle'
                 ? '\\tfrac{1}{2}(q^2+p^2)'
                 : 'qp';
-      const conserved = Math.abs(geo.bracket) < 1e-3 && (obs === 'H' || (obs === 'circle' && Math.abs(omega - 1) < 0.02));
+      const conserved =
+        obs === 'H' || (obs === 'circle' && Math.abs(omega - 1) < 0.02);
+      const instantZero = !conserved && Math.abs(geo.bracket) < 1e-3;
+      const statusText = conserved
+        ? '\\equiv 0 \\;(\\text{等值线相切 · 运动积分!})'
+        : instantZero
+          ? '= 0 \\;(\\text{瞬时为零，非恒为零})'
+          : '\\neq 0 \\;(\\text{沿相流变化})';
       return `\\{${fSym}, H\\} = \\frac{\\partial f}{\\partial q}\\frac{\\partial H}{\\partial p} - \\frac{\\partial f}{\\partial p}\\frac{\\partial H}{\\partial q} = \\textcolor{${
-        conserved ? '#0D9488' : geo.bracket >= 0 ? '#D99B26' : '#E11D48'
-      }}{${fmt(geo.bracket, 3)}} ${
-        conserved ? '\\equiv 0 \\;(\\text{等值线相切 · 运动积分!})' : '\\neq 0 \\;(\\text{沿相流变化})'
-      }`;
+        conserved ? '#0D9488' : instantZero ? '#64748B' : geo.bracket >= 0 ? '#D99B26' : '#E11D48'
+      }}{${fmt(geo.bracket, 3)}} ${statusText}`;
     }
     return `\\textcolor{#4F6D9A}{L_x = ${fmt(curL.Lx, 3)}}, \\quad \\textcolor{#0D9488}{L_y = ${fmt(curL.Ly, 3)}} \\;\\xRightarrow{\\text{泊松定理}}\\; \\textcolor{#D99B26}{\\{L_x, L_y\\} = L_z = ${fmt(curL.Lz, 3)}} \\equiv \\text{const}`;
   }, [tab, obs, geo.bracket, omega, curL]);
@@ -335,6 +341,17 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
                 { xLabel: 'q', yLabel: 'p' }
               );
 
+              // 裁剪曲线族到绘图区，防止 ω 较小时椭圆越界压住刻度
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(
+                tf.plotLeft,
+                tf.plotTop,
+                tf.plotRight - tf.plotLeft,
+                tf.plotBottom - tf.plotTop
+              );
+              ctx.clip();
+
               // 绘制 H(q,p)=C 椭圆轨线族（板岩蓝）
               for (const E of [0.5, geo.E0, 2.7]) {
                 ctx.save();
@@ -411,6 +428,7 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
                   }
                 }
               }
+              ctx.restore();
               ctx.restore();
 
               // 当前相点处绘制 ∇f, ∇H 所张成的有向平行四边形面积
@@ -572,7 +590,7 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
             cameraPosition={[3.7, 2.7, 3.9]}
             cameraTarget={[0, 0, 0]}
             setup={({ scene }) => {
-              addAcademicAxes3D(scene, 2.2, ['x', 'z', 'y']);
+              addAcademicAxes3D(scene, 2.2, ['x', 'z', 'y'], { invertZ: true });
 
               // 力心（原点太阳）
               const centerStar = new THREE.Mesh(

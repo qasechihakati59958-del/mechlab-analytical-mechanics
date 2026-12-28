@@ -174,6 +174,10 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
             <a
               key={sub.id}
               href={`#${sub.anchorId}`}
+              onClick={(e) => {
+                e.preventDefault();
+                onSelectSection(section.id, sub.anchorId);
+              }}
               className="inline-flex items-center gap-1 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[12px] text-[#475569] transition-colors hover:border-[#CBD5E1] hover:text-[#0F172A]"
             >
               <span className="font-mono text-[11px] text-[#94A3B8]">
@@ -397,7 +401,7 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
           </button>
         </div>
 
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           {prevSection ? (
             <button
               type="button"

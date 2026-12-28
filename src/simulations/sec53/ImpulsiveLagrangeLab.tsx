@@ -71,37 +71,40 @@ export const ImpulsiveLagrangeLab: React.FC<{ activePreset: SimulationPresetProp
     return { Ix, Iy, Qstar, vxB, vyB, w1, w2, vxA, vyA, vxC, vyC };
   }, [initAngles, impulseAngleDeg, impulseMag]);
 
-  const resetPose = () => {
+  const computeInitAngles = (deg: number) => {
+    const aRad = (deg * Math.PI) / 180;
+    return { phi1: Math.PI / 2 + aRad / 2, phi2: Math.PI / 2 - aRad / 2 };
+  };
+
+  const resetPose = (deg = alphaDeg, autoPlay = false) => {
+    const ang = computeInitAngles(deg);
     animRef.current = {
       t: 0,
       xB: 0,
       yB: 0,
-      phi1: initAngles.phi1,
-      phi2: initAngles.phi2,
+      phi1: ang.phi1,
+      phi2: ang.phi2,
     };
-    setPlaying(false);
+    setPlaying(autoPlay);
     setTick((n) => n + 1);
   };
 
   useEffect(() => {
-    resetPose();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [alphaDeg, impulseAngleDeg, impulseMag]);
-
-  useEffect(() => {
     if (!activePreset || activePreset.payload.modelId !== 'model-5-3-2') return;
     const { params } = activePreset.payload;
-    if (typeof params.alphaDeg === 'number') setAlphaDeg(params.alphaDeg);
+    const nextAlpha = typeof params.alphaDeg === 'number' ? params.alphaDeg : alphaDeg;
+    if (typeof params.alphaDeg === 'number') setAlphaDeg(nextAlpha);
     if (typeof params.impulseAngleDeg === 'number') setImpulseAngleDeg(params.impulseAngleDeg);
     if (typeof params.impulseMag === 'number') setImpulseMag(params.impulseMag);
     setImpacted(true);
-    setPlaying(true);
+    resetPose(nextAlpha, Boolean(params.trigger ?? true));
     setHighlighted(true);
     const id = window.setTimeout(() => setHighlighted(false), 1000);
     return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePreset]);
 
-  // 冲击后可调倍速慢动作运动展示
+  // 冲击后可调倍速短时切向慢动作展示（限于 t <= 0.24 s 保持一阶瞬时跃变物理忠实）
   useEffect(() => {
     if (!playing || !impacted) return;
     let raf = 0;
@@ -109,7 +112,7 @@ export const ImpulsiveLagrangeLab: React.FC<{ activePreset: SimulationPresetProp
 
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      const dt = Math.min((now - last) / 1000, 0.035) * 0.4 * animSpeed;
+      const dt = Math.min((now - last) / 1000, 0.035) * 0.26 * animSpeed;
       last = now;
       const st = animRef.current;
       st.t += dt;
@@ -117,7 +120,7 @@ export const ImpulsiveLagrangeLab: React.FC<{ activePreset: SimulationPresetProp
       st.yB += solution.vyB * dt;
       st.phi1 += solution.w1 * dt;
       st.phi2 += solution.w2 * dt;
-      if (st.t > 0.65) {
+      if (st.t > 0.24) {
         st.t = 0;
         st.xB = 0;
         st.yB = 0;
@@ -152,7 +155,10 @@ export const ImpulsiveLagrangeLab: React.FC<{ activePreset: SimulationPresetProp
             digits={0}
             unit="°"
             accentColor={PHYS_COLORS.blue}
-            onChange={setAlphaDeg}
+            onChange={(v) => {
+              setAlphaDeg(v);
+              resetPose(v, false);
+            }}
           />
           <SliderControl
             label="冲量方向角"
@@ -164,7 +170,10 @@ export const ImpulsiveLagrangeLab: React.FC<{ activePreset: SimulationPresetProp
             digits={0}
             unit="°"
             accentColor={PHYS_COLORS.red}
-            onChange={setImpulseAngleDeg}
+            onChange={(v) => {
+              setImpulseAngleDeg(v);
+              resetPose(alphaDeg, false);
+            }}
           />
           <SliderControl
             label="冲量大小 I"
@@ -176,14 +185,16 @@ export const ImpulsiveLagrangeLab: React.FC<{ activePreset: SimulationPresetProp
             digits={1}
             unit="N·s"
             accentColor={PHYS_COLORS.amber}
-            onChange={setImpulseMag}
+            onChange={(v) => {
+              setImpulseMag(v);
+              resetPose(alphaDeg, false);
+            }}
           />
           <button
             type="button"
             onClick={() => {
-              resetPose();
               setImpacted(true);
-              setPlaying(true);
+              resetPose(alphaDeg, true);
             }}
             className="inline-flex items-center gap-1.5 rounded-md border border-[#E11D48]/50 bg-[#FFF1F2] px-2.5 py-1 text-[12px] font-medium text-[#BE123C] transition-colors hover:bg-[#FFE4E6] cursor-pointer"
           >
@@ -196,7 +207,7 @@ export const ImpulsiveLagrangeLab: React.FC<{ activePreset: SimulationPresetProp
               setImpacted(true);
               setPlaying((p) => !p);
             }}
-            onReset={resetPose}
+            onReset={() => resetPose(alphaDeg, false)}
             playLabel="慢动作"
             pauseLabel="定格 t=0⁺"
             speed={animSpeed}

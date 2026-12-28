@@ -27,6 +27,58 @@ interface TrackedParticle {
 
 const PARTICLE_PALETTE = [PHYS_COLORS.amber, PHYS_COLORS.teal, PHYS_COLORS.red, PHYS_COLORS.blue];
 
+const getPhaseSystem = (t: PhaseTab) => {
+  if (t === 'pendulum') {
+    return {
+      V: (q: number) => 1 - Math.cos(q),
+      dVdq: (q: number) => Math.sin(q),
+      dTdp: (p: number) => p,
+      H: (q: number, p: number) => 0.5 * p * p + (1 - Math.cos(q)),
+      qMin: -Math.PI * 1.45,
+      qMax: Math.PI * 1.45,
+      pMin: -3.2,
+      pMax: 3.2,
+      vMin: -0.2,
+      vMax: 3.8,
+      sepE: 2.0,
+      defaultQ0: 1.65,
+      defaultP0: 0.5,
+    };
+  }
+  if (t === 'harmonic') {
+    return {
+      V: (q: number) => 0.5 * q * q,
+      dVdq: (q: number) => q,
+      dTdp: (p: number) => p,
+      H: (q: number, p: number) => 0.5 * p * p + 0.5 * q * q,
+      qMin: -3.0,
+      qMax: 3.0,
+      pMin: -3.0,
+      pMax: 3.0,
+      vMin: -0.2,
+      vMax: 4.2,
+      sepE: null as number | null,
+      defaultQ0: 1.5,
+      defaultP0: 0.8,
+    };
+  }
+  return {
+    V: (q: number) => -0.5 * q * q + 0.25 * q * q * q * q,
+    dVdq: (q: number) => -q + q * q * q,
+    dTdp: (p: number) => p,
+    H: (q: number, p: number) => 0.5 * p * p - 0.5 * q * q + 0.25 * q * q * q * q,
+    qMin: -2.2,
+    qMax: 2.2,
+    pMin: -2.0,
+    pMax: 2.0,
+    vMin: -0.45,
+    vMax: 1.5,
+    sepE: 0.0,
+    defaultQ0: 1.15,
+    defaultP0: 0.45,
+  };
+};
+
 export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | null }> = ({
   activePreset,
 }) => {
@@ -37,82 +89,46 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
   const [animSpeed, setAnimSpeed] = useState(1);
   const [highlighted, setHighlighted] = useState(false);
 
-  const system = useMemo(() => {
-    if (tab === 'pendulum') {
-      return {
-        V: (q: number) => 1 - Math.cos(q),
-        dVdq: (q: number) => Math.sin(q),
-        dTdp: (p: number) => p,
-        H: (q: number, p: number) => 0.5 * p * p + (1 - Math.cos(q)),
-        qMin: -Math.PI * 1.45,
-        qMax: Math.PI * 1.45,
-        pMin: -3.2,
-        pMax: 3.2,
-        vMin: -0.2,
-        vMax: 3.8,
-        sepE: 2.0,
-      };
-    }
-    if (tab === 'harmonic') {
-      return {
-        V: (q: number) => 0.5 * q * q,
-        dVdq: (q: number) => q,
-        dTdp: (p: number) => p,
-        H: (q: number, p: number) => 0.5 * p * p + 0.5 * q * q,
-        qMin: -3.0,
-        qMax: 3.0,
-        pMin: -3.0,
-        pMax: 3.0,
-        vMin: -0.2,
-        vMax: 4.2,
-        sepE: null as number | null,
-      };
-    }
-    return {
-      V: (q: number) => -0.5 * q * q + 0.25 * q * q * q * q,
-      dVdq: (q: number) => -q + q * q * q,
-      dTdp: (p: number) => p,
-      H: (q: number, p: number) => 0.5 * p * p - 0.5 * q * q + 0.25 * q * q * q * q,
-      qMin: -2.2,
-      qMax: 2.2,
-      pMin: -2.0,
-      pMax: 2.0,
-      vMin: -0.45,
-      vMax: 1.5,
-      sepE: 0.0,
-    };
-  }, [tab]);
+  const system = useMemo(() => getPhaseSystem(tab), [tab]);
 
+  const initialSys = getPhaseSystem('pendulum');
+  const systemRef = useRef(initialSys);
+  const tabRef = useRef<PhaseTab>('pendulum');
   const particlesRef = useRef<TrackedParticle[]>([
-    { q: 1.65, p: 0.5, E0: 0, color: PHYS_COLORS.amber, trail: [{ q: 1.65, p: 0.5 }] },
+    {
+      q: 1.65,
+      p: 0.5,
+      E0: initialSys.H(1.65, 0.5),
+      color: PHYS_COLORS.amber,
+      trail: [{ q: 1.65, p: 0.5 }],
+    },
   ]);
+  const colorIdxRef = useRef(1);
   const [, setTick] = useState(0);
 
-  const resetParticles = (nq = q0, np = p0, sys = system) => {
+  const resetParticles = (nq = q0, np = p0, sys = systemRef.current) => {
     const E0 = sys.H(nq, np);
     particlesRef.current = [
       { q: nq, p: np, E0, color: PHYS_COLORS.amber, trail: [{ q: nq, p: np }] },
     ];
+    colorIdxRef.current = 1;
     setTick((n) => n + 1);
   };
 
   useEffect(() => {
-    resetParticles(q0, p0, system);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab]);
-
-  useEffect(() => {
     if (!activePreset || activePreset.payload.modelId !== 'model-5-5-2') return;
     const { tab: targetTab, params } = activePreset.payload;
-    if (targetTab) setTab(targetTab as PhaseTab);
-    const nq = typeof params.q0 === 'number' ? params.q0 : 2.55;
-    const np = typeof params.p0 === 'number' ? params.p0 : 0.52;
+    const resolvedTab = (targetTab as PhaseTab) || tabRef.current;
+    const nextSys = getPhaseSystem(resolvedTab);
+    tabRef.current = resolvedTab;
+    systemRef.current = nextSys;
+    if (targetTab) setTab(resolvedTab);
+    const nq = typeof params.q0 === 'number' ? params.q0 : nextSys.defaultQ0;
+    const np = typeof params.p0 === 'number' ? params.p0 : nextSys.defaultP0;
     setQ0(nq);
     setP0(np);
-    window.setTimeout(() => {
-      resetParticles(nq, np);
-      setPlaying(true);
-    }, 30);
+    resetParticles(nq, np, nextSys);
+    setPlaying(true);
     setHighlighted(true);
     const id = window.setTimeout(() => setHighlighted(false), 1000);
     return () => window.clearTimeout(id);
@@ -131,18 +147,20 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
       last = now;
       const sub = 6;
       const h = dt / sub;
+      const sys = systemRef.current;
+      const curTab = tabRef.current;
 
       for (const pt of particlesRef.current) {
         for (let s = 0; s < sub; s++) {
-          const next = yoshida4Step1D(system.dVdq, system.dTdp, pt.q, pt.p, h);
+          const next = yoshida4Step1D(sys.dVdq, sys.dTdp, pt.q, pt.p, h);
           pt.q = next.q;
           pt.p = next.p;
         }
-        if (tab === 'pendulum') {
-          if (pt.q > system.qMax) {
+        if (curTab === 'pendulum') {
+          if (pt.q > sys.qMax) {
             pt.q -= 2 * Math.PI;
             pt.trail = [];
-          } else if (pt.q < system.qMin) {
+          } else if (pt.q < sys.qMin) {
             pt.q += 2 * Math.PI;
             pt.trail = [];
           }
@@ -154,7 +172,7 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [playing, system, tab, animSpeed]);
+  }, [playing, animSpeed]);
 
   const primary = particlesRef.current[0] ?? { q: q0, p: p0, E0: system.H(q0, p0) };
   const curE = system.H(primary.q, primary.p);
@@ -180,11 +198,11 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
       return;
     }
     const E0 = system.H(clickQ, clickP);
-    const color = PARTICLE_PALETTE[particlesRef.current.length % PARTICLE_PALETTE.length];
-    particlesRef.current = [
-      ...particlesRef.current.slice(-5),
-      { q: clickQ, p: clickP, E0, color, trail: [{ q: clickQ, p: clickP }] },
-    ];
+    const color = PARTICLE_PALETTE[colorIdxRef.current % PARTICLE_PALETTE.length];
+    colorIdxRef.current += 1;
+    const [lead, ...extras] = particlesRef.current;
+    const newPt: TrackedParticle = { q: clickQ, p: clickP, E0, color, trail: [{ q: clickQ, p: clickP }] };
+    particlesRef.current = lead ? [lead, ...extras.slice(-4), newPt] : [newPt];
     setTick((n) => n + 1);
   };
 
@@ -204,17 +222,13 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
       activeTab={tab}
       onTabChange={(id) => {
         const next = id as PhaseTab;
+        const nextSys = getPhaseSystem(next);
+        tabRef.current = next;
+        systemRef.current = nextSys;
         setTab(next);
-        if (next === 'pendulum') {
-          setQ0(1.65);
-          setP0(0.5);
-        } else if (next === 'harmonic') {
-          setQ0(1.5);
-          setP0(0.8);
-        } else {
-          setQ0(1.15);
-          setP0(0.45);
-        }
+        setQ0(nextSys.defaultQ0);
+        setP0(nextSys.defaultP0);
+        resetParticles(nextSys.defaultQ0, nextSys.defaultP0, nextSys);
       }}
       controls={
         <>
@@ -236,8 +250,8 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
             label="初动量 p₀"
             latexLabel="p_0"
             value={p0}
-            min={-2.4}
-            max={2.4}
+            min={Number((system.pMin * 0.85).toFixed(1))}
+            max={Number((system.pMax * 0.85).toFixed(1))}
             step={0.05}
             digits={2}
             accentColor={PHYS_COLORS.amber}
@@ -345,17 +359,25 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
                 { xLabel: 'q', yLabel: 'V(q)' }
               );
 
-              // V(q) 曲线
+              // V(q) 曲线（裁剪到绘图区，避免截平失真）
               ctx.save();
+              ctx.beginPath();
+              ctx.rect(
+                tf.plotLeft,
+                tf.plotTop,
+                tf.plotRight - tf.plotLeft,
+                tf.plotBottom - tf.plotTop
+              );
+              ctx.clip();
+
               ctx.strokeStyle = PHYS_COLORS.blue;
               ctx.lineWidth = 2.2;
               ctx.beginPath();
               for (let i = 0; i <= 160; i++) {
                 const q = system.qMin + ((system.qMax - system.qMin) * i) / 160;
                 const val = system.V(q);
-                if (val > system.vMax + 0.5) continue;
                 const px = tf.toX(q);
-                const py = tf.toY(Math.min(system.vMax, val));
+                const py = tf.toY(val);
                 if (i === 0) ctx.moveTo(px, py);
                 else ctx.lineTo(px, py);
               }
@@ -371,12 +393,15 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
               ctx.lineTo(tf.plotRight, tf.toY(eClamped));
               ctx.stroke();
               ctx.setLineDash([]);
+              ctx.restore();
 
               // 粒子当前点
+              ctx.save();
               const qVis = Math.max(system.qMin, Math.min(system.qMax, primary.q));
+              const vVis = Math.max(system.vMin, Math.min(system.vMax, system.V(qVis)));
               ctx.fillStyle = PHYS_COLORS.amber;
               ctx.beginPath();
-              ctx.arc(tf.toX(qVis), tf.toY(Math.min(system.vMax, system.V(qVis))), 5.5, 0, Math.PI * 2);
+              ctx.arc(tf.toX(qVis), tf.toY(vVis), 5.5, 0, Math.PI * 2);
               ctx.fill();
               ctx.strokeStyle = '#FFFFFF';
               ctx.lineWidth = 1.5;

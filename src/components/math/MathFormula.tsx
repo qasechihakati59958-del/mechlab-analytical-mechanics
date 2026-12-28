@@ -50,15 +50,16 @@ interface MathTextProps {
 
 /** 解析包含行内 $...$、块级 $$...$$ 公式以及 **加粗** 标记的学术文本 */
 export const MathText: React.FC<MathTextProps> = ({ text, className = '' }) => {
-  const renderMathSegments = (segment: string, keyPrefix: string) => {
+  const tokens = useMemo(() => {
+    // 先切分 $$...$$ 与 $...$，避免公式内的 * 或 ** 破坏加粗匹配
     const parts: { type: 'text' | 'inline' | 'block'; value: string }[] = [];
-    const regex = /(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g;
+    const mathRegex = /(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g;
     let lastIndex = 0;
     let match: RegExpExecArray | null;
 
-    while ((match = regex.exec(segment)) !== null) {
+    while ((match = mathRegex.exec(text)) !== null) {
       if (match.index > lastIndex) {
-        parts.push({ type: 'text', value: segment.slice(lastIndex, match.index) });
+        parts.push({ type: 'text', value: text.slice(lastIndex, match.index) });
       }
       const raw = match[0];
       if (raw.startsWith('$$') && raw.endsWith('$$')) {
@@ -66,34 +67,63 @@ export const MathText: React.FC<MathTextProps> = ({ text, className = '' }) => {
       } else {
         parts.push({ type: 'inline', value: raw.slice(1, -1).trim() });
       }
-      lastIndex = regex.lastIndex;
+      lastIndex = mathRegex.lastIndex;
     }
 
-    if (lastIndex < segment.length) {
-      parts.push({ type: 'text', value: segment.slice(lastIndex) });
+    if (lastIndex < text.length) {
+      parts.push({ type: 'text', value: text.slice(lastIndex) });
     }
 
-    return parts.map((tok, idx) => {
-      const k = `${keyPrefix}-${idx}`;
-      if (tok.type === 'block') return <MathFormula key={k} latex={tok.value} display />;
-      if (tok.type === 'inline') return <MathFormula key={k} latex={tok.value} />;
-      return <React.Fragment key={k}>{tok.value}</React.Fragment>;
-    });
-  };
+    // 保留跨公式的 **加粗** 状态机（支持 **广义冲量 $Q_\alpha^*$** 等混合写法）
+    const rendered: { bold: boolean; items: { type: 'text' | 'inline' | 'block'; value: string }[] }[] = [];
+    let boldOpen = false;
+    const pushItem = (item: { type: 'text' | 'inline' | 'block'; value: string }) => {
+      const last = rendered[rendered.length - 1];
+      if (last && last.bold === boldOpen && item.type !== 'block') {
+        last.items.push(item);
+      } else {
+        rendered.push({ bold: item.type === 'block' ? false : boldOpen, items: [item] });
+      }
+    };
 
-  const boldSegments = useMemo(() => text.split(/(\*\*[^*]+\*\*)/g), [text]);
+    for (const part of parts) {
+      if (part.type !== 'text') {
+        pushItem(part);
+        continue;
+      }
+      const chunks = part.value.split('**');
+      chunks.forEach((chunk, idx) => {
+        if (chunk.length > 0) pushItem({ type: 'text', value: chunk });
+        if (idx < chunks.length - 1) boldOpen = !boldOpen;
+      });
+    }
+    return rendered;
+  }, [text]);
 
   return (
     <span className={className}>
-      {boldSegments.map((seg, idx) => {
-        if (seg.startsWith('**') && seg.endsWith('**') && seg.length > 4) {
+      {tokens.map((group, gIdx) => {
+        const inner = group.items.map((tok, iIdx) => {
+          const k = `${gIdx}-${iIdx}`;
+          if (tok.type === 'block') {
+            return (
+              <span key={k} className="my-1 block overflow-x-auto">
+                <MathFormula latex={tok.value} display />
+              </span>
+            );
+          }
+          if (tok.type === 'inline') return <MathFormula key={k} latex={tok.value} />;
+          return <React.Fragment key={k}>{tok.value}</React.Fragment>;
+        });
+
+        if (group.bold) {
           return (
-            <strong key={idx} className="font-semibold text-[#0F172A]">
-              {renderMathSegments(seg.slice(2, -2), `b-${idx}`)}
+            <strong key={gIdx} className="font-semibold text-[#0F172A]">
+              {inner}
             </strong>
           );
         }
-        return <React.Fragment key={idx}>{renderMathSegments(seg, `t-${idx}`)}</React.Fragment>;
+        return <React.Fragment key={gIdx}>{inner}</React.Fragment>;
       })}
     </span>
   );

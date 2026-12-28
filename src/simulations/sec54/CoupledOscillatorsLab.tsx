@@ -82,11 +82,21 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
     };
   }, [tab, kPrime, x1Init, x2Init]);
 
-  const applyQuickMode = (mode: 'sym' | 'antisym' | 'beat', targetTab = tab) => {
+  const applyQuickMode = (
+    mode: 'sym' | 'antisym' | 'beat',
+    targetTab = tab,
+    overrideKPrime?: number
+  ) => {
+    const effK = typeof overrideKPrime === 'number' ? overrideKPrime : kPrime;
     if (mode === 'sym') {
       if (targetTab === 'co2') {
         setX1Init(1.0);
         setX2Init(-1.0);
+      } else if (targetTab === 'threeSprings') {
+        const nm = solve2DNormalModes(2.5 + effK * 2.2, -effK * 2.2, 2.5 + effK * 2.2, 1.0, 1.25);
+        const s = Math.max(Math.abs(nm.v1[0]), Math.abs(nm.v1[1])) || 1;
+        setX1Init(Number((nm.v1[0] / s).toFixed(2)));
+        setX2Init(Number((nm.v1[1] / s).toFixed(2)));
       } else {
         setX1Init(1.0);
         setX2Init(1.0);
@@ -95,12 +105,17 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
       if (targetTab === 'co2') {
         setX1Init(1.0);
         setX2Init(1.0);
+      } else if (targetTab === 'threeSprings') {
+        const nm = solve2DNormalModes(2.5 + effK * 2.2, -effK * 2.2, 2.5 + effK * 2.2, 1.0, 1.25);
+        const s = Math.max(Math.abs(nm.v2[0]), Math.abs(nm.v2[1])) || 1;
+        setX1Init(Number((nm.v2[0] / s).toFixed(2)));
+        setX2Init(Number((nm.v2[1] / s).toFixed(2)));
       } else {
         setX1Init(1.0);
         setX2Init(-1.0);
       }
     } else {
-      setKPrime(0.32);
+      if (typeof overrideKPrime !== 'number') setKPrime(0.32);
       setX1Init(1.0);
       setX2Init(0.0);
     }
@@ -114,9 +129,10 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
     const { tab: targetTab, params } = activePreset.payload;
     const nextTab = (targetTab as OscTab) || tab;
     if (targetTab) setTab(nextTab);
-    if (typeof params.kPrime === 'number') setKPrime(params.kPrime);
+    const kp = typeof params.kPrime === 'number' ? params.kPrime : undefined;
+    if (typeof kp === 'number') setKPrime(kp);
     if (params.mode === 'beat' || params.mode === 'sym' || params.mode === 'antisym') {
-      applyQuickMode(params.mode, nextTab);
+      applyQuickMode(params.mode, nextTab, kp);
     }
     setHighlighted(true);
     const id = window.setTimeout(() => setHighlighted(false), 1000);
@@ -344,11 +360,11 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
                 });
               } else if (tab === 'co2') {
                 const cy = h * 0.56;
-                const amp = 26;
+                const amp = Math.min(18, w * 0.045);
                 const xO1 = w * 0.24 + x1 * amp;
                 const xO2 = w * 0.76 + x2 * amp;
-                // 碳原子严格保持质心静止：m_C u_C + m_O (u_O1 + u_O2) = 0
-                const uC = -((1.0 / 0.75) * (x1 + x2)) * 0.5;
+                // 碳原子严格保持质心静止：m_C u_C + m_O (u_O1 + u_O2) = 0 => u_C = -(m_O / m_C)(x1 + x2)
+                const uC = -(1.0 / 0.75) * (x1 + x2);
                 const xC = w * 0.5 + uC * amp;
 
                 drawSpring(xO1, cy, xC, cy, 8);
@@ -534,7 +550,8 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
                 color: string,
                 label: string,
                 align: CanvasTextAlign = 'center',
-                dx = 0
+                dx = 0,
+                customText?: string
               ) => {
                 const px = tf.toX(omegaVal);
                 const py0 = tf.toY(0);
@@ -554,12 +571,12 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
 
                 ctx.font = '600 11px "Inter", sans-serif';
                 ctx.textAlign = align;
-                ctx.fillText(`${label}=${fmt(omegaVal, 2)}`, px + dx, py1 - 10);
+                ctx.fillText(customText ?? `${label}=${fmt(omegaVal, 2)}`, px + dx, py1 - 10);
                 ctx.restore();
               };
 
               if (modal.hasZeroMode) {
-                drawStem(0.08, 0.12, '#94A3B8', 'ω₀=0', 'left', 6);
+                drawStem(0.06, 0.14, '#94A3B8', 'ω₀', 'left', 6, 'ω₀=0.00 (平动)');
               }
               const stemGap = tf.toX(modal.omega2) - tf.toX(modal.omega1);
               const closeStems = stemGap < 74;

@@ -131,8 +131,8 @@ export const LegendreTransformLab: React.FC<{ activePreset: SimulationPresetProp
           deps={[tab, effectiveQdot, mass, vOffset]}
           draw={(ctx, w, h) => {
             const xLim = tab === 'free' ? 2.5 : 1.15;
-            const yMin = tab === 'free' ? -4.2 : -2.8;
-            const yMax = tab === 'free' ? 4.2 : 1.0;
+            const yMin = tab === 'free' ? Math.min(-4.2, -curH - 0.8) : -2.8;
+            const yMax = tab === 'free' ? Math.max(4.2, curL + 1.0) : 1.0;
 
             const tf = drawAcademicAxes(
               ctx,
@@ -142,8 +142,12 @@ export const LegendreTransformLab: React.FC<{ activePreset: SimulationPresetProp
               { xLabel: 'q̇', yLabel: 'L(q̇)' }
             );
 
-            // L(q̇) 凸曲线
             ctx.save();
+            ctx.beginPath();
+            ctx.rect(tf.plotLeft, tf.plotTop - 4, tf.plotRight - tf.plotLeft + 4, tf.plotBottom - tf.plotTop + 8);
+            ctx.clip();
+
+            // L(q̇) 凸曲线
             ctx.strokeStyle = PHYS_COLORS.blue;
             ctx.lineWidth = 2.4;
             ctx.beginPath();
@@ -158,10 +162,8 @@ export const LegendreTransformLab: React.FC<{ activePreset: SimulationPresetProp
               else ctx.lineTo(px, py);
             }
             ctx.stroke();
-            ctx.restore();
 
             // 切线：y(v) = p * v - H(p)
-            ctx.save();
             ctx.strokeStyle = PHYS_COLORS.ink;
             ctx.lineWidth = 1.6;
             ctx.setLineDash([5, 3]);
@@ -196,7 +198,7 @@ export const LegendreTransformLab: React.FC<{ activePreset: SimulationPresetProp
             ctx.arc(xZero, yInt, 5, 0, Math.PI * 2);
             ctx.fill();
             ctx.font = '600 11.5px "Inter", sans-serif';
-            ctx.fillText(`−H(p) = ${fmt(-curH, 2)}`, xZero + 8, yInt + 4);
+            ctx.fillText(`−H(p) = ${fmt(-curH, 2)}`, xZero + 8, Math.min(tf.plotBottom - 8, yInt + 4));
 
             // 切点 (q̇, L)
             const tx = tf.toX(effectiveQdot);
@@ -209,7 +211,11 @@ export const LegendreTransformLab: React.FC<{ activePreset: SimulationPresetProp
             ctx.lineWidth = 1.6;
             ctx.stroke();
             ctx.fillStyle = PHYS_COLORS.teal;
-            ctx.fillText(`斜率 p = ${fmt(curP, 2)}`, tx + 8, ty - 10);
+            ctx.fillText(
+              `斜率 p = ${fmt(curP, 2)}`,
+              Math.min(tf.plotRight - 88, tx + 8),
+              Math.max(tf.plotTop + 14, ty - 10)
+            );
             ctx.restore();
           }}
         />
@@ -220,9 +226,9 @@ export const LegendreTransformLab: React.FC<{ activePreset: SimulationPresetProp
           title="动量空间 H(p)：对偶曲线切线斜率 ∂H/∂p = q̇（可逆对偶）"
           deps={[tab, effectiveQdot, mass, vOffset]}
           draw={(ctx, w, h) => {
-            const pLim = tab === 'free' ? 3.8 : 2.6;
-            const yMin = tab === 'free' ? -2.2 : -0.6;
-            const yMax = tab === 'free' ? 5.2 : 3.2;
+            const pLim = tab === 'free' ? Math.max(3.8, Math.abs(curP) * 1.18) : 2.6;
+            const yMin = tab === 'free' ? Math.min(-2.2, -curL - 0.6) : -0.6;
+            const yMax = tab === 'free' ? Math.max(5.2, curH + 1.0) : 3.2;
 
             const tf = drawAcademicAxes(
               ctx,
@@ -232,8 +238,12 @@ export const LegendreTransformLab: React.FC<{ activePreset: SimulationPresetProp
               { xLabel: 'p', yLabel: 'H(p)' }
             );
 
-            // H(p) 对偶凸曲线
             ctx.save();
+            ctx.beginPath();
+            ctx.rect(tf.plotLeft, tf.plotTop - 4, tf.plotRight - tf.plotLeft + 4, tf.plotBottom - tf.plotTop + 8);
+            ctx.clip();
+
+            // H(p) 对偶凸曲线
             ctx.strokeStyle = PHYS_COLORS.teal;
             ctx.lineWidth = 2.4;
             ctx.beginPath();
@@ -247,10 +257,8 @@ export const LegendreTransformLab: React.FC<{ activePreset: SimulationPresetProp
               else ctx.lineTo(px, py);
             }
             ctx.stroke();
-            ctx.restore();
 
             // 对偶切线：y(p) = q̇ * p - L(q̇)
-            ctx.save();
             ctx.strokeStyle = PHYS_COLORS.ink;
             ctx.lineWidth = 1.6;
             ctx.setLineDash([5, 3]);
@@ -276,7 +284,7 @@ export const LegendreTransformLab: React.FC<{ activePreset: SimulationPresetProp
             ctx.arc(xZero, yInt, 4.5, 0, Math.PI * 2);
             ctx.fill();
             ctx.font = '600 11px "Inter", sans-serif';
-            ctx.fillText(`−L = ${fmt(-curL, 2)}`, xZero + 8, yInt + 4);
+            ctx.fillText(`−L = ${fmt(-curL, 2)}`, xZero + 8, Math.min(tf.plotBottom - 8, yInt + 4));
 
             // 当前对偶点 (p, H(p))
             const px = tf.toX(curP);
@@ -290,7 +298,11 @@ export const LegendreTransformLab: React.FC<{ activePreset: SimulationPresetProp
             ctx.stroke();
 
             ctx.fillStyle = PHYS_COLORS.ink;
-            ctx.fillText(`∂H/∂p = q̇ = ${fmt(effectiveQdot, 2)}`, px - 42, py - 12);
+            ctx.fillText(
+              `∂H/∂p = q̇ = ${fmt(effectiveQdot, 2)}`,
+              Math.max(tf.plotLeft + 6, Math.min(tf.plotRight - 108, px - 42)),
+              Math.max(tf.plotTop + 14, py - 12)
+            );
             ctx.restore();
           }}
         />

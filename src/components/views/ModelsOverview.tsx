@@ -79,54 +79,67 @@ export const ModelsOverview: React.FC<ModelsOverviewProps> = ({ onJumpToModel })
       </div>
 
       {/* 模型卡片网格 */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {list.map((model) => (
-          <button
-            key={model.id}
-            type="button"
-            onClick={() => onJumpToModel(model.sectionId, model.anchorId)}
-            className="group flex flex-col justify-between rounded-lg border border-[#E2E8F0] bg-white p-5 text-left transition-all hover:border-[#4F6D9A]/60 hover:bg-[#FAFBFD] cursor-pointer"
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="rounded bg-[#F1F5F9] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[#4F6D9A]">
-                    {model.sectionCode}
-                  </span>
-                  <span className="text-[12.5px] font-semibold text-[#0F172A]">
-                    {model.code}
-                  </span>
-                  {model.is3D && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[#FDE68A] bg-[#FEF9EC] px-2 py-0.5 text-[10.5px] font-medium text-[#A16207]">
-                      <Box className="h-3 w-3" />
-                      3D 交互
+      {list.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-[#CBD5E1] bg-[#FAFBFD] px-6 py-10 text-center text-[13.5px] text-[#64748B]">
+          未找到匹配的交互模型，请清空搜索词或切换上方章节筛选。
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {list.map((model) => (
+            <article
+              key={model.id}
+              role="button"
+              tabIndex={0}
+              onClick={() => onJumpToModel(model.sectionId, model.anchorId)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onJumpToModel(model.sectionId, model.anchorId);
+                }
+              }}
+              className="group flex flex-col justify-between rounded-lg border border-[#E2E8F0] bg-white p-5 text-left transition-all hover:border-[#4F6D9A]/60 hover:bg-[#FAFBFD] focus:outline-none focus:ring-2 focus:ring-[#4F6D9A]/40 cursor-pointer"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded bg-[#F1F5F9] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[#4F6D9A]">
+                      {model.sectionCode}
                     </span>
-                  )}
+                    <span className="text-[12.5px] font-semibold text-[#0F172A]">
+                      {model.code}
+                    </span>
+                    {model.is3D && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#FDE68A] bg-[#FEF9EC] px-2 py-0.5 text-[10.5px] font-medium text-[#A16207]">
+                        <Box className="h-3 w-3" />
+                        3D 交互
+                      </span>
+                    )}
+                  </div>
+                  <ArrowUpRight className="h-4 w-4 text-[#94A3B8] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0F172A]" />
                 </div>
-                <ArrowUpRight className="h-4 w-4 text-[#94A3B8] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0F172A]" />
+
+                <h2 className="mt-2.5 text-[15.5px] font-semibold text-[#0F172A] group-hover:text-[#2E486E]">
+                  {model.title}
+                </h2>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-[#475569]">
+                  <MathText text={model.summary} />
+                </p>
               </div>
 
-              <h2 className="mt-2.5 text-[15.5px] font-semibold text-[#0F172A] group-hover:text-[#2E486E]">
-                {model.title}
-              </h2>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-[#475569]">
-                <MathText text={model.summary} />
-              </p>
-            </div>
-
-            <div className="mt-4 flex flex-wrap gap-1.5 border-t border-[#F1F5F9] pt-3">
-              {model.tags.map((t) => (
-                <span
-                  key={t}
-                  className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] text-[#475569]"
-                >
-                  {t}
-                </span>
-              ))}
-            </div>
-          </button>
-        ))}
-      </div>
+              <div className="mt-4 flex flex-wrap gap-1.5 border-t border-[#F1F5F9] pt-3">
+                {model.tags.map((t) => (
+                  <span
+                    key={t}
+                    className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] text-[#475569]"
+                  >
+                    {t}
+                  </span>
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

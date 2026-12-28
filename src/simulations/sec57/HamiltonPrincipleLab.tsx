@@ -80,6 +80,10 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
   };
 
   useEffect(() => {
+    if (mode !== 'drag') draggingIdxRef.current = null;
+  }, [mode]);
+
+  useEffect(() => {
     if (!activePreset || activePreset.payload.modelId !== 'model-5-7') return;
     const { tab: targetTab, params } = activePreset.payload;
     const resolvedTab = (targetTab as ActionTab) || tab;
@@ -93,7 +97,9 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
     if (typeof params.harmonicN === 'number') setHarmonicN(params.harmonicN);
     if (typeof params.blipT0 === 'number') setBlipT0(params.blipT0);
     if (typeof params.showTVArea === 'boolean') setShowTVArea(params.showTVArea);
-    if (typeof params.showQuantum === 'boolean') setShowQuantum(params.showQuantum);
+    setShowQuantum(Boolean(params.showQuantum ?? false));
+    setSuperpose(Boolean(params.superpose ?? false));
+    draggingIdxRef.current = null;
     if (typeof params.presetShape === 'string') {
       applyDragPresetShape(params.presetShape as 'flat' | 'high' | 'arch' | 'zero', resolvedTab);
     }
@@ -595,8 +601,8 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
               ctx.font = '600 10.5px "Inter", sans-serif';
               ctx.fillText(
                 idx === 0 ? '(t₁, q₁)' : '(t₂, q₂)',
-                idx === 0 ? px + 6 : px - 44,
-                py + (idx === 1 && tab === 'free' ? -10 : tab === 'gravity' ? -12 : 15)
+                idx === 0 ? px + 8 : px - 54,
+                py + (idx === 1 && tab === 'free' ? -10 : tab === 'gravity' ? -16 : 15)
               );
               ctx.restore();
             });

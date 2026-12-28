@@ -75,6 +75,16 @@ export function solve2DNormalModes(
   const lam1 = Math.max(0, 0.5 * (trace - disc));
   const lam2 = Math.max(0, 0.5 * (trace + disc));
 
+  // 退化脱耦特例（两振子固有频率完全相同且无耦合 k12=0）：直接返回正交的对称/反对称归一模
+  if (Math.abs(a12) <= 1e-10 && Math.abs(a11 - a22) <= 1e-10) {
+    return {
+      omega1: Math.sqrt(lam1),
+      omega2: Math.sqrt(lam2),
+      v1: [Math.SQRT1_2 / Math.sqrt(m1), Math.SQRT1_2 / Math.sqrt(m2)],
+      v2: [Math.SQRT1_2 / Math.sqrt(m1), -Math.SQRT1_2 / Math.sqrt(m2)],
+    };
+  }
+
   const getVec = (lam: number, fallbackSign: number): [number, number] => {
     let u1: number;
     let u2: number;
@@ -107,8 +117,8 @@ export function solve2DNormalModes(
   };
 }
 
-/** 格式化数字为干净的定宽小数，避免出现 "-0.00" */
+/** 格式化数字为干净的定宽小数，彻底避免出现 "-0.00" */
 export function fmt(val: number, digits = 2): string {
-  const cleaned = Math.abs(val) < Math.pow(10, -digits - 1) ? 0 : val;
+  const cleaned = Math.abs(val) < 0.5 * Math.pow(10, -digits) ? 0 : val;
   return cleaned.toFixed(digits);
 }

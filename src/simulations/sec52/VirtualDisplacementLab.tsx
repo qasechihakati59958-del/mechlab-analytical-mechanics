@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Snowflake, Play } from 'lucide-react';
 import {
   InteractiveCard,
   PlayControls,
@@ -118,7 +117,7 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
       const ery = Math.sin(th);
       const ethx = -Math.sin(th);
       const ethy = Math.cos(th);
-      const vRad = 0.65 * Math.max(0.4, Math.abs(omega)) * r;
+      const vRad = 0.65 * Math.abs(omega) * r;
       // 科里奥利法向约束反力 N = 2 m ω ṙ（沿 e_θ 方向）
       const Nmag = 2 * omega * vRad;
 
@@ -156,19 +155,6 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
       onTabChange={(id) => setTab(id as TabKey)}
       controls={
         <>
-          <button
-            type="button"
-            onClick={() => setFrozen((f) => !f)}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1 text-[12.5px] font-medium transition-colors cursor-pointer ${
-              frozen
-                ? 'border-[#4F6D9A] bg-[#4F6D9A]/10 text-[#2E486E]'
-                : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:border-[#CBD5E1]'
-            }`}
-          >
-            {frozen ? <Play className="h-3.5 w-3.5" /> : <Snowflake className="h-3.5 w-3.5 text-[#4F6D9A]" />}
-            <span>{frozen ? '恢复真实运动' : '冻结当前时刻 (δt = 0)'}</span>
-          </button>
-
           <SliderControl
             label="虚位移 δs"
             latexLabel="\delta s"
@@ -418,17 +404,19 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
                 const bx = ox + Math.cos(th) * r * scale;
                 const by = oy - Math.sin(th) * r * scale;
 
-                // 约束反力 N（垂直于杆，沿 e_θ 方向）
-                const nScale = Math.min(82, Math.max(28, Math.abs(physics.Nmag) * 22));
-                drawVectorArrow(
-                  ctx,
-                  bx,
-                  by,
-                  bx + physics.nx * nScale,
-                  by - physics.ny * nScale,
-                  PHYS_COLORS.red,
-                  { label: 'N', lineWidth: 2.4 }
-                );
+                // 约束反力 N（垂直于杆，沿 e_θ 方向；ω = 0 时法向反力为零，不画幽灵箭头）
+                if (Math.abs(physics.Nmag) > 1e-3) {
+                  const nScale = Math.min(82, Math.max(24, Math.abs(physics.Nmag) * 22));
+                  drawVectorArrow(
+                    ctx,
+                    bx,
+                    by,
+                    bx + physics.nx * nScale,
+                    by - physics.ny * nScale,
+                    PHYS_COLORS.red,
+                    { label: 'N', lineWidth: 2.4 }
+                  );
+                }
 
                 // 虚位移 δr（严格沿冻结直杆径向）
                 drawVectorArrow(

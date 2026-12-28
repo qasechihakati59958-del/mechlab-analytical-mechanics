@@ -42,7 +42,7 @@ export const FormulaAnatomy: React.FC<FormulaAnatomyProps> = ({ data }) => {
             </p>
             {part.newtonAnalogy && (
               <div className="mt-1.5 text-[11.5px] font-medium text-[#4F6D9A]">
-                {part.newtonAnalogy}
+                <MathText text={part.newtonAnalogy} />
               </div>
             )}
           </div>

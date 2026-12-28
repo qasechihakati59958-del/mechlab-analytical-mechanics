@@ -64,23 +64,26 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
     setTick((n) => n + 1);
   };
 
-  useEffect(() => {
-    setSliceC(kind === 'elliptic' ? 0.55 : kind === 'peak' ? -0.45 : 0.25);
-    resetParticle(kind);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind]);
+  const defaultSliceFor = (k: SurfaceKind) => (k === 'elliptic' ? 0.55 : k === 'peak' ? -0.45 : 0.25);
+
+  const handleKindChange = (nextKind: SurfaceKind) => {
+    setKind(nextKind);
+    setSliceC(defaultSliceFor(nextKind));
+    resetParticle(nextKind);
+  };
 
   useEffect(() => {
     if (!activePreset || activePreset.payload.modelId !== 'model-5-4-1') return;
     const { tab: targetTab, params } = activePreset.payload;
-    if (targetTab) setKind(targetTab as SurfaceKind);
-    if (typeof params.sliceC === 'number') {
-      window.setTimeout(() => setSliceC(params.sliceC as number), 20);
-    }
+    const nextKind = (targetTab as SurfaceKind) || kind;
+    setKind(nextKind);
+    setSliceC(typeof params.sliceC === 'number' ? params.sliceC : defaultSliceFor(nextKind));
+    resetParticle(nextKind);
     setPlaying(true);
     setHighlighted(true);
     const id = window.setTimeout(() => setHighlighted(false), 1000);
     return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePreset]);
 
   const detH = coeffs.v11 * coeffs.v22 - coeffs.v12 * coeffs.v12;
@@ -107,7 +110,7 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
         { id: 'saddle', label: '鞍点（马鞍面）' },
       ]}
       activeTab={kind}
-      onTabChange={(id) => setKind(id as SurfaceKind)}
+      onTabChange={(id) => handleKindChange(id as SurfaceKind)}
       controls={
         <>
           <SliderControl
@@ -142,7 +145,7 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
           cameraPosition={[3.6, 2.5, 3.6]}
           cameraTarget={[0, 0, 0]}
           setup={({ scene }) => {
-            addAcademicAxes3D(scene, 2.0, ['q₁', 'V', 'q₂']);
+            addAcademicAxes3D(scene, 2.0, ['q₁', 'V', 'q₂'], { invertZ: true });
 
             const N = 36;
             const range = 1.5;

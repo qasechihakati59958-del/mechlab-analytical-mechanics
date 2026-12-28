@@ -160,7 +160,7 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
               value={pullF}
               min={5}
               max={70}
-              step={0.5}
+              step={0.1}
               digits={1}
               unit="N"
               accentColor={PHYS_COLORS.teal}
@@ -192,7 +192,7 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
             />
             <button
               type="button"
-              onClick={() => setThetaDeg(Math.round(Math.min(68, Math.max(15, rhombusCalc.thetaEqDeg))))}
+              onClick={() => setThetaDeg(Number(Math.min(68, Math.max(15, rhombusCalc.thetaEqDeg)).toFixed(1)))}
               className="rounded-md border border-[#D99B26]/50 bg-[#FEF9EC] px-2.5 py-1 text-[12px] font-medium text-[#9A6B0E] transition-colors hover:bg-[#FDE68A]/50 cursor-pointer"
             >
               定位至平衡角 ({fmt(rhombusCalc.thetaEqDeg, 1)}°)
@@ -218,8 +218,8 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
               value={m2}
               min={0.5}
               max={5}
-              step={0.1}
-              digits={1}
+              step={0.05}
+              digits={2}
               unit="kg"
               accentColor={PHYS_COLORS.teal}
               onChange={setM2}
@@ -259,7 +259,7 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
             />
             <button
               type="button"
-              onClick={() => setM2(Number(Math.min(5, Math.max(0.5, doubleWedgeCalc.m2Eq)).toFixed(1)))}
+              onClick={() => setM2(Number(Math.min(5, Math.max(0.5, doubleWedgeCalc.m2Eq)).toFixed(2)))}
               className="rounded-md border border-[#D99B26]/50 bg-[#FEF9EC] px-2.5 py-1 text-[12px] font-medium text-[#9A6B0E] hover:bg-[#FDE68A]/50 cursor-pointer"
             >
               调至静平衡 (δW = 0)
@@ -319,8 +319,8 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
               ctx.fillRect(0, 0, w, h);
 
               const ax = w * 0.5;
-              const ay = 42;
-              const L = 92;
+              const ay = h < 255 ? 30 : 42;
+              const L = Math.min(92, (h - ay - 56) / 2);
 
               const drawRhombus = (thRad: number, dashed: boolean, stroke: string, lw: number) => {
                 const bx = ax - L * Math.sin(thRad);

@@ -34,7 +34,9 @@ export const ExampleCard: React.FC<ExampleCardProps> = ({ example, onApplyPreset
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="text-[14.5px] font-semibold text-[#0F172A]">{example.number}</span>
-            <span className="text-[14px] font-medium text-[#334155]">{example.title}</span>
+            <span className="text-[14px] font-medium text-[#334155]">
+              <MathText text={example.title} />
+            </span>
           </div>
 
           {example.preset && onApplyPreset && (

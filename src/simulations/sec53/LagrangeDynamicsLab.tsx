@@ -54,6 +54,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
     ringPhi: 0,
     y: [0.42, 0.25], // [theta, dtheta]
     hist: [] as { t: number; h: number; E: number }[],
+    trail3D: [] as { x: number; y: number; z: number }[],
   });
   const [, setHTick] = useState(0);
 
@@ -92,7 +93,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
   };
 
   const resetHoop = (th0 = hoopTheta0) => {
-    hoopRef.current = { t: 0, ringPhi: 0, y: [th0, 0.2], hist: [] };
+    hoopRef.current = { t: 0, ringPhi: 0, y: [th0, 0.2], hist: [], trail3D: [] };
     setHTick((n) => n + 1);
   };
 
@@ -265,9 +266,12 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
       const hVal = T2 - T0 + V;
       const EVal = T2 + T0 + V;
       const wc = Math.sqrt(G / R);
+      const isStatic = Math.abs(hoopOmega) < 1e-3;
       return `\\omega = \\textcolor{#4F6D9A}{${fmt(hoopOmega, 2)}} ${
         hoopOmega > wc ? '>' : '<'
-      } \\omega_c=${fmt(wc, 2)}, \\quad \\textcolor{#D99B26}{h = ${fmt(hVal, 2)}\\,\\text{J}\\;(\\text{守恒})}, \\quad \\textcolor{#E11D48}{E = T+V = ${fmt(EVal, 2)}\\,\\text{J}\\;(\\text{波动})}`;
+      } \\omega_c=${fmt(wc, 2)}, \\quad \\textcolor{#D99B26}{h = ${fmt(hVal, 2)}\\,\\text{J}\\;(\\text{守恒})}, \\quad \\textcolor{${
+        isStatic ? '#0D9488' : '#E11D48'
+      }}{E = T+V = ${fmt(EVal, 2)}\\,\\text{J}\\;(${isStatic ? '\\text{定常: }E=h' : '\\text{波动}'})}`;
     }
     if (tab === 'spherical') {
       const [th] = sphRef.current.y;
@@ -363,7 +367,10 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               digits={1}
               unit="rad/s"
               accentColor={PHYS_COLORS.blue}
-              onChange={setHoopOmega}
+              onChange={(v) => {
+                setHoopOmega(v);
+                hoopRef.current.hist = [];
+              }}
             />
             <SliderControl
               label="初始偏角 θ₀"
@@ -675,7 +682,6 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                 new THREE.LineBasicMaterial({ color: 0xd99b26, transparent: true, opacity: 0.65 })
               );
               scene.add(trailLine);
-              const ptsBuf: THREE.Vector3[] = [];
 
               let frameCnt = 0;
               return {
@@ -707,23 +713,23 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                   spinGroup.rotation.y = s.ringPhi;
                   bead.position.set(R * Math.sin(th), -R * Math.cos(th), 0);
 
-                  // 世界坐标轨迹
+                  // 世界坐标轨迹（挂在 hoopRef.current.trail3D 上，重置或暂停均可立即同步清空）
                   const worldBead = new THREE.Vector3(R * Math.sin(th), -R * Math.cos(th), 0).applyAxisAngle(
                     new THREE.Vector3(0, 1, 0),
                     s.ringPhi
                   );
                   if (playing) {
-                    ptsBuf.push(worldBead);
-                    if (ptsBuf.length > maxTrail) ptsBuf.shift();
-                    const arr = trailGeo.attributes.position.array as Float32Array;
-                    for (let i = 0; i < ptsBuf.length; i++) {
-                      arr[i * 3] = ptsBuf[i].x;
-                      arr[i * 3 + 1] = ptsBuf[i].y;
-                      arr[i * 3 + 2] = ptsBuf[i].z;
-                    }
-                    trailGeo.setDrawRange(0, ptsBuf.length);
-                    trailGeo.attributes.position.needsUpdate = true;
+                    s.trail3D.push({ x: worldBead.x, y: worldBead.y, z: worldBead.z });
+                    if (s.trail3D.length > maxTrail) s.trail3D.shift();
                   }
+                  const arr = trailGeo.attributes.position.array as Float32Array;
+                  for (let i = 0; i < s.trail3D.length; i++) {
+                    arr[i * 3] = s.trail3D[i].x;
+                    arr[i * 3 + 1] = s.trail3D[i].y;
+                    arr[i * 3 + 2] = s.trail3D[i].z;
+                  }
+                  trailGeo.setDrawRange(0, s.trail3D.length);
+                  trailGeo.attributes.position.needsUpdate = true;
 
                   // 更新分岔稳定平衡圆环显示
                   if (omega * omega > G / physR) {
@@ -972,16 +978,23 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                   if (playing) {
                     const ode = (_t: number, y: readonly number[]) => {
                       const [th, dth] = y;
-                      const sinT = Math.max(0.08, Math.sin(th));
+                      const thSafe = Math.max(1e-4, Math.min(Math.PI - 1e-4, th));
+                      const sinT = Math.max(1e-4, Math.sin(thSafe));
                       const ddth =
-                        (pPhi * pPhi * Math.cos(th)) / (R * R * R * R * sinT * sinT * sinT) -
-                        (G / R) * Math.sin(th);
+                        (pPhi * pPhi * Math.cos(thSafe)) / (R * R * R * R * sinT * sinT * sinT) -
+                        (G / R) * Math.sin(thSafe);
                       const dphi = pPhi / (R * R * sinT * sinT);
                       return [dth, ddth, dphi];
                     };
-                    const res = rk4Substep(ode, s.t, s.y, dt, 8);
+                    const curSin = Math.sin(Math.max(1e-4, Math.min(Math.PI - 1e-4, s.y[0])));
+                    const steps = curSin < 0.18 ? 32 : 10;
+                    const res = rk4Substep(ode, s.t, s.y, dt, steps);
                     s.t = res.t;
-                    s.y = res.y;
+                    s.y = [
+                      Math.max(1e-3, Math.min(Math.PI - 1e-3, res.y[0])),
+                      res.y[1],
+                      res.y[2],
+                    ];
                   }
 
                   const [th, , phi] = s.y;
@@ -999,15 +1012,15 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                   if (playing) {
                     s.trail.push({ x, y, z });
                     if (s.trail.length > maxPts) s.trail.shift();
-                    const posArr = tGeo.attributes.position.array as Float32Array;
-                    for (let i = 0; i < s.trail.length; i++) {
-                      posArr[i * 3] = s.trail[i].x;
-                      posArr[i * 3 + 1] = s.trail[i].y;
-                      posArr[i * 3 + 2] = s.trail[i].z;
-                    }
-                    tGeo.setDrawRange(0, s.trail.length);
-                    tGeo.attributes.position.needsUpdate = true;
                   }
+                  const posArr = tGeo.attributes.position.array as Float32Array;
+                  for (let i = 0; i < s.trail.length; i++) {
+                    posArr[i * 3] = s.trail[i].x;
+                    posArr[i * 3 + 1] = s.trail[i].y;
+                    posArr[i * 3 + 2] = s.trail[i].z;
+                  }
+                  tGeo.setDrawRange(0, s.trail.length);
+                  tGeo.attributes.position.needsUpdate = true;
 
                   fCnt++;
                   if (fCnt % 2 === 0) setSTick((n) => (n + 1) % 10000);
@@ -1022,8 +1035,10 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
             deps={[sphPphi, sphTh0, sphRef.current.t]}
             draw={(ctx, w, h) => {
               const l = 1.4;
-              const veff = (th: number) =>
-                (sphPphi * sphPphi) / (2 * l * l * Math.sin(th) ** 2) - G * l * Math.cos(th);
+              const veff = (th: number) => {
+                const s = Math.max(1e-4, Math.sin(Math.max(1e-4, Math.min(Math.PI - 1e-4, th))));
+                return (sphPphi * sphPphi) / (2 * l * l * s * s) - G * l * Math.cos(th);
+              };
 
               const tf = drawAcademicAxes(
                 ctx,
@@ -1074,9 +1089,9 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               ctx.stroke();
               ctx.setLineDash([]);
 
-              // 标出实时位置点
-              const curTh = sphRef.current.y[0];
-              const curV = Math.min(24, veff(curTh));
+              // 标出实时位置点（安全限制绘制范围）
+              const curTh = Math.max(0.02, Math.min(Math.PI - 0.02, sphRef.current.y[0]));
+              const curV = Math.max(-15.5, Math.min(23.5, veff(curTh)));
               ctx.fillStyle = PHYS_COLORS.amber;
               ctx.beginPath();
               ctx.arc(tf.toX(curTh), tf.toY(curV), 5.8, 0, Math.PI * 2);

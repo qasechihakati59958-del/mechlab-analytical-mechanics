@@ -160,7 +160,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
       const [u, du] = y;
       const ddX0 = -ampA * driveW * driveW * Math.sin(driveW * t);
       const denom = 1 + k * k * u * u;
-      const ddu = (-k * k * u * du * du - G * k * u * 0.45 - ddX0) / denom;
+      const ddu = (-k * k * u * du * du - G * k * u - ddX0) / denom;
       return [du, ddu];
     };
 
@@ -341,7 +341,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
     const [th1, , th2] = t4Ref.current.y;
     return `s = 2N - k = 4 - 2 = \\textcolor{#0D9488}{2}, \\quad \\text{广义坐标 } (\\theta_1,\\theta_2) = \\big(\\textcolor{#4F6D9A}{${fmt(th1, 2)}},\\; \\textcolor{#D99B26}{${fmt(th2, 2)}}\\big)\\,\\text{rad}`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, ampA, driveW, v0, radiusR, criticalAngleDeg, spinRate, steerRate, t1Ref.current.t, t2Ref.current.t, diskStateRef.current.phi, t4Ref.current.t]);
+  }, [tab, ampA, driveW, v0, radiusR, criticalAngleDeg, spinRate, steerRate, t1Ref.current.t, t2Ref.current.t, diskStateRef.current.phi, diskStateRef.current.theta, t4Ref.current.t]);
 
   const controls = useMemo(() => {
     if (tab === 'rheonomic') {
@@ -904,7 +904,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
             cameraPosition={[3.9, 2.9, 4.1]}
             cameraTarget={[0, 0.35, 0]}
             setup={({ scene }) => {
-              addAcademicAxes3D(scene, 2.3, ['x', 'z', 'y']);
+              addAcademicAxes3D(scene, 2.3, ['x', 'z', 'y'], { invertZ: true });
 
               // 水平桌面细网格
               const grid = new THREE.GridHelper(6, 12, 0xcbd5e1, 0xe2e8f0);
@@ -1017,7 +1017,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
           <Canvas2D
             height={285}
             title="俯视位形空间：速度锁死于切向，位置全域可达"
-            deps={[diskStateRef.current.phi, spinRate, steerRate]}
+            deps={[diskStateRef.current.phi, diskStateRef.current.theta, spinRate, steerRate]}
             draw={(ctx, w, h) => {
               const tf = drawAcademicAxes(
                 ctx,

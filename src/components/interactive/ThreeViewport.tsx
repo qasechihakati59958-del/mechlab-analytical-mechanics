@@ -59,14 +59,16 @@ export function createAxisLabelSprite(text: string, color = '#475569', scale = 0
   return sprite;
 }
 
-/** 向 Three.js 场景添加极简学术三轴（细灰线条 + x, y, z 斜体标签） */
+/** 向 Three.js 场景添加极简学术三轴（细灰线条 + 斜体标签；invertZ=true 时将第三轴正方向画向 -Z 以匹配右手物理系 (x,y,z)→(x,z,-y)） */
 export function addAcademicAxes3D(
   scene: THREE.Scene,
   length = 2.2,
-  labels: [string, string, string] = ['x', 'y', 'z']
+  labels: [string, string, string] = ['x', 'y', 'z'],
+  options?: { invertZ?: boolean }
 ): THREE.Group {
   const group = new THREE.Group();
   const mat = new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.72 });
+  const zSign = options?.invertZ ? -1 : 1;
 
   const makeLine = (from: THREE.Vector3, to: THREE.Vector3) => {
     const geom = new THREE.BufferGeometry().setFromPoints([from, to]);
@@ -75,14 +77,14 @@ export function addAcademicAxes3D(
 
   group.add(makeLine(new THREE.Vector3(-length * 0.2, 0, 0), new THREE.Vector3(length, 0, 0)));
   group.add(makeLine(new THREE.Vector3(0, -length * 0.2, 0), new THREE.Vector3(0, length, 0)));
-  group.add(makeLine(new THREE.Vector3(0, 0, -length * 0.2), new THREE.Vector3(0, 0, length)));
+  group.add(makeLine(new THREE.Vector3(0, 0, -zSign * length * 0.2), new THREE.Vector3(0, 0, zSign * length)));
 
   const lx = createAxisLabelSprite(labels[0]);
   lx.position.set(length + 0.18, 0, 0);
   const ly = createAxisLabelSprite(labels[1]);
   ly.position.set(0, length + 0.18, 0);
   const lz = createAxisLabelSprite(labels[2]);
-  lz.position.set(0, 0, length + 0.18);
+  lz.position.set(0, 0, zSign * (length + 0.18));
 
   group.add(lx, ly, lz);
   scene.add(group);
@@ -211,15 +213,21 @@ export const ThreeViewport: React.FC<ThreeViewportProps> = ({
       domElementRef.current = null;
       if (hooks.dispose) hooks.dispose();
       controls.dispose();
+      const disposeMaterial = (m: THREE.Material) => {
+        if ('map' in m && (m as THREE.SpriteMaterial).map) {
+          (m as THREE.SpriteMaterial).map?.dispose();
+        }
+        m.dispose();
+      };
       scene.traverse((obj) => {
         if ((obj as THREE.Mesh).geometry) {
           (obj as THREE.Mesh).geometry.dispose();
         }
         const mat = (obj as THREE.Mesh).material;
         if (Array.isArray(mat)) {
-          mat.forEach((m) => m.dispose());
+          mat.forEach(disposeMaterial);
         } else if (mat) {
-          mat.dispose();
+          disposeMaterial(mat);
         }
       });
       renderer.dispose();

@@ -86,32 +86,40 @@ export const SymbolsCheatSheet: React.FC<SymbolsCheatSheetProps> = ({ onJumpToSe
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E2E8F0] bg-white">
-            {rows.map((row, idx) => (
-              <tr key={idx} className="transition-colors hover:bg-[#FAFBFD]">
-                <td className="px-4 py-3.5 text-[#0F172A] whitespace-nowrap">
-                  <MathFormula latex={row.symbol} />
-                </td>
-                <td className="px-4 py-3.5 font-medium text-[#0F172A]">
-                  <div>{row.name}</div>
-                  <span className="mt-0.5 inline-block text-[11px] font-normal text-[#94A3B8]">
-                    {row.category}
-                  </span>
-                </td>
-                <td className="px-4 py-3.5 leading-relaxed text-[#475569]">
-                  <MathText text={row.meaning} />
-                </td>
-                <td className="px-4 py-3.5 text-right">
-                  <button
-                    type="button"
-                    onClick={() => onJumpToSection(row.sectionId)}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 font-mono text-[11.5px] font-medium text-[#4F6D9A] transition-colors hover:border-[#4F6D9A] hover:bg-white cursor-pointer"
-                  >
-                    <span>{row.sectionCode}</span>
-                    <ArrowRight className="h-3 w-3" />
-                  </button>
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="px-4 py-8 text-center text-[13px] text-[#64748B]">
+                  未检索到匹配符号，请尝试更换关键词或切换分类标签。
                 </td>
               </tr>
-            ))}
+            ) : (
+              rows.map((row, idx) => (
+                <tr key={idx} className="transition-colors hover:bg-[#FAFBFD]">
+                  <td className="px-4 py-3.5 text-[#0F172A] whitespace-nowrap">
+                    <MathFormula latex={row.symbol} />
+                  </td>
+                  <td className="px-4 py-3.5 font-medium text-[#0F172A]">
+                    <div>{row.name}</div>
+                    <span className="mt-0.5 inline-block text-[11px] font-normal text-[#94A3B8]">
+                      {row.category}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3.5 leading-relaxed text-[#475569]">
+                    <MathText text={row.meaning} />
+                  </td>
+                  <td className="px-4 py-3.5 text-right">
+                    <button
+                      type="button"
+                      onClick={() => onJumpToSection(row.sectionId)}
+                      className="inline-flex items-center gap-1 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 font-mono text-[11.5px] font-medium text-[#4F6D9A] transition-colors hover:border-[#4F6D9A] hover:bg-white cursor-pointer"
+                    >
+                      <span>{row.sectionCode}</span>
+                      <ArrowRight className="h-3 w-3" />
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

@@ -19,7 +19,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
         subsectionId: '5.1.1',
         heading: '(1) 约束的概念和分类',
         paragraphs: [
-          '质点系在运动中受到其他物体的几何或运动学限制称为**约束**，其数学表达式称为**约束方程**。分析力学中按以下四对标准分类（前两对决定解题方法，后两对决定守恒性质）：',
+          '质点系在运动中受到其他物体的几何或运动学限制称为**约束**，其数学表达式称为**约束方程**。从费曼的底层物理视角看，现实中并无“绝对刚性”的杆或导轨：一根轻杆本质上是亿万个原子靠极硬电磁弹簧连成的整体，**约束**正是取刚度 $k \\to \\infty$ 的理想近似，用简洁几何方程替代繁琐的微观弹性力。分析力学中按以下四对标准分类（完整与双面性决定能否降维与方程形式，定常性直接影响机械能守恒性质）：',
         ],
         table: {
           headers: ['分类维度', '类别 A', '类别 B', '核心区别与典型实例'],
@@ -37,7 +37,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
           steps: [
             '例 1（可积 → 完整）：圆柱沿直线纯滚动，$dx - R\\,d\\phi = 0$ 直接积分得 $x - R\\phi = C$，化为位置代数方程，因此是**完整约束**。',
             '例 2（不可积 → 不完整）：薄圆盘在水平面转向纯滚动，$dx - R\\cos\\theta\\,d\\phi = 0,\\; dy - R\\sin\\theta\\,d\\phi = 0$。',
-            '因偏导不相等（$\\frac{\\partial(-R\\cos\\theta)}{\\partial\\theta}=R\\sin\\theta\\neq 0$）且无公共积分因子，无法写成 $f(x,y,\\theta,\\phi)=0$，故为**不完整约束**。',
+            '因交叉偏导不等（$\\frac{\\partial(-R\\cos\\theta)}{\\partial\\theta}=R\\sin\\theta \\neq \\frac{\\partial 0}{\\partial\\phi}=0$）且对应微分形式不满足弗罗贝尼乌斯可积条件（$\\omega\\wedge d\\omega\\neq 0$，无积分因子），无法写成 $f(x,y,\\theta,\\phi)=0$，故为**不完整约束**。',
           ],
         },
       },
@@ -49,8 +49,8 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
         ],
         bullets: [
           '**位形变换式**：$\\mathbf{r}_i = \\mathbf{r}_i(q_1,\\dots,q_s,t)$ 自动满足全部完整约束方程，直接从 $3N$ 维降维到 $s$ 维。',
-          '**速度变换式**：对位矢求全导得 $\\mathbf{v}_i = \\sum_{\\alpha=1}^s \\frac{\\partial\\mathbf{r}_i}{\\partial q_\\alpha}\\dot{q}_\\alpha + \\frac{\\partial\\mathbf{r}_i}{\\partial t}$（仅定常约束时最后一项 $\\frac{\\partial\\mathbf{r}_i}{\\partial t}=0$）。',
-          '**两个必背速度引理（§5.3 推导拉格朗日方程的钥匙）**：',
+          '**速度变换式**：对位矢求全导得 $\\mathbf{v}_i = \\sum_{\\alpha=1}^s \\frac{\\partial\\mathbf{r}_i}{\\partial q_\\alpha}\\dot{q}_\\alpha + \\frac{\\partial\\mathbf{r}_i}{\\partial t}$（定常约束且选取不含时间的广义坐标变换时，最后一项 $\\frac{\\partial\\mathbf{r}_i}{\\partial t}=0$）。',
+          '**两个必背速度引理（§5.3 推导拉格朗日方程的钥匙）**：几何上，$\\frac{\\partial\\mathbf{r}_i}{\\partial q_\\alpha}$ 就是沿第 $\\alpha$ 个独立旋钮方向的切向基矢，故把旋钮转速拧快 1 单位，真实速度恰好按该切向基矢线性增加。',
         ],
         keyFormula:
           '\\text{引理 1：}\\frac{\\partial\\mathbf{v}_i}{\\partial\\dot{q}_\\alpha} = \\frac{\\partial\\mathbf{r}_i}{\\partial q_\\alpha} \\qquad \\text{引理 2：}\\frac{d}{dt}\\!\\left(\\frac{\\partial\\mathbf{r}_i}{\\partial q_\\alpha}\\right) = \\frac{\\partial\\mathbf{v}_i}{\\partial q_\\alpha}',
@@ -112,7 +112,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
     id: '5.2',
     code: '§5.2',
     title: '虚功原理',
-    shortDesc: '严格区分实位移与虚位移，掌握 6 大理想约束特征，用虚功原理与未定乘数法高效求解静平衡与约束反力。',
+    shortDesc: '严格区分实位移与虚位移，掌握常见理想约束特征，用虚功原理与未定乘数法高效求解静平衡与约束反力。',
     keywords: ['实位移', '虚位移', '理想约束', '虚功原理', '广义力', '拉格朗日未定乘数', '约束反力'],
     subsections: [
       { id: '5.2.1', label: '(1)', title: '实位移与虚位移', anchorId: 'sub-5-2-1' },
@@ -146,7 +146,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
           rows: [
             ['光滑固定或运动的曲面/导轨', '无切向摩擦，反力 $\\mathbf{N}$ 沿冻结曲面法向，严格 $\\mathbf{N}\\perp\\delta\\mathbf{r}$'],
             ['无滑动纯滚动接触面', '静摩擦力作用在瞬时速度为零的接触点上，该点 $\\delta\\mathbf{r}=0$'],
-            ['不可伸长轻绳 / 刚性轻杆', '两端张力等大反向，$\\mathbf{T}\\cdot\\delta\\mathbf{r}_1 + (-\\mathbf{T})\\cdot\\delta\\mathbf{r}_2 = T\\,\\delta|\\mathbf{r}_1-\\mathbf{r}_2| = 0$'],
+            ['不可伸长轻绳 / 刚性轻杆', '两端张力向内拉且等大反向，$\\mathbf{T}_1\\cdot\\delta\\mathbf{r}_1 + \\mathbf{T}_2\\cdot\\delta\\mathbf{r}_2 = -T\\,\\delta|\\mathbf{r}_1-\\mathbf{r}_2| = 0$'],
             ['刚体内部约束与光滑铰链', '作用力与反作用力成对出现且连接点虚位移相同，虚功两两抵消'],
           ],
         },
@@ -161,7 +161,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
         subsectionId: '5.2.3',
         heading: '(3) 虚功原理与广义力',
         paragraphs: [
-          '**虚功原理**：具有理想、双面完整约束的质点系处于静平衡的充要条件是：所有主动力在任意允许虚位移上所作虚功之和等于零。',
+          '**虚功原理**：具有定常、理想、双面完整约束的质点系处于静平衡的充要条件是：所有主动力在任意允许虚位移上所作虚功之和等于零。从费曼在《讲义》第一卷第 4 章的“可逆起重机”直觉看，这本质上等价于“无摩擦机械不可能凭空造出永动机”——若存在某个试探方向使 $\\delta W > 0$，体系便会自发沿该方向释放能量而绝无法保持静止。',
         ],
         keyFormula:
           '\\delta W = \\sum_{i=1}^N \\mathbf{F}_i\\cdot\\delta\\mathbf{r}_i = \\sum_{\\alpha=1}^s Q_\\alpha\\,\\delta q_\\alpha = 0 \\iff Q_\\alpha = \\sum_{i=1}^N \\mathbf{F}_i\\cdot\\frac{\\partial\\mathbf{r}_i}{\\partial q_\\alpha} = 0',
@@ -178,7 +178,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
         subsectionId: '5.2.4',
         heading: '*(4) 拉格朗日未定乘数与约束力',
         paragraphs: [
-          '当确实需要求解某项约束反力时，可人为保留多余坐标（解除该约束 $f_\\beta(q_1,\\dots,q_n,t)=0$），此时 $\\delta q_1,\\dots,\\delta q_n$ 不再独立，必须同时满足 $k$ 个变分约束 $\\sum_\\alpha \\frac{\\partial f_\\beta}{\\partial q_\\alpha}\\delta q_\\alpha = 0$。',
+          '当确实需要求解某项约束反力时，可人为保留多余坐标（解除该约束 $f_\\beta(q_1,\\dots,q_n,t)=0$），此时 $\\delta q_1,\\dots,\\delta q_n$ 不再独立，必须同时满足 $k$ 个变分约束 $\\sum_\\alpha \\frac{\\partial f_\\beta}{\\partial q_\\alpha}\\delta q_\\alpha = 0$。物理直觉非常巧妙：原本因约束焊死而“隐身”的反力，只要故意在数学上松开约束允许微小违背 $\\delta f_\\beta \\neq 0$，它就会立刻现身做虚功 $\\lambda_\\beta\\,\\delta f_\\beta$，从而被反解出来。',
         ],
         keyFormula:
           'Q_\\alpha + \\sum_{\\beta=1}^k \\lambda_\\beta \\frac{\\partial f_\\beta}{\\partial q_\\alpha} = 0 \\quad (\\alpha=1,\\dots,n), \\qquad R_\\alpha = \\sum_{\\beta=1}^k \\lambda_\\beta \\frac{\\partial f_\\beta}{\\partial q_\\alpha}',
@@ -200,7 +200,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
         title: '匀速平动光滑斜面上的实功与虚功对比',
         tags: ['非定常约束', '实位移 vs 虚位移', '理想约束'],
         statement:
-          '倾角 $\\alpha = 35^\\circ$ 的光滑斜面以水平速度 $u = 1.6\\,\\text{m/s}$ 向右匀速平移，质量为 $m$ 的滑块沿斜面下滑。对比约束反力 $\\mathbf{N}$ 的实功与虚功。',
+          '倾角 $\\alpha = 35^\\circ$、向右下方倾斜的光滑斜面以水平速度 $u = 1.6\\,\\text{m/s}$ 向右匀速平移，质量为 $m$ 的滑块沿斜面下滑。对比约束反力 $\\mathbf{N}$ 的实功与虚功。',
         solutionSteps: [
           '冻结瞬间 $\\delta t = 0$，虚位移 $\\delta\\mathbf{r}$ 严格沿斜面切向，与法向支持力 $\\mathbf{N}$ 正交，故虚功 $\\delta W_N = \\mathbf{N}\\cdot\\delta\\mathbf{r} \\equiv 0$。',
           '真实时间 $dt$ 内，实位移 $d\\mathbf{r} = \\mathbf{u}\\,dt + ds\\,\\hat{\\mathbf{t}}$ 含水平牵连项，故实功 $dW_N = \\mathbf{N}\\cdot d\\mathbf{r} = N u\\sin\\alpha\\,dt > 0$。',
@@ -218,7 +218,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
         title: '铰接菱形剪式机构的静平衡条件',
         tags: ['虚功原理', '静平衡', '免求内力'],
         statement:
-          '四根长为 $l$、质量均为 $m$ 的均匀细杆铰接成菱形 $ABCD$，顶点 $A$ 固定，底点 $C$ 挂重物 $P$，在 $B, D$ 间施加水平向外张力 $F$。用虚功原理求平衡条件。',
+          '四根长为 $l$、质量均为 $m$ 的均匀细杆铰接成菱形 $ABCD$，顶点 $A$ 固定，底点 $C$ 挂重物 $P$，在 $B, D$ 两点分别向外施加大小为 $F$ 的水平拉力。用虚功原理求平衡条件。',
         solutionSteps: [
           '选杆与竖直线夹角 $\\theta$ 为广义坐标（向下为正）：四杆总质心 $y_G = l\\cos\\theta$，重物 $y_C = 2l\\cos\\theta$，水平跨度 $x_{BD} = 2l\\sin\\theta$。',
           '总虚功 $\\delta W = 4mg\\,\\delta(l\\cos\\theta) + P\\,\\delta(2l\\cos\\theta) + F\\,\\delta(2l\\sin\\theta) = 2l[F\\cos\\theta - (2mg+P)\\sin\\theta]\\delta\\theta = 0$。',
@@ -257,7 +257,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
         subsectionId: '5.3.1',
         heading: '(1) 基本形式的拉格朗日方程（达朗贝尔-拉格朗日推导）',
         paragraphs: [
-          '将动力学方程 $m_i\\mathbf{a}_i = \\mathbf{F}_i + \\mathbf{N}_i$ 写成达朗贝尔形式 $(\\mathbf{F}_i - m_i\\mathbf{a}_i) + \\mathbf{N}_i = 0$，利用理想约束消去 $\\mathbf{N}_i$ 得**动力学普遍方程** $\\sum(\\mathbf{F}_i - m_i\\mathbf{a}_i)\\cdot\\delta\\mathbf{r}_i = 0$，投影到独立广义坐标即得基本形式的第二类拉格朗日方程：',
+          '将动力学方程 $m_i\\mathbf{a}_i = \\mathbf{F}_i + \\mathbf{N}_i$ 写成达朗贝尔形式 $(\\mathbf{F}_i - m_i\\mathbf{a}_i) + \\mathbf{N}_i = 0$，利用理想约束消去 $\\mathbf{N}_i$ 得**动力学普遍方程** $\\sum(\\mathbf{F}_i - m_i\\mathbf{a}_i)\\cdot\\delta\\mathbf{r}_i = 0$，投影到独立广义坐标即得基本形式的第二类拉格朗日方程。在直角坐标下 $\\frac{\\partial T}{\\partial x}=0$，它立刻退化为熟悉的 $m\\ddot{x}=F_x$；在极坐标、球坐标等弯曲坐标下，$-\\frac{\\partial T}{\\partial q_\\alpha}$ 会**自动生成**离心力与科里奥利惯性项，彻底免去繁琐的加速度矢量分解：',
         ],
         keyFormula:
           '\\frac{d}{dt}\\!\\left(\\frac{\\partial T}{\\partial \\dot{q}_\\alpha}\\right) - \\frac{\\partial T}{\\partial q_\\alpha} = Q_\\alpha \\qquad (\\alpha = 1, 2, \\dots, s)',
@@ -281,15 +281,15 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
           '\\frac{d}{dt}\\!\\left(\\frac{\\partial L}{\\partial \\dot{q}_\\alpha}\\right) - \\frac{\\partial L}{\\partial q_\\alpha} = 0 \\qquad (L = T - V)',
         bullets: [
           '**含非保守主动力时**：将力拆为保守部分（收入 $L=T-V$）与非保守部分 $Q\'_\\alpha$（如阻尼、外推力），方程为 $\\frac{d}{dt}(\\frac{\\partial L}{\\partial\\dot{q}_\\alpha}) - \\frac{\\partial L}{\\partial q_\\alpha} = Q\'_\\alpha$；对线性阻尼 $-c_i\\mathbf{v}_i$ 可引入瑞利耗散函数 $\\mathcal{F}=\\frac{1}{2}\\sum c_i v_i^2$，此时 $Q\'_\\alpha = -\\frac{\\partial\\mathcal{F}}{\\partial\\dot{q}_\\alpha}$。',
-          '**广义势能（电磁场推广）**：若广义力满足 $Q_\\alpha = -\\frac{\\partial U}{\\partial q_\\alpha} + \\frac{d}{dt}(\\frac{\\partial U}{\\partial\\dot{q}_\\alpha})$，令 $L = T - U$ 方程形式仍不变！典型例子为带电粒子在电磁场中的广义势 $U = e\\varphi - e\\mathbf{v}\\cdot\\mathbf{A}$。',
-          '**规范不变性**：给 $L$ 加上任意坐标时间函数的全导数 $L\' = L + \\frac{df(q,t)}{dt}$，代入拉格朗日方程后附加项恒等消去，运动方程完全不变！',
+          '**广义势能（电磁场推广）**：若广义力满足 $Q_\\alpha = -\\frac{\\partial U}{\\partial q_\\alpha} + \\frac{d}{dt}(\\frac{\\partial U}{\\partial\\dot{q}_\\alpha})$，令 $L = T - U$ 方程形式仍不变！典型例子为带电粒子在电磁场中的广义势（SI 制）$U = e\\varphi - e\\mathbf{v}\\cdot\\mathbf{A}$。',
+          '**规范不变性**：给 $L$ 加上任意坐标时间函数的全导数 $L\' = L + \\frac{df(q,t)}{dt}$，运动方程完全不变！从 §5.7 哈密顿原理一眼看透：附加积分 $\\int_{t_1}^{t_2}\\frac{df}{dt}dt = f(q_2,t_2)-f(q_1,t_1)$ 只依赖钉死的起止端点，变分为零，自然不改变真实路径。',
         ],
       },
       {
         subsectionId: '5.3.3',
         heading: '(3) 循环积分（对称性与守恒律）',
         paragraphs: [
-          '若拉格朗日量 $L$ 中不显含某广义坐标 $q_\\beta$（即 $\\frac{\\partial L}{\\partial q_\\beta} = 0$），则称 $q_\\beta$ 为**循环坐标**（可遗坐标），立即得到首次积分——**循环积分（广义动量守恒）**：',
+          '若拉格朗日量 $L$ 中不显含某广义坐标 $q_\\beta$（即 $\\frac{\\partial L}{\\partial q_\\beta} = 0$），则称 $q_\\beta$ 为**循环坐标**（可遗坐标），立即得到首次积分——**循环积分（广义动量守恒）**。其底层直觉就是诺特定理的雏形“**对称性生出守恒律**”：$L$ 中缺少 $q_\\beta$ 说明把系统沿该方向整体平移或转动时物理规律毫发无损，既然该方向上无偏心净推力，对应广义动量必然守恒：',
         ],
         keyFormula:
           '\\frac{\\partial L}{\\partial q_\\beta} = 0 \\implies p_\\beta = \\frac{\\partial L}{\\partial \\dot{q}_\\beta} = \\text{const}',
@@ -305,22 +305,22 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
         subsectionId: '5.3.4',
         heading: '(4) 能量积分与 h ≠ E 的严格判据',
         paragraphs: [
-          '当 $L$ 不显含时间 $t$（$\\frac{\\partial L}{\\partial t} = 0$）时，体系存在**广义能量积分（雅可比积分）** $h$。但 $h$ 是否等于机械能 $E = T + V$，取决于动能 $T$ 的速度齐次次数！',
+          '当 $L$ 不显含时间 $t$（$\\frac{\\partial L}{\\partial t} = 0$）且无非保守力时，体系存在**广义能量积分（雅可比积分）** $h$。若势能不含速度（$V=V(q)$），则 $h$ 是否等于机械能 $E = T + V$ 取决于动能 $T$ 的速度齐次次数！物理上，就像费曼比喻的“丹尼斯开窗往外扔进拿出积木”：非定常约束下电机通过约束反力持续对体系做实功使 $E=T+V$ 剧烈起伏，而扣除牵连动能后的 $h$ 仍是旋转参考系中严格守恒的隐藏总账：',
         ],
         keyFormula:
-          'h = \\sum_{\\alpha=1}^s \\dot{q}_\\alpha\\frac{\\partial L}{\\partial\\dot{q}_\\alpha} - L = T_2 - T_0 + V, \\qquad \\frac{dh}{dt} = -\\frac{\\partial L}{\\partial t}',
+          'h = \\sum_{\\alpha=1}^s \\dot{q}_\\alpha\\frac{\\partial L}{\\partial\\dot{q}_\\alpha} - L = T_2 - T_0 + V \\;\\;\\text{(势能不含速度时)}, \\qquad \\frac{dh}{dt} = -\\frac{\\partial L}{\\partial t}',
         derivation: {
           title: '3 步证明广义能量定理及 h = T₂ − T₀ + V',
           steps: [
             '对 $L(q, \\dot{q}, t)$ 求全导：$\\frac{dL}{dt} = \\sum_\\alpha\\frac{\\partial L}{\\partial q_\\alpha}\\dot{q}_\\alpha + \\sum_\\alpha\\frac{\\partial L}{\\partial\\dot{q}_\\alpha}\\ddot{q}_\\alpha + \\frac{\\partial L}{\\partial t}$。',
             '用拉格朗日方程 $\\frac{\\partial L}{\\partial q_\\alpha} = \\frac{d}{dt}(\\frac{\\partial L}{\\partial\\dot{q}_\\alpha})$ 替换第一项，合并前两项得 $\\frac{dL}{dt} = \\frac{d}{dt}(\\sum_\\alpha\\dot{q}_\\alpha\\frac{\\partial L}{\\partial\\dot{q}_\\alpha}) + \\frac{\\partial L}{\\partial t}$，移项即得 $\\frac{dh}{dt} = -\\frac{\\partial L}{\\partial t}$！',
-            '由 $\\mathbf{v}_i = \\sum\\frac{\\partial\\mathbf{r}_i}{\\partial q_\\alpha}\\dot{q}_\\alpha + \\frac{\\partial\\mathbf{r}_i}{\\partial t}$ 展开动能得 $T = T_2 + T_1 + T_0$（分别关于 $\\dot{q}$ 为 2、1、0 次齐次函数）。由欧拉齐次函数定理 $\\sum\\dot{q}_\\alpha\\frac{\\partial T}{\\partial\\dot{q}_\\alpha} = 2T_2 + T_1$，减去 $L = T_2 + T_1 + T_0 - V$ 即证 $h = T_2 - T_0 + V$！',
+            '由 $\\mathbf{v}_i = \\sum\\frac{\\partial\\mathbf{r}_i}{\\partial q_\\alpha}\\dot{q}_\\alpha + \\frac{\\partial\\mathbf{r}_i}{\\partial t}$ 展开动能得 $T = T_2 + T_1 + T_0$（分别关于 $\\dot{q}$ 为 2、1、0 次齐次函数）。当势能 $V=V(q)$ 不含速度时，由欧拉齐次函数定理 $\\sum\\dot{q}_\\alpha\\frac{\\partial T}{\\partial\\dot{q}_\\alpha} = 2T_2 + T_1$，减去 $L = T_2 + T_1 + T_0 - V$ 即证 $h = T_2 - T_0 + V$！',
           ],
         },
         table: {
           headers: ['守恒量', '严格守恒条件', '常见反例'],
           rows: [
-            ['**广义能量 $h = T_2 - T_0 + V$**', '$\\frac{\\partial L}{\\partial t} = 0$（时间平移对称）', '外加随时间变化的驱动力或摆长 $l(t)$ 显含 $t$'],
+            ['**广义能量 $h = T_2 - T_0 + V$**', '$\\frac{\\partial L}{\\partial t} = 0$（时间平移对称，无非保守力）', '外加随时间变化的驱动力或摆长 $l(t)$ 显含 $t$'],
             ['**机械能 $E = T + V$**', '$\\frac{\\partial L}{\\partial t} = 0$ **且** 约束定常（$T_1=T_0=0$）且势能不含速度', '**匀速旋转圆环**：$\\frac{\\partial L}{\\partial t}=0$ 故 $h$ 守恒，但 $T_0=\\frac{1}{2}mR^2\\omega^2\\sin^2\\theta \\neq 0$，故 $E = h + 2T_0$ 剧烈波动！'],
           ],
         },
@@ -343,7 +343,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
         subsectionId: '5.3.6',
         heading: '(6) 冲击运动的拉格朗日方程',
         paragraphs: [
-          '系统在极短时间 $\\Delta t = t_+ - t_- \\to 0$ 内受到瞬时冲击力 $\\mathbf{F}_i^{\\text{imp}}$ 作用时，位置坐标来不及改变（$\\Delta q_\\alpha = 0$），有限力（重力、弹力）及有限函数 $\\frac{\\partial T}{\\partial q_\\alpha}$ 的时间积分均趋于零。对基本拉格朗日方程两边积分得：',
+          '系统在极短时间 $\\Delta t = t_+ - t_- \\to 0$ 内受到瞬时冲击力 $\\mathbf{F}_i^{\\text{imp}}$ 作用时，位置坐标来不及改变（$\\Delta q_\\alpha = 0$）；有限的重力、弹力及有限项 $\\frac{\\partial T}{\\partial q_\\alpha}$ 在微秒级撞击瞬间几乎来不及推动物体，其时间积分均趋于零（$\\int F\\,dt \\to 0$），只有无穷尖锐的冲击脉冲真正改写动量。对基本拉格朗日方程两边积分得：',
         ],
         keyFormula:
           '\\Delta p_\\alpha = \\left(\\frac{\\partial T}{\\partial \\dot{q}_\\alpha}\\right)_+ - \\left(\\frac{\\partial T}{\\partial \\dot{q}_\\alpha}\\right)_- = Q_\\alpha^* = \\sum_{i=1}^N \\mathbf{I}_i \\cdot \\frac{\\partial\\mathbf{r}_i}{\\partial q_\\alpha}',
@@ -386,7 +386,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
           '半径 $R = 1.0\\,\\text{m}$ 的光滑竖直圆环绕竖直直径以恒定角速度 $\\omega$ 旋转，小珠质量 $m=1\\,\\text{kg}$。求拉格朗日方程、稳定平衡分岔阈值 $\\omega_c$，并比较 $h$ 与 $E$。',
         solutionSteps: [
           '绝对速度平方 $v^2 = R^2\\dot{\\theta}^2 + R^2\\omega^2\\sin^2\\theta$，故 $L = \\frac{1}{2}mR^2(\\dot{\\theta}^2 + \\omega^2\\sin^2\\theta) + mgR\\cos\\theta$。',
-          '代入拉氏方程得 $R\\ddot{\\theta} = (R\\omega^2\\cos\\theta - g)\\sin\\theta$。当 $\\omega > \\omega_c = \\sqrt{g/R} \\approx 3.13\\,\\text{rad/s}$ 时，$\\theta=0$ 失稳，分岔出稳定角 $\\theta_0 = \\pm\\arccos(g/R\\omega^2)$。',
+          '代入拉氏方程得 $R\\ddot{\\theta} = (R\\omega^2\\cos\\theta - g)\\sin\\theta$。当 $\\omega > \\omega_c = \\sqrt{g/R} \\approx 3.13\\,\\text{rad/s}$ 时，$\\theta=0$ 失稳，分岔出稳定角 $\\theta_0 = \\pm\\arccos\\!\\left(\\frac{g}{R\\omega^2}\\right)$。',
           '因 $\\partial L/\\partial t = 0$，$h = T_2 - T_0 + V = \\text{const}$；但非定常项 $T_0 = \\frac{1}{2}mR^2\\omega^2\\sin^2\\theta$ 使机械能 $E = h + 2T_0$ 随小珠位置剧烈振荡。',
         ],
         preset: {
@@ -404,14 +404,14 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
         statement:
           '光滑水平面上两根相同均匀细杆 $AB$ 与 $BC$（质量 $m$，长 $l$）在 $B$ 铰接，初始静止成直角 $\\alpha = 90^\\circ$。在端点 $A$ 施加瞬时冲量 $\\mathbf{I}$，求冲击后瞬间两杆速度跃变。',
         solutionSteps: [
-          '选 $(x_B, y_B, \\phi_1, \\phi_2)$，总动能 $T = \\frac{1}{2}\\dot{\\mathbf{q}}^T M\\dot{\\mathbf{q}}$（含交叉惯量项 $-\\frac{1}{2}ml\\sin\\phi_i$）。',
+          '选铰链坐标 $(x_B, y_B)$ 及两杆矢量 $\\overrightarrow{BA},\\;\\overrightarrow{BC}$ 与 $+x$ 轴夹角 $(\\phi_1, \\phi_2)$，总动能 $T = \\frac{1}{2}\\dot{\\mathbf{q}}^T M\\dot{\\mathbf{q}}$（含交叉惯量项 $-\\frac{1}{2}ml\\sin\\phi_i$ 与 $+\\frac{1}{2}ml\\cos\\phi_i$）。',
           '由 $\\delta W^* = \\mathbf{I}\\cdot\\delta\\mathbf{r}_A$ 读出广义冲量 $Q^*_{x_B}=I_x,\\; Q^*_{y_B}=I_y,\\; Q^*_{\\phi_1}=l(-I_x\\sin\\phi_1 + I_y\\cos\\phi_1),\\; Q^*_{\\phi_2}=0$。',
           '解线性方程组 $M\\dot{\\mathbf{q}}^+ = \\mathbf{Q}^*$，立即得出 $B$ 点速度与两杆角速度跃变。',
         ],
         preset: {
           modelId: 'model-5-3-2',
-          params: { alphaDeg: 90, impulseAngleDeg: 90, impulseMag: 3.0, trigger: true },
-          label: '一键施加直角冲击脉冲',
+          params: { alphaDeg: 90, impulseAngleDeg: 180, impulseMag: 3.0, trigger: true },
+          label: '一键施加水平冲击脉冲',
         },
       },
       {
@@ -454,7 +454,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
         keyFormula:
           'V(\\eta) \\approx \\frac{1}{2}\\sum_{\\alpha,\\beta=1}^s V_{\\alpha\\beta}\\eta_\\alpha\\eta_\\beta, \\qquad V_{\\alpha\\beta} = \\left.\\frac{\\partial^2 V}{\\partial q_\\alpha\\partial q_\\beta}\\right|_0',
         bullets: [
-          '**拉格朗日-狄利克雷稳定定理**：若势能 $V$ 在平衡位置取得**严格极小值**（即海森矩阵 $V_{\\alpha\\beta}$ 严格正定），则该平衡必然是**稳定**的。',
+          '**拉格朗日-狄利克雷稳定定理**：若势能 $V$ 在平衡位置取得**严格极小值**，则该平衡必然是**稳定**的；最常用的**充分判据**是海森矩阵 $V_{\\alpha\\beta}$ 严格正定（地形直觉：正定 = 四面八方皆上坡的碗底，稳；负定 = 山顶、不定 = 马鞍面，均不稳）。',
           '**西尔维斯特（Sylvester）正定判据**：对称矩阵 $V_{\\alpha\\beta}$ 正定 $\\iff$ 各阶顺序主子式均大于零。二维时即 $V_{11} > 0$ 且 $\\det(V) = V_{11}V_{22} - V_{12}^2 > 0$。',
           '**能量直觉证明**：若 $V$ 在原点为孤立极小值，只要初始微扰能量 $E = T + V$ 足够小，系统就永远被封闭等势面 $V(\\eta) = E$ 锁死在原点邻域内。',
         ],
@@ -473,7 +473,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
           steps: [
             '设所有自由度以同一频率作简谐试解 $\\eta_\\beta(t) = A_\\beta e^{i\\omega t}$，代入运动方程化为齐次线性方程组 $\\sum_\\beta(V_{\\alpha\\beta} - \\omega^2 T_{\\alpha\\beta})A_\\beta = 0$。',
             '非零解存在的充要条件为系数行列式为零——即**久期方程** $\\det(V - \\omega^2 T) = 0$，解出 $s$ 个实正特征频率 $\\omega_1^2,\\dots,\\omega_s^2$（因 $T, V$ 均对称正定）。',
-            '**$T$-正交性**：对两个不同特征频率 $\\omega_k \\neq \\omega_l$，将 $(V\\mathbf{A}^{(k)}=\\omega_k^2 T\\mathbf{A}^{(k)})$ 左乘 $\\mathbf{A}^{(l)T}$ 与交换下标式相减得 $(\\omega_k^2 - \\omega_l^2)\\mathbf{A}^{(l)T} T \\mathbf{A}^{(k)} = 0$，故必正交！归一化后满足 $\\mathbf{A}^{(l)T} T \\mathbf{A}^{(k)} = \\delta_{kl}$。',
+            '**$T$-正交性**：对两个不同特征频率 $\\omega_k \\neq \\omega_l$，将 $(V\\mathbf{A}^{(k)}=\\omega_k^2 T\\mathbf{A}^{(k)})$ 左乘 $\\mathbf{A}^{(l)T}$ 与交换下标式相减得 $(\\omega_k^2 - \\omega_l^2)\\mathbf{A}^{(l)T} T \\mathbf{A}^{(k)} = 0$，故必正交！归一化后满足 $\\mathbf{A}^{(l)T} T \\mathbf{A}^{(k)} = \\delta_{kl}$——物理上意味着不同纯模式之间动能与势能彻底无交叉项、能量互不串扰。',
           ],
         },
       },
@@ -486,8 +486,8 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
         keyFormula:
           'T = \\frac{1}{2}\\sum_{k=1}^s \\dot{Q}_k^2, \\quad V = \\frac{1}{2}\\sum_{k=1}^s \\omega_k^2 Q_k^2 \\implies \\ddot{Q}_k + \\omega_k^2 Q_k = 0',
         bullets: [
-          '**简正模式的意义**：每只激发一个 $Q_k$ 时，所有质点按固定振幅比 $A_{1k}:A_{2k}:\\dots$ 以同一频率 $\\omega_k$ 同步简谐振动；一般微振动总是这 $s$ 个独立简正模式的线性叠加。',
-          '**零频模（$\\omega_0 = 0$）**：自由体系（如无外力束缚的 $\\text{CO}_2$ 线性三原子分子）势能对整体平移不变，导致 $\\det(V)=0$ 必出现 $\\omega_0 = 0$，对应匀速整体平动 $Q_0 = c_1 t + c_2$，真正内部振动只剩 $s-1$ 个。',
+          '**简正模式的意义**：每次只激发一个 $Q_k$ 时，所有质点按固定振幅比 $A_{1k}:A_{2k}:\\dots$ 以同一频率 $\\omega_k$ 同步简谐振动；正如费曼在《讲义》第一卷第 49 章比喻的敲钟，任何看似复杂的耦合摇晃，本质上只是系统天生偏爱的 $s$ 个“纯音符”同时鸣响的和弦！',
+          '**零频模（$\\omega_0 = 0$）**：自由体系（如无外力束缚的 $\\text{CO}_2$ 线性三原子分子）因整体平移对称性不消耗任何弹簧势能，导致 $\\det(V)=0$ 必出现 $\\omega_0 = 0$，对应匀速整体平动 $Q_0 = c_1 t + c_2$，真正内部振动只剩 $s-1$ 个。',
           '**简并频率**：若两特征根相等 $\\omega_1 = \\omega_2$，可用施密特正交化在二维特征子空间里任选一对 $T$-正交简正坐标。',
         ],
         embedModelId: 'model-5-4-2',
@@ -500,11 +500,11 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
         title: '弱耦合双摆的拍频现象与简正坐标分解',
         tags: ['耦合振子', '简正坐标', '弱耦合拍频'],
         statement:
-          '两个相同单摆（长 $l$、质量 $m$）在摆锤处用轻弹簧 $k\'$ 相连。求本征频率、简正坐标，并分析初条件 $\\theta_1(0)=1,\\; \\theta_2(0)=0$ 时的拍频能量传递。',
+          '两个相同单摆（长 $l$、质量 $m$）在摆锤处用轻弹簧 $k\'$ 相连。求本征频率、简正坐标，并分析初条件 $\\theta_1(0)=\\theta_0 \\ll 1,\\; \\theta_2(0)=0,\\; \\dot{\\theta}_1(0)=\\dot{\\theta}_2(0)=0$ 时的拍频能量传递。',
         solutionSteps: [
           '小角近似 $T = \\frac{1}{2}ml^2(\\dot{\\theta}_1^2+\\dot{\\theta}_2^2)$，$V = \\frac{1}{2}mgl(\\theta_1^2+\\theta_2^2) + \\frac{1}{2}k\'l^2(\\theta_2-\\theta_1)^2$。',
-          '解久期方程得同相模 $\\omega_1 = \\sqrt{g/l}$（$Q_1 = \\frac{\\theta_1+\\theta_2}{\\sqrt{2}}$）与反相模 $\\omega_2 = \\sqrt{g/l + 2k\'/m}$（$Q_2 = \\frac{\\theta_1-\\theta_2}{\\sqrt{2}}$）。',
-          '代入初条件得 $\\theta_1(t) = \\cos\\!\\left(\\frac{\\omega_2-\\omega_1}{2}t\\right)\\cos\\!\\left(\\frac{\\omega_1+\\omega_2}{2}t\\right)$，振动能量以拍频 $\\Delta\\omega = \\omega_2-\\omega_1$ 在两摆间完全交替转移。',
+          '解久期方程得同相模 $\\omega_1 = \\sqrt{g/l}$ 与反相模 $\\omega_2 = \\sqrt{g/l + 2k\'/m}$；按质量归一化（取 $ml^2=1$ 时简写为 $Q_{1,2} = \\frac{\\theta_1\\pm\\theta_2}{\\sqrt{2}}$，一般为 $Q_{1,2} = \\sqrt{\\frac{ml^2}{2}}(\\theta_1\\pm\\theta_2)$）。',
+          '代入初条件得 $\\theta_1(t) = \\theta_0\\cos\\!\\left(\\frac{\\omega_2-\\omega_1}{2}t\\right)\\cos\\!\\left(\\frac{\\omega_1+\\omega_2}{2}t\\right)$，振动能量以拍频 $\\Delta\\omega = \\omega_2-\\omega_1$ 在两摆间完全交替转移。',
         ],
         preset: {
           modelId: 'model-5-4-2',
@@ -553,7 +553,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
         subsectionId: '5.5.1',
         heading: '(1) 勒让德变换（速度空间 → 动量相空间）',
         paragraphs: [
-          '拉格朗日函数 $L(q, \\dot{q}, t)$ 以 $(q_\\alpha, \\dot{q}_\\alpha)$ 为独立变量。通过**勒让德变换**把 $\\dot{q}_\\alpha$ 替换为其共轭广义动量 $p_\\alpha = \\frac{\\partial L}{\\partial\\dot{q}_\\alpha}$，构造**哈密顿函数 $H(q, p, t)$**：',
+          '拉格朗日函数 $L(q, \\dot{q}, t)$ 以 $(q_\\alpha, \\dot{q}_\\alpha)$ 为独立变量。通过**勒让德变换**把 $\\dot{q}_\\alpha$ 替换为其共轭广义动量 $p_\\alpha = \\frac{\\partial L}{\\partial\\dot{q}_\\alpha}$，构造**哈密顿函数 $H(q, p, t)$**。几何上，勒让德变换正是把凸函数 $L(\\dot{q})$ 从“点的集合”无损改写成“切线斜率 $p$ 与纵轴截距 $-H$ 的包络描述”，且连做两次严丝合缝变回原样：',
         ],
         keyFormula:
           'p_\\alpha = \\frac{\\partial L}{\\partial \\dot{q}_\\alpha}, \\qquad H(q, p, t) = \\sum_{\\alpha=1}^s p_\\alpha\\dot{q}_\\alpha - L(q, \\dot{q}, t)',
@@ -571,7 +571,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
         subsectionId: '5.5.2',
         heading: '(2) 哈密顿正则方程与相空间几何',
         paragraphs: [
-          '由拉格朗日方程知 $\\frac{\\partial L}{\\partial q_\\alpha} = \\dot{p}_\\alpha$，代入上一步的 $dH$ 并与 $dH = \\sum\\frac{\\partial H}{\\partial q_\\alpha}dq_\\alpha + \\sum\\frac{\\partial H}{\\partial p_\\alpha}dp_\\alpha + \\frac{\\partial H}{\\partial t}dt$ 逐项对比系数，直接得出**哈密顿正则方程**：',
+          '由拉格朗日方程知 $\\frac{\\partial L}{\\partial q_\\alpha} = \\dot{p}_\\alpha$，代入上一步的 $dH$ 并与 $dH = \\sum\\frac{\\partial H}{\\partial q_\\alpha}dq_\\alpha + \\sum\\frac{\\partial H}{\\partial p_\\alpha}dp_\\alpha + \\frac{\\partial H}{\\partial t}dt$ 逐项对比系数，直接得出**哈密顿正则方程**。方程中这一对“一正一负”的反号绝非巧合：它同时保证了相流矢量 $\\mathbf{X}_H = (\\frac{\\partial H}{\\partial p}, -\\frac{\\partial H}{\\partial q})$ **处处正交于梯度 $\\nabla H$**（自治系统粒子永沿等能面流动），且散度 $\\nabla\\cdot\\mathbf{X}_H \\equiv 0$（相空间水流像不可压缩液体一样严格保持相体积不变，即统计力学基石刘维尔定理）：',
         ],
         keyFormula:
           '\\dot{q}_\\alpha = \\frac{\\partial H}{\\partial p_\\alpha}, \\qquad \\dot{p}_\\alpha = -\\frac{\\partial H}{\\partial q_\\alpha}, \\qquad \\frac{\\partial H}{\\partial t} = -\\frac{\\partial L}{\\partial t}',
@@ -595,7 +595,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
         keyFormula:
           '\\frac{dH}{dt} = \\sum_\\alpha\\!\\left(\\frac{\\partial H}{\\partial q_\\alpha}\\dot{q}_\\alpha + \\frac{\\partial H}{\\partial p_\\alpha}\\dot{p}_\\alpha\\right) + \\frac{\\partial H}{\\partial t} = \\frac{\\partial H}{\\partial t}',
         bullets: [
-          '**能量积分**：只要 $H$ 不显含时间（$\\frac{\\partial H}{\\partial t} = 0$），$H$ 严格守恒！注意 $H$ 在数值上恰好等于 §5.3 的广义能量 $h = T_2 - T_0 + V$（仅定常保守系才有 $H = E = T + V$）。',
+          '**能量积分**：只要 $H$ 不显含时间（$\\frac{\\partial H}{\\partial t} = 0$），$H$ 严格守恒！当势能不含速度且无非保守力时，$H$ 在数值上恰好等于 §5.3 的广义能量 $h = T_2 - T_0 + V$（仅定常保守系才有 $H = E = T + V$）。',
           '**循环积分与直接降维**：若 $q_\\beta$ 不出现在 $H$ 中（$\\frac{\\partial H}{\\partial q_\\beta} = 0$），则由 $\\dot{p}_\\beta = -\\frac{\\partial H}{\\partial q_\\beta} = 0$ 立得 $p_\\beta = c_\\beta$（常数）。**直接把常数 $c_\\beta$ 留在 $H$ 里，自由度立刻减 1**（比拉氏体系需构造劳斯函数方便得多！）。',
         ],
       },
@@ -622,8 +622,8 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
       {
         id: 'ex-5-5-2',
         number: '例题 5.11',
-        title: '球面摆哈密顿量构造与单摆相空间分界线',
-        tags: ['正则方程', '循环降维', '相空间分界线'],
+        title: '单摆的哈密顿正则方程与相空间分界线',
+        tags: ['正则方程', '不动点分析', '相空间分界线'],
         statement:
           '已知单摆无量纲哈密顿量 $H(q, p) = \\frac{1}{2}p^2 + (1 - \\cos q)$，写出正则方程、全部不动点与分隔振动和整周转动的分界线方程。',
         solutionSteps: [
@@ -658,7 +658,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
         subsectionId: '5.6.1',
         heading: '(1) 泊松括号的定义、正则形式与五大性质',
         paragraphs: [
-          '对相空间中任意两个光滑力学量 $f(q,p,t)$ 与 $g(q,p,t)$，定义**泊松括号 $\\{f, g\\}$**。利用正则方程，任意力学量沿真实运动的全时间导数可极简表示为 $\\frac{df}{dt} = \\frac{\\partial f}{\\partial t} + \\{f, H\\}$：',
+          '对相空间中任意两个光滑力学量 $f(q,p,t)$ 与 $g(q,p,t)$，定义**泊松括号 $\\{f, g\\}$**。利用正则方程，任意力学量沿真实运动的全时间导数可极简表示为 $\\frac{df}{dt} = \\frac{\\partial f}{\\partial t} + \\{f, H\\}$。直观上，$\\{f, g\\}$ 度量 $f$ 沿着由 $g$ 生成的相流的变化率（二维相平面中恰为梯度 $\\nabla f$ 与 $\\nabla g$ 张成的有向平行四边形面积）；而在近代物理中，狄拉克正是将经典泊松括号 $\\{f, g\\}$ 直接映射为量子对易子 $\\frac{1}{i\\hbar}[\\hat{f}, \\hat{g}]$，一举架起了经典力学通往量子力学的桥梁：',
         ],
         keyFormula:
           '\\{f, g\\} = \\sum_{\\alpha=1}^s\\!\\left(\\frac{\\partial f}{\\partial q_\\alpha}\\frac{\\partial g}{\\partial p_\\alpha} - \\frac{\\partial f}{\\partial p_\\alpha}\\frac{\\partial g}{\\partial q_\\alpha}\\right), \\qquad \\dot{q}_\\alpha = \\{q_\\alpha, H\\}, \\;\\; \\dot{p}_\\alpha = \\{p_\\alpha, H\\}',
@@ -673,14 +673,14 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
           ],
         },
         bullets: [
-          '**运动积分的充要条件**：$f(q,p,t)$ 为守恒量 $\\iff \\frac{\\partial f}{\\partial t} + \\{f, H\\} = 0$。特别地，不含时间的力学量守恒 $\\iff \\{f, H\\} = 0$（几何上等价于 $f$ 与 $H$ 等值面处处相切）。',
+          '**运动积分的充要条件**：$f(q,p,t)$ 为守恒量 $\\iff \\frac{\\partial f}{\\partial t} + \\{f, H\\} = 0$。特别地，不含时间的力学量守恒 $\\iff \\{f, H\\} = 0$（几何上等价于哈密顿相流矢量 $\\mathbf{X}_H$ 处处相切于 $f=\\text{const}$ 等值面；特别在 $s=1$ 二维相平面中，等价于 $f$ 与 $H$ 等值线处处相切）。',
         ],
       },
       {
         subsectionId: '5.6.2',
         heading: '(2) 泊松定理（由已知积分生成新积分）',
         paragraphs: [
-          '**泊松定理**：若 $f(q,p,t)$ 与 $g(q,p,t)$ 都是力学体系的运动积分，则它们的泊松括号 $\\{f, g\\}$ 必然也是该体系的运动积分！',
+          '**泊松定理**：若 $f(q,p,t)$ 与 $g(q,p,t)$ 都是力学体系的运动积分，则它们的泊松括号 $\\{f, g\\}$ 必然也是该体系的运动积分！从几何上看，这是因为哈密顿时间演化保持相空间辛结构不变，因而泊松括号运算本身不随时间改变——两个沿流不变的量算出的括号，自然也沿流不变：',
         ],
         keyFormula:
           '\\frac{df}{dt}=0,\\; \\frac{dg}{dt}=0 \\implies \\frac{d}{dt}\\{f, g\\} = 0, \\qquad \\{L_x, L_y\\} = L_z',
@@ -702,7 +702,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
       {
         id: 'ex-5-6-1',
         number: '例题 5.12',
-        title: '用乘积展开法计算角动量泊松括号 {Lₓ, Lᵧ} = L_z',
+        title: '用乘积展开法计算角动量泊松括号 $\\{L_x, L_y\\} = L_z$',
         tags: ['泊松定理', '角动量代数', '莱布尼茨律'],
         statement:
           '已知三维中心力场中角动量分量 $L_x = y p_z - z p_y$ 与 $L_y = z p_x - x p_z$ 守恒。计算 $\\{L_x, L_y\\}$ 并说明泊松定理如何锁死三维轨道平面。',

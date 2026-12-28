@@ -108,6 +108,7 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
   ) => {
     if (!cb || !canvasRef.current) return;
     const rect = canvasRef.current.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
     const px = e.clientX - rect.left;
     const py = e.clientY - rect.top;
     cb(px / rect.width, py / rect.height, px, py, rect.width, rect.height);
@@ -130,9 +131,31 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
             cursor: cursor || (onPointerDown ? 'crosshair' : 'default'),
             touchAction: onPointerMove ? 'none' : onPointerDown ? 'manipulation' : 'pan-y',
           }}
-          onPointerDown={(e) => handlePointer(e, onPointerDown)}
+          onPointerDown={(e) => {
+            if (onPointerMove) {
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } catch {
+                // ignore synthetic pointer events without active pointerId
+              }
+            }
+            handlePointer(e, onPointerDown);
+          }}
           onPointerMove={(e) => handlePointer(e, onPointerMove)}
-          onPointerUp={onPointerUp}
+          onPointerUp={(e) => {
+            if (onPointerMove) {
+              try {
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                  e.currentTarget.releasePointerCapture(e.pointerId);
+                }
+              } catch {
+                // ignore
+              }
+            }
+            onPointerUp?.();
+          }}
+          onPointerCancel={() => onPointerUp?.()}
+          onLostPointerCapture={() => onPointerUp?.()}
         />
       </div>
     </div>

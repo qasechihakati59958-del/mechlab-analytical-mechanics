@@ -70,7 +70,7 @@ export const SingleSimulation: React.FC<SingleSimulationProps> = ({
   return (
     <div className="my-2">
       {showGuidedMissions && mission && onApplyPreset && (
-        <GuidedMissionBox mission={mission} onApplyPreset={onApplyPreset} />
+        <GuidedMissionBox key={mission.modelId} mission={mission} onApplyPreset={onApplyPreset} />
       )}
       {renderLab()}
     </div>
