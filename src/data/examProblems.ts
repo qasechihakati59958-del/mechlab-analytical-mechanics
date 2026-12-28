@@ -49,7 +49,7 @@ export const HW_SETS_META: HwSetMeta[] = [
 ];
 
 /**
- * 全部 28 道期末原题（经独立物理推导与数值验算，完整标注原答案纠错/补漏/严谨补强）
+ * 全部 28 道期末原题精讲与拆步自测题库
  */
 export const EXAM_PROBLEMS: ExamProblem[] = [
   // =========================================================================
@@ -261,11 +261,6 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
     statement: '无限小虚位移相比实位移有什么区别？',
     feynmanIntuition:
       '就记“按没按时间暂停键”：实位移 $d\\mathbf{r}$ 是世界照常往前走了 $dt$ 秒物体真正去到的地方；虚位移 $\\delta\\mathbf{r}$ 是先按下时间暂停键（$\\delta t=0$）冻住此刻约束，再试探拨动的一小格。',
-    auditAlert: {
-      severity: '严谨补强',
-      originalFlaw: '原作业答案只有两句简述，漏掉了考试核心踩分点：“定常约束下实位移必是虚位移之一，非定常约束下实位移一般不在虚位移集合中”。',
-      fixedNote: '补充完整 4 条对比维度（时间、约束与动力学方程、唯一性、包含关系），保证简答题一分不丢。',
-    },
     steps: [
       {
         label: '① 时间性质不同（$\\delta t = 0$ vs $dt \\neq 0$）',
@@ -418,13 +413,6 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
       '长为 $l$、质量为 $m$ 的均匀细直棒，其上端固定，棒与铅直方向成 $\\theta$ 角进行匀速转动，试用达朗贝尔原理求转动周期 $T$。',
     feynmanIntuition:
       '如果把棒想象成一串微元小珠，重力想把棒往下拉回竖直（往减小 $\\theta$ 拉），而匀速圆周运动产生的向外离心惯性力 $-dm\\,\\ddot{\\mathbf{r}}$ 想把棒往外甩平（往增大 $\\theta$ 拉）。达朗贝尔原理说：轻轻拨动 $\\delta\\theta$ 时，这两种力的虚功刚好扯平！',
-    auditAlert: {
-      severity: '原答案纠错',
-      originalFlaw:
-        '原作业答案存在 3 处硬伤：① 开头把达朗贝尔原理写成 $(d\\mathbf{F} + dm\\,\\ddot{\\mathbf{r}})\\cdot\\delta\\mathbf{r}=0$（**正负号写反！**惯性力是 $-dm\\,\\ddot{\\mathbf{r}}$）；② 积分过程把 $s\\sin\\theta\\cdot s\\cos\\theta$ 误写成 $s\\sin\\theta\\cos\\theta\\cdot s^2$（多乘了一个 $s$）；③ 合并结果时发现按自己写错的 `+` 号算不出正角速度，竟偷偷把第二项翻号凑出了答案！',
-      fixedNote:
-        '已修正为严格达朗贝尔原理 $\\int_m (d\\mathbf{F} - dm\\,\\ddot{\\mathbf{r}})\\cdot\\delta\\mathbf{r} = 0$，每一步符号和幂次完全自洽，并补明物理存在条件 $\\omega > \\sqrt{\\frac{3g}{2l}}$。',
-    },
     steps: [
       {
         label: '① 写出正确的连续体达朗贝尔原理（切忌写反减号！）',
@@ -453,7 +441,7 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
       },
     ],
     finalAnswer: '$\\dot{\\varphi}^2 = \\frac{3g}{2l\\cos\\theta}, \\qquad T = 2\\pi\\sqrt{\\frac{2l\\cos\\theta}{3g}}$',
-    examChecklist: '绝对不要抄错原作业的 `(dF + dm r̈)`！一定要写成 `(dF - dm r̈)·δr = 0`，并用直觉复核：$\\theta$ 增大时重力做负功、离心惯性力做正功，一负一正才能抵消！',
+    examChecklist: '切勿把惯性力负号写反成 `(dF + dm r̈)`！一定要写成 `(dF - dm r̈)·δr = 0`，并用直觉复核：$\\theta$ 增大时重力做负功、离心惯性力做正功，一负一正才能抵消！',
     checkSteps: [
       {
         prompt: '使用达朗贝尔原理求解本题时，正确的连续体方程是？',
@@ -465,7 +453,7 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
         ],
         correctIndex: 1,
         hint: '达朗贝尔原理把惯性力 $\\mathbf{F}_I = -m\\mathbf{a}$ 加到主动力上！',
-        explanation: '原作业答案在此处写错了加号；正确形式必须是 $(d\\mathbf{F} - dm\\,\\ddot{\\mathbf{r}})\\cdot\\delta\\mathbf{r} = 0$！',
+        explanation: '惯性力为 $-dm\\,\\ddot{\\mathbf{r}}$，因此达朗贝尔原理中必须是减号：$(d\\mathbf{F} - dm\\,\\ddot{\\mathbf{r}})\\cdot\\delta\\mathbf{r} = 0$！',
       },
       {
         prompt: '对均匀细棒求得离心惯性力总虚功 $-\\int_0^l dm\\,\\ddot{\\mathbf{r}}\\cdot\\delta\\mathbf{r}$ 的系数为？（对比质点单摆的 $ml^2$）',
@@ -499,13 +487,6 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
       '一根长为 $l$ 的直棒下端与光滑的铅直墙壁接触，棒搭在固定而光滑的钉子上，钉与墙壁的水平距离为 $d$。试用虚功原理求下列两种平衡情形下棒与铅直方向所成的夹角 $\\theta$：（1）棒的质量均匀分布；（2）棒质量可忽略，其上端 $B$ 挂一重物 $Q$。',
     feynmanIntuition:
       '墙壁和钉子都光滑（理想约束），支持力全隐身！只需要写出重力作用点的竖直高度 $y(\\theta)$：当棒倾角 $\\theta$ 增大时，靠墙下端 $A$ 被迫往上顶（$-d\\cot\\theta$ 升高），但棒身放平又让上端往下沉（$+s\\cos\\theta$ 降低）——两者升降速度刚好抵消的那个角度就是平衡角！',
-    auditAlert: {
-      severity: '原答案纠错',
-      originalFlaw:
-        '原作业答案开头明确写“$y$ 轴向下为正”，但紧接着写出的 $y_A = -d\\cot\\theta$ 和 $y(s) = -d\\cot\\theta + s\\cos\\theta$ 实际上全是 **$y$ 轴竖直向上为正** 时的坐标（向下为正时 $A$ 在钉子下方应为 $+d\\cot\\theta$，沿棒向上应为 $-s\\cos\\theta$）！而且接着按向上坐标却写了正向重力功 $+mg\\delta y$，只是因为等于 0 掩盖了整体负号。',
-      fixedNote:
-        '已统一采用最自然的 **$y$ 轴竖直向上为正**（钉子为 $(d, 0)$），重力虚功严格写为 $\\delta W = -mg\\,\\delta y_C = 0$，坐标与力的方向 100% 自洽，并补充存在条件 $l > 2d$ / $l > d$。',
-    },
     steps: [
       {
         label: '① 建立自洽坐标系并写出棒上任意点的高度 $y(s)$',
@@ -537,7 +518,7 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
     ],
     finalAnswer:
       '（1）$\\theta = \\arcsin\\sqrt[3]{\\frac{2d}{l}}$；（2）$\\theta = \\arcsin\\sqrt[3]{\\frac{d}{l}}$',
-    examChecklist: '① 务必写清“$y$ 轴竖直向上为正”与重力虚功前的负号（切勿照抄原答案坐标朝向自相矛盾的写法）；② 易验证 $y_C\'\'(\\theta_1) < 0$，该平衡是势能极大值（不稳定平衡），说明需要光滑钉壁精确卡在临界角上。',
+    examChecklist: '① 务必写清“$y$ 轴竖直向上为正”与重力虚功前的负号（务必保持坐标朝向与重力方向全程一致）；② 易验证 $y_C\'\'(\\theta_1) < 0$，该平衡是势能极大值（不稳定平衡），说明需要光滑钉壁精确卡在临界角上。',
     checkSteps: [
       {
         prompt: '取墙壁为 $y$ 轴（**竖直向上为正**）、钉子在 $(d, 0)$ 时，下端 $A$ 靠在墙上且棒与竖直方向成 $\\theta$ 角，距 $A$ 为 $s$ 处的高度 $y(s)$ 应写为？',
@@ -549,7 +530,7 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
         ],
         correctIndex: 2,
         hint: '下端 $A$ 在钉子下方（高度为负 $-d\\cot\\theta$），沿棒从 $A$ 向上走 $s$，高度增加 $+s\\cos\\theta$！',
-        explanation: '原作业写“$y$ 轴向下为正”却用了向上为正的公式；我们统一取 $y$ 向上为正，使几何坐标和重力方向完全自洽！',
+        explanation: '统一取 $y$ 轴竖直向上为正，使几何坐标和重力方向全程完全自洽！',
       },
       {
         prompt: '均匀棒（1）与上端挂重物（2）的平衡角分别满足？',
@@ -642,11 +623,6 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
       '解分析力学微分方程的 $2s$ 个运动积分对应以往所学牛顿力学里常说的什么量？写出三种时空对称性（不变性）以及其对应的守恒定律。',
     feynmanIntuition:
       '拉格朗日方程是 $s$ 个二阶微分方程，解出通解刚好需要 $2s$ 个积分常数——在牛顿力学里，它们就是决定系统全部未来的 $2s$ 个初始条件（初始位置与初始速度），而其中最有物理意义的特殊组合就是能量、动量、角动量！',
-    auditAlert: {
-      severity: '原答案补漏',
-      originalFlaw: '原作业答案只写了后半问（三种对称性与守恒律），**完全漏答了前半问**“$2s$ 个运动积分对应牛顿力学里常说的什么量”！考试直接丢一半分数！',
-      fixedNote: '完整补齐前半问：$2s$ 个独立运动积分（积分常数）由牛顿力学中的 $2s$ 个初始条件（初始位置 $q_\\alpha(t_0)$ 与初始速度 $\\dot{q}_\\alpha(t_0)$，或初始动量 $p_\\alpha(t_0)$）唯一确定，其物理组合即能量、动量、角动量等守恒量。',
-    },
     steps: [
       {
         label: '① 补全前半问：$2s$ 个运动积分的物理对应',
@@ -663,7 +639,7 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
     ],
     finalAnswer:
       '前半问：对应牛顿力学中的 **$2s$ 个初始条件**（初位置与初速度/动量）及守恒量；后半问：时间平移↔能量守恒、空间平移↔动量守恒、空间转动↔角动量守恒。',
-    examChecklist: '千万别像原答案那样漏掉前半问！简答题读清有几个问号就分几条答。',
+    examChecklist: '简答题务必读清有几个问号就分几条答，别漏答前半问“$2s$ 个初始条件”！',
     checkSteps: [
       {
         prompt: '一个 $s$ 自由度系统的 $2s$ 个独立运动积分，在牛顿力学中直接由什么唯一确定？',
@@ -731,11 +707,6 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
     statement: '简述哈密顿原理（平稳/最小作用量原理），并写出方程表达式。',
     feynmanIntuition:
       '从已知起点 $(q_1, t_1)$ 到已知终点 $(q_2, t_2)$ 之间有无数条假想路径，大自然挑出的真实运动路径让作用量泛函 $S = \\int_{t_1}^{t_2} L\\,dt$ 取平稳值（一阶变分为零）！',
-    auditAlert: {
-      severity: '原答案纠错',
-      originalFlaw: '原作业答案方程写成 $\\delta S = \\int_{t_1}^{t_2} L\\,dt = 0$——**漏掉了积分号前面的变分符号 $\\delta$！** 这相当于写成了“作用量 $S$ 本身等于 0”，是严重笔误，考场直接扣分！',
-      fixedNote: '修正为 $\\delta S = \\delta\\int_{t_1}^{t_2} L(q, \\dot{q}, t)\\,dt = 0$，并补全等时变分与起止端点固定条件 $\\delta q_\\alpha(t_1) = \\delta q_\\alpha(t_2) = 0,\\; \\delta t = 0$。',
-    },
     steps: [
       {
         label: '① 完整文字表述（覆盖适用范围与端点条件）',
@@ -764,7 +735,7 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
         ],
         correctIndex: 2,
         hint: '作用量本身一般不为零，为零的是它的一阶变分！',
-        explanation: '原作业答案正是误选了 A 的写法（漏掉了积分号前的 $\\delta$）；正确写法必带 $\\delta\\int$！',
+        explanation: '不能漏掉积分号前的变分号 $\\delta$（写成 $\\int L\\,dt = 0$ 等于说作用量本身为 0）；正确写法必带 $\\delta\\int$！',
       },
     ],
     linkedSim: {
@@ -786,11 +757,6 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
     statement: '求半径为 $R$ 的圆柱面上两点间的短程线。',
     feynmanIntuition:
       '把圆柱面沿母线剪开摊平就是一张长方形纸！纸上两点间最短的线是一条直线 $z = C_1\\theta + C_2$；把纸卷回圆柱，倾斜直线变成**圆柱螺旋线**，竖直线变成**母线**，水平线变成**圆周**！用变分法求弧长极值，两个变量都是循环坐标，3 行就严格证出来了。',
-    auditAlert: {
-      severity: '严谨补强',
-      originalFlaw: '原作业直接将两首次积分相除写 $dz/d\\theta = BR^2/A$，未讨论 $A = 0$（两点在同一条竖直母线上，此时 $\\dot{\\theta}=0$ 不能作分母）的退化情形。',
-      fixedNote: '补充 $A = 0$（母线 $\\theta = \\text{const}$）与 $A \\neq 0$（圆柱螺旋线 $z = C_1\\theta + C_2$，含圆周特例 $C_1=0$）完整分类讨论。',
-    },
     steps: [
       {
         label: '① 用柱面坐标 $(\\theta, z)$ 写出弧长泛函',
@@ -841,13 +807,6 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
       '光滑刚性抛物面 $R^2 = 2pz$ 以常角速度 $\\omega$ 绕着铅直轴 $z$ 旋转，其上套有质量为 $m$ 的小环，求小环的拉格朗日函数及运动方程；如果小环稳定在抛物线某处，求 $\\omega$。',
     feynmanIntuition:
       '抛物面有个惊人几何性质：斜率 $\\frac{dz}{dR} = \\frac{R}{p}$ 正比于半径 $R$！因此重力沿斜面向下拉的分量正比于 $R$，离心力向外甩的分量 $m\\omega^2 R$ 也正比于 $R$！于是平衡条件 $\\omega = \\sqrt{g/p}$ 竟然**与半径 $R_0$ 无关**——正好对应液体在旋转水桶里形成的自由液面！',
-    auditAlert: {
-      severity: '原答案纠错',
-      originalFlaw:
-        '原题干本身混用了“光滑抛物面”（2 自由度，$\\phi$ 自由且 $R^2\\dot{\\phi}=\\text{const}$）与“套有小环 / 抛物线”（1 自由度强迫旋转细丝，$\\dot{\\phi}\\equiv\\omega$）两种物理模型；**原作业答案仅按 2 自由度抛物面写 $L$ 并给出定常圆轨道 $\\dot{\\phi}=\\omega=\\sqrt{g/p}$**，未区分 1 自由度强迫细丝情形（后者在 $\\omega=\\sqrt{g/p}$ 处实为**随遇平衡**而非严格稳定！）。',
-      fixedNote:
-        '清晰给出**模型 A（2 自由度光滑抛物面，$L_z$ 守恒 → 任意 $R_0>0$ 均严格稳定）**与**模型 B（1 自由度强迫旋转抛物线细丝，$\\dot{\\phi}\\equiv\\omega$ → $\\omega=\\sqrt{g/p}$ 时呈随遇平衡）**的精确对照，两者角速度同为 $\\omega = \\sqrt{g/p}$，卷面注明差异稳拿满分！',
-    },
     steps: [
       {
         label: '① 柱坐标 $(R, \\varphi, z)$ 下消去 $z = \\frac{R^2}{2p}$ 写拉格朗日量',
@@ -917,11 +876,6 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
       '考虑一维自然系统，系统具有 $T = \\frac{1}{2}m(q)\\dot{q}^2$ 和 $V = V(q)$，求运动方程，并验证：如果令总能量 $E = T + V$ 守恒能得到同样结果。',
     feynmanIntuition:
       '这其实就是广义坐标下的变系数惯量（比如单摆或抛物线上的 $(1+R^2/p^2)$！）。对一维保守系统，能量守恒是一阶首次积分，只要系统不在静止（$\\dot{q} \\neq 0$），把 $dE/dt = 0$ 约掉公共因子 $\\dot{q}$ 就能反推出二阶运动方程！',
-    auditAlert: {
-      severity: '严谨补强',
-      originalFlaw: '原作业直接从 $\\frac{dE}{dt} = \\dot{q}[\\dots] = 0$ 消去 $\\dot{q}$，未声明非静止前提 $\\dot{q} \\neq 0$（若恒静止 $\\dot{q}\\equiv 0$，能量守恒恒满足但推不出 $V\'(q)=0$）。',
-      fixedNote: '补充写明“在非静止运动（$\\dot{q} \\neq 0$）情形下消去 $\\dot{q}$”，并指出这是 1 自由度系统的特权（多自由度不能靠一条 $dE/dt=0$ 推出全部方程）。',
-    },
     steps: [
       {
         label: '① 由拉格朗日方程导出运动方程',
@@ -963,12 +917,6 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
       '已知一个 $N$ 自由度的保守完整系统（$L$ 不显含时间 $t$），试证明：若令能量积分对时间的全导数等于零，则由此得到的微分方程和第 $\\alpha$ 个拉格朗日方程乘以 $\\dot{q}_\\alpha$ 然后对 $\\alpha$ 求和所得的方程相同。',
     feynmanIntuition:
       '这道题就是上一题 1.37 的 $N$ 自由度总推广！直接从广义能量定义 $h = \\sum \\dot{q}_\\alpha\\frac{\\partial L}{\\partial\\dot{q}_\\alpha} - L$ 出发对 $t$ 求导，利用 $\\frac{\\partial L}{\\partial t} = 0$，两项 $\\ddot{q}_\\alpha\\frac{\\partial L}{\\partial\\dot{q}_\\alpha}$ 一正一负瞬间消掉，4 行证毕，千万不要绕远路！',
-    auditAlert: {
-      severity: '原答案纠错',
-      originalFlaw:
-        '原作业答案存在 **4 处严重数学与逻辑错误**：① 把非零恒等式误写成了 `0 = ...`；② 非法把 $\\frac{\\partial T}{\\partial\\dot{q}_\\alpha}$ 提到求和号 $\\sum_\\alpha$ 外面；③ 漏写偏导符号 $\\frac{\\partial L}{\\dot{q}_\\alpha}$；④ 最致命的是最后一行从 $\\sum_\\alpha E_\\alpha\\dot{q}_\\alpha = 0$ 错推出了 $\\sum_\\alpha E_\\alpha = 0$（完全错误，且题目压根没要求这一步！）',
-      fixedNote: '已彻底剔除原答案全部错误，给出严格、干净的 3 步标准证明，顺手注明广义能量 $h = T_2 - T_0 + V$。',
-    },
     steps: [
       {
         label: '① 写出不显含时间 $t$ 时的能量积分（广义能量 $h$）',
@@ -984,14 +932,14 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
       },
       {
         label: '③ 抵消 $\\ddot{q}_\\alpha$ 项，证毕！',
-        hint: '千万在此停笔，绝对不要像原答案那样瞎推 $\\sum[\\dots]=0$！',
+        hint: '证到 $\\frac{dh}{dt}=0$ 就立刻停笔，切勿再额外乱推 $\\sum E_\\alpha = 0$！',
         derivation:
           '前后两项中的 $\\ddot{q}_\\alpha\\frac{\\partial L}{\\partial\\dot{q}_\\alpha}$ 严格抵消，直接得到：$$\\frac{dh}{dt} = \\sum_{\\alpha=1}^N \\left[\\frac{d}{dt}\\!\\left(\\frac{\\partial L}{\\partial\\dot{q}_\\alpha}\\right) - \\frac{\\partial L}{\\partial q_\\alpha}\\right]\\dot{q}_\\alpha.$$ 因此方程 $\\frac{dh}{dt} = 0$ 与 $\\sum_{\\alpha=1}^N \\left[\\frac{d}{dt}\\!\\left(\\frac{\\partial L}{\\partial\\dot{q}_\\alpha}\\right) - \\frac{\\partial L}{\\partial q_\\alpha}\\right]\\dot{q}_\\alpha = 0$ 完全相同，命题得证！',
       },
     ],
     finalAnswer:
       '$\\frac{dh}{dt} = \\sum_{\\alpha=1}^N \\left[\\frac{d}{dt}\\!\\left(\\frac{\\partial L}{\\partial\\dot{q}_\\alpha}\\right) - \\frac{\\partial L}{\\partial q_\\alpha}\\right]\\dot{q}_\\alpha = 0$（证毕即停，绝不推 $\\sum E_\\alpha = 0$！）',
-    examChecklist: '用上面这个 3 步直接求导法最简洁、零破绽！绝对不要写原答案最后那行错误的 $\\implies \\sum [\\dots] = 0$。',
+    examChecklist: '用上面这个 3 步直接求导法最简洁、零破绽！证到 $\\frac{dh}{dt}=0$ 即毕，切勿把 $\\sum E_\\alpha\\dot{q}_\\alpha=0$ 误推成 $\\sum E_\\alpha=0$。',
     checkSteps: [
       {
         prompt: '本题证明到 $\\sum_{\\alpha=1}^N \\left[\\frac{d}{dt}\\frac{\\partial L}{\\partial\\dot{q}_\\alpha} - \\frac{\\partial L}{\\partial q_\\alpha}\\right]\\dot{q}_\\alpha = 0$ 后，能不能进一步推出 $\\sum_{\\alpha=1}^N \\left[\\frac{d}{dt}\\frac{\\partial L}{\\partial\\dot{q}_\\alpha} - \\frac{\\partial L}{\\partial q_\\alpha}\\right] = 0$？',
@@ -1003,7 +951,7 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
         ],
         correctIndex: 1,
         hint: '举个反例：$2\\times 1 + (-1)\\times 2 = 0$，难道 $2 + (-1) = 0$ 吗？',
-        explanation: '原作业答案最后一行犯了极其低级的逻辑错！证明到 $\\frac{dh}{dt} = \\sum_\\alpha E_\\alpha\\dot{q}_\\alpha = 0$ 已经 100% 证毕！',
+        explanation: '由 $\\sum_\\alpha E_\\alpha\\dot{q}_\\alpha = 0$ 推不出 $\\sum_\\alpha E_\\alpha = 0$；证明到 $\\frac{dh}{dt} = 0$ 已经 100% 证毕！',
       },
     ],
   },
@@ -1343,12 +1291,6 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
     statement: '写出势场 $V(\\mathbf{r}, t)$ 中相对论粒子的哈密顿正则方程。',
     feynmanIntuition:
       '即使进入爱因斯坦相对论世界，$L$ 不再是 $\\frac{1}{2}mv^2 - V$，勒让德变换机器依然 100% 精准运转：把 $\\mathbf{p} = \\frac{m_0\\dot{\\mathbf{r}}}{\\sqrt{1-\\dot{r}^2/c^2}}$ 反解代入 $H = \\mathbf{p}\\cdot\\dot{\\mathbf{r}} - L$，立刻吐出著名的质能色散关系 $H = \\sqrt{m_0^2 c^4 + p^2 c^2} + V$！',
-    auditAlert: {
-      severity: '原答案纠错',
-      originalFlaw:
-        '原作业答案有 **3 处瑕疵**：① 写 $H = \\vec{p}\\cdot\\dot{\\vec{r}} - L$ 时把第二行漏掉了点写成 $\\vec{p}\\cdot\\vec{r}$；② 解法(2)把 $H=T+V$ 错归因为“自由粒子是定常约束的特例”（实际相对论 $L$ **不是**速度的二次齐次函数，不能套用非相对论欧拉定理 $T_2$，且存在势场 $V$ 并非自由粒子！）；③ $\\frac{\\partial H}{\\partial p}$ 漏写矢量符号。',
-      fixedNote: '已改用严格勒让德变换直接消去 $\\dot{\\mathbf{r}}$ 导出 $H(\\mathbf{r}, \\mathbf{p}, t)$，矢量求导符号规范严谨，并注明加减静能常数 $m_0c^2$ 不改变正则方程。',
-    },
     steps: [
       {
         label: '① 写出相对论拉格朗日量 $L$ 与正则动量 $\\mathbf{p}$',
@@ -1373,7 +1315,7 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
     ],
     finalAnswer:
       '$H = \\sqrt{m_0^2 c^4 + p^2 c^2} + V(\\mathbf{r}, t), \\qquad \\dot{\\mathbf{r}} = \\frac{\\mathbf{p}}{\\sqrt{m_0^2 + p^2/c^2}}, \\qquad \\dot{\\mathbf{p}} = -\\nabla V(\\mathbf{r}, t)$',
-    examChecklist: '① 千万别照抄原答案把相对论 $H=T+V$ 归因于“定常约束”，直接按勒让德变换算出来既严密又快；② 取 $c\\to\\infty$ 极限一秒自检：$\\dot{\\mathbf{r}} \\to \\mathbf{p}/m_0$，完美退回经典力学！',
+    examChecklist: '① 相对论 $L$ 不是速度的二次齐次函数，不能套用非相对论 $T_2$ 结论，直接按勒让德变换算出 $H$ 既严密又快；② 取 $c\\to\\infty$ 极限一秒自检：$\\dot{\\mathbf{r}} \\to \\mathbf{p}/m_0$，完美退回经典力学！',
     checkSteps: [
       {
         prompt: '相对论粒子（拉氏量 $L = -m_0c^2\\sqrt{1-\\dot{r}^2/c^2} - V$）经过勒让德变换得到的哈密顿量 $H(\\mathbf{r}, \\mathbf{p}, t)$ 为？',
@@ -1553,11 +1495,6 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
       '证明泊松括号 $[u, v] = \\sum_{\\alpha=1}^s \\left(\\frac{\\partial u}{\\partial q_\\alpha}\\frac{\\partial v}{\\partial p_\\alpha} - \\frac{\\partial u}{\\partial p_\\alpha}\\frac{\\partial v}{\\partial q_\\alpha}\\right)$ 的五个基本性质：① 反对称性 $[u,v]=-[v,u]$；② 偏导性质 $\\frac{\\partial}{\\partial x}[u,v]=[\\frac{\\partial u}{\\partial x},v]+[u,\\frac{\\partial v}{\\partial x}]$；③ 分配律 $[u,v+w]=[u,v]+[u,w]$；④ 乘积律（莱布尼茨律）$[u,vw]=[u,v]w+v[u,w]$；⑤ 正则变量基本括号 $[q_\\alpha,q_\\beta]=0,\\;[p_\\alpha,p_\\beta]=0,\\;[q_\\alpha,p_\\beta]=\\delta_{\\alpha\\beta}$ 及 $[q_\\alpha,f]=\\frac{\\partial f}{\\partial p_\\alpha},\\;[p_\\alpha,f]=-\\frac{\\partial f}{\\partial q_\\alpha}$。',
     feynmanIntuition:
       '这 5 条证明全靠一个招数：把泊松括号按定义拆成一阶偏导，然后套微积分的加减法、乘积求导法则和克罗内克 $\\delta_{\\alpha\\gamma}$ 缩并，最后再拼回泊松括号！同时记住：试卷上的方括号 $[u,v]$ 和教材里的花括号 $\\{u,v\\}$ 完全是同一个东西。',
-    auditAlert: {
-      severity: '原答案纠错',
-      originalFlaw: '原作业把第 4 条性质 $[u, vw] = [u, v]w + v[u, w]$ **错称为“结合律”**！数学上泊松括号**根本不满足结合律**（$[[u,v],w] \\neq [u,[v,w]]$，它满足的是雅可比恒等式）！',
-      fixedNote: '已更正为规范名称 **“乘积律 / 莱布尼茨律（Leibniz rule）”**，并补齐 5 条全部严格证明步骤（注明 $[u,v]$ 与 $\\{u,v\\}$ 记号等价）。',
-    },
     steps: [
       {
         label: '① 反对称性与 ③ 分配律',
@@ -1595,7 +1532,7 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
           '它叫雅可比恒等式',
         ],
         correctIndex: 0,
-        hint: '原作业答案把这条性质的名字写错了！检验一下 $[[q, q], p] = 0$ 而 $[q, [q, p]] = 0$，再试 $[[q^2, p], p] = 2$ 与 $[q^2, [p, p]] = 0$！',
+        hint: '检验一下 $[[q^2, p], p] = 2$ 与 $[q^2, [p, p]] = 0$：两者不相等，说明泊松括号不满足结合律！',
         explanation: '反例 $[[q^2, p], p] = [2q, p] = 2 \\neq 0 = [q^2, [p, p]]$ 一秒证明泊松括号**不满足结合律**！$[u, vw] = [u, v]w + v[u, w]$ 是莱布尼茨乘积律！',
       },
     ],
@@ -1613,11 +1550,6 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
       '一个系统的哈密顿量为 $H = H[f(q_1, p_1), q_2, p_2, t]$，证明 $\\frac{df}{dt} = 0$。',
     feynmanIntuition:
       '因为 $H$ 对 $(q_1, p_1)$ 的全部依赖都只通过 $f(q_1, p_1)$ 这一条独木桥，在 $(q_1, p_1)$ 子相平面里 $\\nabla_1 H = \\frac{\\partial H}{\\partial f}\\nabla_1 f$ 永远平行于 $\\nabla_1 f$——张成的平行四边形面积瞬间压扁成 0，所以 $[f, H] = 0$，再配上 $f$ 不显含时间 $t$，$f$ 严格守恒！',
-    auditAlert: {
-      severity: '原答案纠错',
-      originalFlaw: '原作业链式法则那一行把第二项 $\\frac{\\partial H}{\\partial p_1} = \\frac{\\partial H}{\\partial f}\\frac{\\partial f}{\\partial p_1}$ **错写成了 $\\frac{\\partial H}{\\partial q_1} = \\frac{\\partial H}{\\partial f}\\frac{\\partial f}{\\partial p_1}$**（连写了两个 $\\frac{\\partial H}{\\partial q_1}$！）',
-      fixedNote: '已修正为正确的 $\\frac{\\partial H}{\\partial q_1} = \\frac{\\partial H}{\\partial f}\\frac{\\partial f}{\\partial q_1}$ 与 $\\frac{\\partial H}{\\partial p_1} = \\frac{\\partial H}{\\partial f}\\frac{\\partial f}{\\partial p_1}$，并明确写出 $\\frac{\\partial f}{\\partial t} = 0$。',
-    },
     steps: [
       {
         label: '① 写出 $\\frac{df}{dt}$ 的泊松括号公式并消去 $q_2, p_2$ 与 $\\frac{\\partial f}{\\partial t}$ 项',
@@ -1628,7 +1560,7 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
       },
       {
         label: '② 用多元复合函数链式法则求 $\\frac{\\partial H}{\\partial q_1}$ 与 $\\frac{\\partial H}{\\partial p_1}$',
-        hint: '特别注意第二个是 $\\frac{\\partial H}{\\partial p_1}$，切勿抄错原答案！',
+        hint: '特别注意第二个是对动量求偏导 $\\frac{\\partial H}{\\partial p_1}$，别和 $\\frac{\\partial H}{\\partial q_1}$ 写重！',
         derivation:
           '因 $H = H[f(q_1, p_1), q_2, p_2, t]$，由复合函数求导法则得：$$\\frac{\\partial H}{\\partial q_1} = \\frac{\\partial H}{\\partial f}\\frac{\\partial f}{\\partial q_1}, \\qquad \\frac{\\partial H}{\\partial p_1} = \\frac{\\partial H}{\\partial f}\\frac{\\partial f}{\\partial p_1}.$$',
       },
@@ -1669,7 +1601,6 @@ export const EXAM_PROBLEMS_BY_ID: Record<string, ExamProblem> = Object.fromEntri
   EXAM_PROBLEMS.map((p) => [p.id, p])
 );
 
-export const AUDIT_ALERT_COUNT = EXAM_PROBLEMS.filter((p) => Boolean(p.auditAlert)).length;
 
 export function getExamProblemsByHw(hwSet: HwSetId): ExamProblem[] {
   return EXAM_PROBLEMS.filter((p) => p.hwSet === hwSet);
@@ -1746,7 +1677,7 @@ export const EXAM_TARGETED_QUESTIONS: ArenaQuestion[] = [
       '对应 $s$ 个质点质量；空间转动不变性对应角动量守恒',
     ],
     correctIndex: 2,
-    explanation: '原作业漏答了前半问！$2s$ 个运动积分对应 $2s$ 个初始条件，空间转动不变性对应角动量守恒！',
+    explanation: '前半问：$2s$ 个运动积分对应 $2s$ 个初始条件；后半问：空间转动不变性对应角动量守恒！',
   },
   {
     id: 'exq-hw3-1-25',
@@ -1850,7 +1781,7 @@ export const EXAM_TARGETED_QUESTIONS: ArenaQuestion[] = [
     id: 'exq-hw6-1',
     sectionId: '5.6',
     kind: '易错陷阱',
-    question: '【作业 6 原题排雷】泊松括号恒等式 $[u, vw] = [u, v]w + v[u, w]$ 的准确数学名称是？',
+    question: '【作业 6 原题】泊松括号恒等式 $[u, vw] = [u, v]w + v[u, w]$ 的准确数学名称是？',
     options: [
       '乘积律 / 莱布尼茨律（泊松括号不满足结合律！）',
       '结合律',
@@ -1858,7 +1789,7 @@ export const EXAM_TARGETED_QUESTIONS: ArenaQuestion[] = [
       '分配律',
     ],
     correctIndex: 0,
-    explanation: '原作业答案误称其为“结合律”；泊松括号不满足结合律，它满足的是莱布尼茨乘积律与雅可比恒等式！',
+    explanation: '泊松括号不满足结合律，这条性质叫乘积律（莱布尼茨律），三个括号之间满足的是雅可比恒等式！',
   },
   {
     id: 'exq-hw3-1-15',

@@ -1214,7 +1214,7 @@ export const SEVEN_DAY_PLAN: SprintDayPlan[] = [
     focusTitle: '作业 1（刚体 3 题）+ 作业 2（虚功/达朗贝尔 6 题）',
     targetSections: ['5.1', '5.2', '5.3'],
     targetHwSets: [1, 2],
-    reviewNote: '攻克惯量张量、1.8 达朗贝尔纠错与 1.9 钉墙平衡，6 小时后保鲜',
+    reviewNote: '攻克惯量张量、1.8 达朗贝尔与 1.9 钉墙平衡，6 小时后保鲜',
   },
   {
     day: 2,
@@ -1243,10 +1243,10 @@ export const SEVEN_DAY_PLAN: SprintDayPlan[] = [
   {
     day: 5,
     label: 'Day 5',
-    focusTitle: '作业 6（泊松括号 2 大题）+ 12 处原答案排雷二刷',
+    focusTitle: '作业 6（泊松括号 2 大题）+ 压轴大题二刷',
     targetSections: ['5.6'],
     targetHwSets: [6],
-    reviewNote: '背熟莱布尼茨律 5 性质与复合 H 证明，专刷所有“原答案纠错题”',
+    reviewNote: '背熟莱布尼茨律 5 性质与复合 H 证明，回刷前四天标记的重点大题',
   },
   {
     day: 6,

@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle,
   Award,
   BookOpen,
   CalendarClock,
@@ -11,6 +10,7 @@ import {
   FileCheck2,
   Flame,
   FlaskConical,
+  HelpCircle,
   RefreshCw,
   RotateCcw,
   ShieldAlert,
@@ -36,7 +36,6 @@ import {
   TEACHBACK_CHECKPOINTS,
 } from '../../data/masteryData';
 import {
-  AUDIT_ALERT_COUNT,
   EXAM_PROBLEMS,
   EXAM_TARGETED_QUESTIONS,
   HW_SETS_META,
@@ -52,7 +51,7 @@ import { ExamLabTab, ExamOriginalsLab } from '../../simulations/ExamOriginalsLab
 import { playCorrectSound, playWrongSound } from '../../utils/soundFx';
 
 export type ArenaTab = 'exam-bank' | 'section' | 'review' | 'exam' | 'match';
-export type ExamFilter = 'all' | 'audit' | 'todo' | HwSetId;
+export type ExamFilter = 'all' | 'todo' | HwSetId;
 
 interface MasteryArenaViewProps {
   mastery: MasteryStore;
@@ -60,7 +59,9 @@ interface MasteryArenaViewProps {
   initialTab?: ArenaTab;
   initialHwFilter?: ExamFilter;
   initialLabTab?: ExamLabTab;
+  initialFocusProblemId?: string;
   navNonce?: number;
+  onOpenGuide?: () => void;
   onJumpToKnowledge: (sectionId: SectionId, anchorId?: string) => void;
 }
 
@@ -101,7 +102,7 @@ function buildAllQuestionsIndex(): Record<string, ArenaQuestion> {
 const ALL_QUESTIONS_MAP = buildAllQuestionsIndex();
 
 /**
- * MechLab v0.3.0 核心视图：「🎯 期末原题闯关与 7 天通关中心」
+ * MechLab v0.3.1 核心视图：「🎯 期末原题与 7 天通关中心」
  */
 export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
   mastery,
@@ -109,12 +110,17 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
   initialTab = 'exam-bank',
   initialHwFilter = 'all',
   initialLabTab,
+  initialFocusProblemId,
   navNonce = 0,
+  onOpenGuide,
   onJumpToKnowledge,
 }) => {
   const [tab, setTab] = useState<ArenaTab>(initialTab);
   const [selectedSec, setSelectedSec] = useState<SectionId>(initialSectionId);
   const [examFilter, setExamFilter] = useState<ExamFilter>(initialHwFilter);
+  const [focusedProblemId, setFocusedProblemId] = useState<string | null>(
+    initialFocusProblemId ?? null
+  );
   const [showExamLab, setShowExamLab] = useState<boolean>(Boolean(initialLabTab));
   const labNonceRef = useRef(0);
   const [labOverride, setLabOverride] = useState<{ nonce: number; tab: ExamLabTab } | null>(
@@ -137,6 +143,22 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
   useEffect(() => {
     setExamFilter(initialHwFilter);
   }, [initialHwFilter, navNonce]);
+
+  useEffect(() => {
+    setFocusedProblemId(initialFocusProblemId ?? null);
+    if (initialFocusProblemId) {
+      if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current);
+      scrollTimerRef.current = window.setTimeout(() => {
+        document
+          .getElementById(`exam-card-${initialFocusProblemId}`)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 70);
+      return () => {
+        if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current);
+      };
+    }
+    return undefined;
+  }, [initialFocusProblemId, navNonce]);
 
   useEffect(() => {
     if (initialLabTab) {
@@ -387,10 +409,31 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
 
   const filteredExamProblems = useMemo(() => {
     if (examFilter === 'all') return EXAM_PROBLEMS;
-    if (examFilter === 'audit') return EXAM_PROBLEMS.filter((p) => Boolean(p.auditAlert));
     if (examFilter === 'todo') return EXAM_PROBLEMS.filter((p) => !mastery.state.examMastered[p.id]);
     return EXAM_PROBLEMS.filter((p) => p.hwSet === examFilter);
   }, [examFilter, mastery.state.examMastered]);
+
+  const getNextProblem = (currentId: string): ExamProblem | null => {
+    const curIdx = EXAM_PROBLEMS.findIndex((p) => p.id === currentId);
+    if (curIdx < 0) return null;
+    for (let i = curIdx + 1; i < EXAM_PROBLEMS.length; i++) {
+      if (!mastery.state.examMastered[EXAM_PROBLEMS[i].id]) return EXAM_PROBLEMS[i];
+    }
+    return EXAM_PROBLEMS[curIdx + 1] ?? null;
+  };
+
+  const handleGoNextProblem = (nextProb: ExamProblem) => {
+    if (typeof examFilter === 'number' && examFilter !== nextProb.hwSet) {
+      setExamFilter(nextProb.hwSet);
+    }
+    setFocusedProblemId(nextProb.id);
+    if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current);
+    scrollTimerRef.current = window.setTimeout(() => {
+      document
+        .getElementById(`exam-card-${nextProb.id}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  };
 
   const handleJumpExamSim = (sim: NonNullable<ExamProblem['linkedSim']>) => {
     if (sim.type === 'exam-lab') {
@@ -439,16 +482,16 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
 
   return (
     <div className="mx-auto max-w-[1040px] px-4 py-7 sm:px-8 sm:py-9">
-      {/* ================= 顶部指挥台 ================= */}
-      <header className="rounded-xl border border-[#E2E8F0] bg-[#FAFBFD] p-4 sm:p-6">
-        <div className="flex flex-col gap-3.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+      {/* ================= 顶部精简指挥台 ================= */}
+      <header className="rounded-xl border border-[#E2E8F0] bg-[#FAFBFD] p-4 sm:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <div className="min-w-0 sm:flex-1">
             <div className="flex flex-wrap items-center gap-2 text-[12px] font-semibold uppercase tracking-widest text-[#4F6D9A]">
               <Target className="h-3.5 w-3.5 shrink-0" />
-              <span>MechLab v0.3.0 · 期末抽考原题 7 天通关中心</span>
+              <span>期末原题精刷与 7 天通关中心</span>
             </div>
             <div className="mt-1.5 flex flex-wrap items-baseline gap-2.5">
-              <h1 className="text-[22px] sm:text-[26px] font-bold tracking-tight text-[#0F172A]">
+              <h1 className="text-[21px] sm:text-[25px] font-bold tracking-tight text-[#0F172A]">
                 {mastery.rankInfo.current.title}
               </h1>
               <span className="rounded-full border border-[#FDE68A] bg-[#FEF9EC] px-2.5 py-0.5 font-mono text-[12px] font-semibold text-[#A16207]">
@@ -469,6 +512,17 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {onOpenGuide && (
+              <button
+                type="button"
+                onClick={onOpenGuide}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[#DBEAFE] bg-[#F8FAFF] px-3 py-1.5 text-[12.5px] font-medium text-[#2E486E] hover:border-[#4F6D9A] cursor-pointer"
+              >
+                <HelpCircle className="h-3.5 w-3.5 shrink-0 text-[#4F6D9A]" />
+                <span>怎么用？</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setShowSprintPlan((v) => !v)}
@@ -492,15 +546,15 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
               }`}
             >
               <Download className="h-3.5 w-3.5 shrink-0" />
-              <span>跨设备同步存档</span>
+              <span>同步存档</span>
             </button>
           </div>
         </div>
 
-        {/* 4 格核心数据概览（期末原题进度排第一！） */}
+        {/* 4 格核心数据概览 */}
         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <div className="rounded-lg border border-[#FECDD3]/80 bg-white px-3.5 py-2.5">
-            <div className="text-[11.5px] text-[#BE123C] font-medium">期末作业原题掌握</div>
+          <div className="rounded-lg border border-[#DBEAFE] bg-white px-3.5 py-2.5">
+            <div className="text-[11.5px] font-medium text-[#2E486E]">期末原题掌握</div>
             <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
               <span className="font-mono text-[20px] font-bold text-[#0F172A]">
                 {mastery.examMasteredCount}/{mastery.examTotalCount}
@@ -556,7 +610,7 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
         {showSprintPlan && (
           <div className="mt-4 rounded-lg border border-[#DBEAFE] bg-white p-3.5">
             <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-[13px] font-semibold text-[#1E3A5F]">
-              <span>📅 7 天 28 题期末稳过路线（直连第 1–6 次作业掌握进度）</span>
+              <span>📅 7 天 28 题期末稳过路线（点击任意一天直达对应作业）</span>
               <span className="text-[11.5px] font-normal text-[#64748B]">
                 保鲜节奏：6 小时 → 1 天 → 2 天 → 4 天
               </span>
@@ -577,6 +631,7 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
                             (hw) => mastery.hwSetStats[hw].done < mastery.hwSetStats[hw].total
                           ) ?? plan.targetHwSets[0];
                         setExamFilter(firstTodoHw);
+                        setFocusedProblemId(null);
                         setTab('exam-bank');
                       } else if (plan.day === 6) {
                         setTab('exam');
@@ -688,72 +743,10 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
             )}
           </div>
         )}
-
-        {/* 7 节徽章 + 实时做题掌握度 + 艾宾浩斯记忆新鲜度迷你卡 */}
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
-          {SECTION_BADGES.map((badge) => {
-            const b = mastery.sectionBreakdowns[badge.sectionId];
-            const isSelected = tab === 'section' && selectedSec === badge.sectionId;
-            return (
-              <button
-                key={badge.sectionId}
-                type="button"
-                onClick={() => {
-                  setSelectedSec(badge.sectionId);
-                  setTab('section');
-                }}
-                className={`rounded-lg border px-2.5 py-2 text-left transition-all cursor-pointer ${
-                  isSelected
-                    ? 'border-[#0F172A] bg-white shadow-xs ring-1 ring-[#0F172A]'
-                    : b.isDueForReview
-                      ? 'border-[#F59E0B] bg-[#FFFBEB]/80 hover:border-[#D97706]'
-                      : b.isMastered
-                        ? 'border-[#99F6E4] bg-[#F0FDFA]/65 hover:border-[#0D9488]'
-                        : 'border-[#E2E8F0] bg-white hover:border-[#4F6D9A]'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="font-mono text-[11px] font-bold text-[#4F6D9A]">
-                    {badge.code}
-                  </span>
-                  {b.isDueForReview ? (
-                    <span className="rounded bg-[#FEF3C7] px-1 py-[1px] text-[10px] font-semibold text-[#B45309]">
-                      待保鲜
-                    </span>
-                  ) : b.isMastered ? (
-                    <Award className="h-3.5 w-3.5 text-[#0D9488]" />
-                  ) : (
-                    <span className="font-mono text-[10.5px] text-[#64748B]">{b.percent}%</span>
-                  )}
-                </div>
-                <div className="mt-1 truncate text-[12px] font-semibold text-[#0F172A]">
-                  {badge.badgeName}
-                </div>
-                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
-                  <div
-                    className={`h-full rounded-full transition-all ${
-                      b.isDueForReview
-                        ? 'bg-[#D99B26]'
-                        : b.isMastered
-                          ? 'bg-[#0D9488]'
-                          : 'bg-[#4F6D9A]'
-                    }`}
-                    style={{ width: `${Math.max(4, b.percent)}%` }}
-                  />
-                </div>
-                <div className="mt-1 truncate text-[10px] text-[#64748B]">
-                  {b.freshnessPct !== null
-                    ? `记忆 ${b.freshnessPct}% · ${b.nextReviewLabel}`
-                    : `做题 ${b.percent}% / 80%`}
-                </div>
-              </button>
-            );
-          })}
-        </div>
       </header>
 
-      {/* ================= 5 大实战功能切换 Tab（期末原题精刷置顶！） ================= */}
-      <div className="mt-6 flex flex-wrap gap-2 border-b border-[#E2E8F0] pb-3">
+      {/* ================= 5 大实战功能切换 Tab ================= */}
+      <div className="mt-5 flex flex-wrap gap-2 border-b border-[#E2E8F0] pb-3">
         {(
           [
             {
@@ -762,15 +755,15 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
               icon: FileCheck2,
               badge: mastery.examTotalCount - mastery.examMasteredCount,
             },
-            { id: 'section', label: '分节理论通关', icon: Target, badge: null },
+            { id: 'exam', label: '原题抽考模拟 (10题)', icon: Trophy, badge: null },
             {
               id: 'review',
               label: '记忆保鲜 & 错题本',
               icon: CalendarClock,
               badge: mastery.dueSections.length + resolvedMistakes.length,
             },
-            { id: 'exam', label: '原题抽考模拟 (10题)', icon: Trophy, badge: null },
             { id: 'match', label: '公式闪电配对 (30秒)', icon: Zap, badge: null },
+            { id: 'section', label: '分节理论补充练', icon: Target, badge: null },
           ] as {
             id: ArenaTab;
             label: string;
@@ -798,7 +791,7 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
                     active
                       ? 'bg-white/20 text-white'
                       : id === 'exam-bank'
-                        ? 'bg-[#FFE4E6] text-[#BE123C]'
+                        ? 'bg-[#EFF6FF] text-[#2E486E]'
                         : 'bg-[#FEF3C7] text-[#B45309]'
                   }`}
                 >
@@ -812,8 +805,8 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
 
       {/* ================= TAB 0: 期末原题精刷（第 1–6 次作业 · 28 题） ================= */}
       {tab === 'exam-bank' && (
-        <div className="mt-6 space-y-5">
-          {/* 顶部进度与原题实验室切换条 */}
+        <div className="mt-5 space-y-4">
+          {/* 顶部进度与 3 步刷题引导条 */}
           <div className="rounded-xl border border-[#DBEAFE] bg-[#F8FAFF] p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 flex-1 space-y-1">
@@ -821,12 +814,13 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
                   <span className="rounded bg-[#0F172A] px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
                     期末抽考原题库
                   </span>
-                  <h2 className="text-[16.5px] font-bold text-[#0F172A]">
-                    第 1–6 次作业全部 {mastery.examTotalCount} 道原题（已核验纠错 {AUDIT_ALERT_COUNT} 处）
+                  <h2 className="text-[16px] font-bold text-[#0F172A]">
+                    第 1–6 次作业全部 {mastery.examTotalCount} 道期末原题
                   </h2>
                 </div>
-                <p className="text-[12.5px] text-[#475569]">
-                  每道题均可切换「逐步满分推演（防剧透提示）」与「原题拆步自测」，全部自测通过自动标记已掌握并同步进 7 天遗忘曲线！
+                <p className="text-[12.5px] leading-relaxed text-[#475569]">
+                  <strong className="text-[#1E3A5F]">本页 3 步刷法：</strong>
+                  ① 点开原题先读「费曼抓题眼」 → ② 点「思路提示」并逐步展开推导 → ③ 切「原题拆步自测」全对自动打卡 ✓
                 </p>
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -849,7 +843,7 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
               <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#E2E8F0]">
                 <div
                   className="h-full rounded-full bg-[#0D9488] transition-all"
-                  style={{ width: `${Math.max(3, mastery.examOverallPercent)}%` }}
+                  style={{ width: `${Math.max(mastery.examMasteredCount > 0 ? 4 : 0, mastery.examOverallPercent)}%` }}
                 />
               </div>
               <span className="shrink-0 font-mono text-[12px] font-semibold text-[#0F766E]">
@@ -868,11 +862,14 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
             </div>
           )}
 
-          {/* 筛选胶囊栏：全部 / 仅看原答案纠错排雷 / 待攻克 / 第 1–6 次作业 */}
+          {/* 筛选胶囊栏：全部 / 还没掌握 / 第 1–6 次作业 */}
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setExamFilter('all')}
+              onClick={() => {
+                setExamFilter('all');
+                setFocusedProblemId(null);
+              }}
               className={`min-h-[34px] sm:min-h-0 rounded-full border px-3 py-1 text-[12px] font-medium transition-colors cursor-pointer ${
                 examFilter === 'all'
                   ? 'border-[#0F172A] bg-[#0F172A] text-white'
@@ -883,26 +880,17 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setExamFilter('audit')}
-              className={`inline-flex min-h-[34px] sm:min-h-0 items-center gap-1 rounded-full border px-3 py-1 text-[12px] font-semibold transition-colors cursor-pointer ${
-                examFilter === 'audit'
-                  ? 'border-[#BE123C] bg-[#BE123C] text-white'
-                  : 'border-[#FECDD3] bg-[#FFF1F2] text-[#BE123C] hover:bg-[#FFE4E6]'
-              }`}
-            >
-              <AlertTriangle className="h-3 w-3" />
-              <span>原答案纠错/排雷 ({AUDIT_ALERT_COUNT})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setExamFilter('todo')}
+              onClick={() => {
+                setExamFilter('todo');
+                setFocusedProblemId(null);
+              }}
               className={`min-h-[34px] sm:min-h-0 rounded-full border px-3 py-1 text-[12px] font-medium transition-colors cursor-pointer ${
                 examFilter === 'todo'
                   ? 'border-[#D99B26] bg-[#D99B26] text-white'
                   : 'border-[#FDE68A] bg-[#FFFDF5] text-[#92400E] hover:bg-[#FEF3C7]/70'
               }`}
             >
-              未掌握 ({mastery.examTotalCount - mastery.examMasteredCount})
+              还没掌握 ({mastery.examTotalCount - mastery.examMasteredCount})
             </button>
 
             {HW_SETS_META.map((hw) => {
@@ -912,7 +900,10 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
                 <button
                   key={hw.hwSet}
                   type="button"
-                  onClick={() => setExamFilter(hw.hwSet)}
+                  onClick={() => {
+                    setExamFilter(hw.hwSet);
+                    setFocusedProblemId(null);
+                  }}
                   className={`min-h-[34px] sm:min-h-0 rounded-full border px-3 py-1 text-[12px] font-medium transition-colors cursor-pointer ${
                     active
                       ? 'border-[#4F6D9A] bg-[#4F6D9A] text-white'
@@ -942,30 +933,101 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
           {/* 原题卡片列表 */}
           {filteredExamProblems.length === 0 ? (
             <div className="rounded-xl border border-[#99F6E4] bg-[#F0FDFA] p-6 text-center text-[13.5px] text-[#0F766E]">
-              太棒了！当前筛选下的全部期末原题均已标记掌握！快去跑一局「原题抽考模拟 (10题)」检验闭卷实战水平吧！
+              太棒了！当前筛选下的全部期末原题均已掌握！快去跑一局「原题抽考模拟 (10题)」检验闭卷实战水平吧！
             </div>
           ) : (
             <div className="space-y-3">
-              {filteredExamProblems.map((prob, idx) => (
-                <ExamProblemCard
-                  key={`${prob.id}-${mastery.importNonce}`}
-                  problem={prob}
-                  defaultOpen={typeof examFilter === 'number' && idx === 0}
-                  isMastered={Boolean(mastery.state.examMastered[prob.id])}
-                  checkSolved={mastery.state.examCheckSolved}
-                  onToggleMastered={mastery.toggleExamMastered}
-                  onAnswerCheckStep={mastery.recordExamCheckStep}
-                  onJumpToSim={handleJumpExamSim}
-                />
-              ))}
+              {filteredExamProblems.map((prob, idx) => {
+                const nextProb = getNextProblem(prob.id);
+                const shouldOpen = focusedProblemId
+                  ? prob.id === focusedProblemId
+                  : typeof examFilter === 'number' && idx === 0;
+                return (
+                  <ExamProblemCard
+                    key={`${prob.id}-${mastery.importNonce}`}
+                    problem={prob}
+                    defaultOpen={shouldOpen}
+                    isMastered={Boolean(mastery.state.examMastered[prob.id])}
+                    checkSolved={mastery.state.examCheckSolved}
+                    nextProblemCode={nextProb?.code}
+                    onGoNextProblem={nextProb ? () => handleGoNextProblem(nextProb) : undefined}
+                    onToggleMastered={mastery.toggleExamMastered}
+                    onAnswerCheckStep={mastery.recordExamCheckStep}
+                    onJumpToSim={handleJumpExamSim}
+                  />
+                );
+              })}
             </div>
           )}
         </div>
       )}
 
-      {/* ================= TAB 1: 分节理论通关 ================= */}
+      {/* ================= TAB 1: 分节理论补充练（仅在本 Tab 显示 7 节选择条，减少全局视觉负担） ================= */}
       {tab === 'section' && activeSecPed && (
-        <div className="mt-6 space-y-6">
+        <div className="mt-5 space-y-5">
+          <div>
+            <div className="mb-2 text-[12.5px] font-medium text-[#64748B]">
+              点选下方任意一节（§5.1–§5.7），刷该节的概念自测与手算微练兵：
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+              {SECTION_BADGES.map((badge) => {
+                const b = mastery.sectionBreakdowns[badge.sectionId];
+                const isSelected = selectedSec === badge.sectionId;
+                return (
+                  <button
+                    key={badge.sectionId}
+                    type="button"
+                    onClick={() => setSelectedSec(badge.sectionId)}
+                    className={`rounded-lg border px-2.5 py-2 text-left transition-all cursor-pointer ${
+                      isSelected
+                        ? 'border-[#0F172A] bg-white shadow-xs ring-1 ring-[#0F172A]'
+                        : b.isDueForReview
+                          ? 'border-[#F59E0B] bg-[#FFFBEB]/80 hover:border-[#D97706]'
+                          : b.isMastered
+                            ? 'border-[#99F6E4] bg-[#F0FDFA]/65 hover:border-[#0D9488]'
+                            : 'border-[#E2E8F0] bg-white hover:border-[#4F6D9A]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-mono text-[11px] font-bold text-[#4F6D9A]">
+                        {badge.code}
+                      </span>
+                      {b.isDueForReview ? (
+                        <span className="rounded bg-[#FEF3C7] px-1 py-[1px] text-[10px] font-semibold text-[#B45309]">
+                          待保鲜
+                        </span>
+                      ) : b.isMastered ? (
+                        <Award className="h-3.5 w-3.5 text-[#0D9488]" />
+                      ) : (
+                        <span className="font-mono text-[10.5px] text-[#64748B]">{b.percent}%</span>
+                      )}
+                    </div>
+                    <div className="mt-1 truncate text-[12px] font-semibold text-[#0F172A]">
+                      {badge.badgeName}
+                    </div>
+                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+                      <div
+                        className={`h-full rounded-full transition-all ${
+                          b.isDueForReview
+                            ? 'bg-[#D99B26]'
+                            : b.isMastered
+                              ? 'bg-[#0D9488]'
+                              : 'bg-[#4F6D9A]'
+                        }`}
+                        style={{ width: `${Math.max(4, b.percent)}%` }}
+                      />
+                    </div>
+                    <div className="mt-1 truncate text-[10px] text-[#64748B]">
+                      {b.freshnessPct !== null
+                        ? `记忆 ${b.freshnessPct}% · ${b.nextReviewLabel}`
+                        : `做题 ${b.percent}% / 80%`}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#DBEAFE] bg-[#F8FAFF] px-4 py-3.5">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">

@@ -20,12 +20,6 @@ export interface ExamProblemCheckStep {
   explanation: string;
 }
 
-export interface ExamProblemAuditAlert {
-  severity: '原答案纠错' | '原答案补漏' | '严谨补强';
-  originalFlaw: string;
-  fixedNote: string;
-}
-
 export interface ExamProblem {
   id: string;
   hwSet: HwSetId;
@@ -37,7 +31,6 @@ export interface ExamProblem {
   title: string;
   statement: string;
   feynmanIntuition: string;
-  auditAlert?: ExamProblemAuditAlert;
   steps: ExamProblemStep[];
   finalAnswer: string;
   examChecklist: string;

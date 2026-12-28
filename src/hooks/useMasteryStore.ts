@@ -817,13 +817,12 @@ export function useMasteryStore() {
   );
 
   const hwSetStats = useMemo(() => {
-    const out = {} as Record<HwSetId, { done: number; total: number; auditCount: number }>;
+    const out = {} as Record<HwSetId, { done: number; total: number }>;
     ([1, 2, 3, 4, 5, 6] as HwSetId[]).forEach((hw) => {
       const list = EXAM_PROBLEMS.filter((p) => p.hwSet === hw);
       out[hw] = {
         done: list.filter((p) => Boolean(state.examMastered[p.id])).length,
         total: list.length,
-        auditCount: list.filter((p) => Boolean(p.auditAlert)).length,
       };
     });
     return out;

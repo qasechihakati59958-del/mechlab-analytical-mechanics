@@ -426,16 +426,16 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
         <FeynmanDeepDiveCard key={`deep-${section.id}`} data={pedagogy.feynmanDeepDive} />
       )}
 
-      {/* 本节对应的期末抽考原题精讲（直接从上传作业原题映射 + 已排雷纠错） */}
+      {/* 本节对应的期末抽考原题精讲 */}
       {mappedExamProblems.length > 0 && (
         <section
           id={`section-exam-spotlight-${section.id}`}
-          className="mt-8 scroll-mt-20 rounded-xl border border-[#FECDD3]/80 bg-[#FFFBFB] p-4 sm:p-5"
+          className="mt-8 scroll-mt-20 rounded-xl border border-[#DBEAFE] bg-[#F8FAFF]/60 p-4 sm:p-5"
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="text-[11.5px] font-semibold uppercase tracking-wider text-[#BE123C]">
-                Exam Originals · 直接抽考原题
+              <div className="text-[11.5px] font-semibold uppercase tracking-wider text-[#4F6D9A]">
+                Exam Originals · 本节配套期末原题
               </div>
               <h2 className="mt-0.5 text-[16.5px] font-bold tracking-tight text-[#0F172A]">
                 🎯 {section.code} 对应的期末作业原题（已会 {mappedExamDone}/{mappedExamProblems.length} 题）
@@ -444,7 +444,7 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
             <button
               type="button"
               onClick={() => onJumpToArena({ tab: 'exam-bank', hwFilter: 'all' })}
-              className="inline-flex items-center gap-1 rounded-md border border-[#FECDD3] bg-white px-2.5 py-1 text-[12px] font-medium text-[#BE123C] hover:bg-[#FFF1F2] cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1 text-[12px] font-medium text-[#2E486E] hover:border-[#4F6D9A] hover:bg-[#EFF6FF] cursor-pointer"
             >
               <span>查看全部 28 道原题</span>
               <ArrowRight className="h-3.5 w-3.5" />

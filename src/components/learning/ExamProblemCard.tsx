@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  AlertTriangle,
+  ArrowRight,
   BookOpen,
   CheckCircle2,
   ChevronDown,
@@ -10,7 +10,6 @@ import {
   FlaskConical,
   HelpCircle,
   Lightbulb,
-  ShieldAlert,
   Sparkles,
   Target,
 } from 'lucide-react';
@@ -22,6 +21,8 @@ interface ExamProblemCardProps {
   isMastered: boolean;
   checkSolved: Record<string, boolean>;
   defaultOpen?: boolean;
+  nextProblemCode?: string;
+  onGoNextProblem?: () => void;
   onToggleMastered: (problemId: string) => void;
   onAnswerCheckStep: (
     problemId: string,
@@ -33,15 +34,17 @@ interface ExamProblemCardProps {
 }
 
 /**
- * 期末原题精刷交互卡片：
- * - 醒目标注「⚠️ 原答案纠错 / 补漏 / 严谨补强」排雷对照框
- * - 双模式：逐步满分推演（防剧透提示） + 原题拆步自测（触控刷题、自动达标）
+ * 期末原题精刷交互卡片（v0.3.1 强引导版）：
+ * - 干净清爽呈现标准满分推导与考场防扣分红线
+ * - 双模式无缝衔接：逐步防剧透推演 → 一键跳转原题拆步自测 → 全对自动打卡并引导进入下一题
  */
 export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
   problem,
   isMastered,
   checkSolved,
   defaultOpen = false,
+  nextProblemCode,
+  onGoNextProblem,
   onToggleMastered,
   onAnswerCheckStep,
   onJumpToSim,
@@ -62,6 +65,7 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
     Boolean(checkSolved[`${problem.id}#${i}`])
   ).length;
   const totalCheckSteps = problem.checkSteps.length;
+  const allChecksSolved = totalCheckSteps > 0 && solvedStepsCount >= totalCheckSteps;
 
   const curCheck = problem.checkSteps[checkIdx];
   const curCheckSolved = Boolean(checkSolved[`${problem.id}#${checkIdx}`]);
@@ -76,19 +80,20 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
 
   const priorityBadgeCls =
     problem.priority === '压轴拉分'
-      ? 'border-[#FECDD3] bg-[#FFF1F2] text-[#BE123C]'
+      ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]'
       : problem.priority === '高频大题'
-        ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]'
-        : 'border-[#DBEAFE] bg-[#EFF6FF] text-[#1E3A5F]';
+        ? 'border-[#DBEAFE] bg-[#EFF6FF] text-[#1E3A5F]'
+        : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#334155]';
 
   return (
     <article
-      className={`overflow-hidden rounded-xl border transition-colors ${
+      id={`exam-card-${problem.id}`}
+      className={`scroll-mt-20 overflow-hidden rounded-xl border transition-colors ${
         isMastered
           ? 'border-[#99F6E4] bg-[#F0FDFA]/25'
-          : problem.auditAlert?.severity === '原答案纠错'
-            ? 'border-[#FED7AA] bg-white'
-            : 'border-[#E2E8F0] bg-white'
+          : open
+            ? 'border-[#93C5FD] bg-white shadow-xs'
+            : 'border-[#E2E8F0] bg-white hover:border-[#CBD5E1]'
       }`}
     >
       {/* 折叠标题头 */}
@@ -113,23 +118,14 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
               <span className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[11px] text-[#475569]">
                 {problem.sectionLabel}
               </span>
-              {problem.auditAlert && (
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
-                    problem.auditAlert.severity === '原答案纠错'
-                      ? 'border-[#FECDD3] bg-[#FFF1F2] text-[#BE123C]'
-                      : problem.auditAlert.severity === '原答案补漏'
-                        ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]'
-                        : 'border-[#DBEAFE] bg-[#F8FAFF] text-[#2E486E]'
-                  }`}
-                >
-                  <AlertTriangle className="h-3 w-3 shrink-0" />
-                  <span>{problem.auditAlert.severity}</span>
-                </span>
-              )}
               {totalCheckSteps > 0 && (
                 <span className="font-mono text-[11px] text-[#64748B]">
                   自测 {solvedStepsCount}/{totalCheckSteps}
+                </span>
+              )}
+              {!open && !isMastered && (
+                <span className="text-[11px] font-medium text-[#4F6D9A]">
+                  · 点击展开学习
                 </span>
               )}
             </div>
@@ -171,36 +167,10 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
           <div className="flex items-start gap-2.5 rounded-lg border border-[#DBEAFE] bg-[#F8FAFF] px-3.5 py-2.5 text-[13px] leading-relaxed text-[#1E3A5F]">
             <Compass className="mt-0.5 h-4 w-4 shrink-0 text-[#4F6D9A]" />
             <div className="min-w-0 flex-1 overflow-x-auto">
-              <span className="font-semibold">费曼一秒抓题眼：</span>
+              <span className="font-semibold">① 费曼一秒抓题眼：</span>
               <MathText text={problem.feynmanIntuition} />
             </div>
           </div>
-
-          {/* 原作业答案排雷对比框 */}
-          {problem.auditAlert && (
-            <div
-              className={`overflow-x-auto rounded-lg border px-3.5 py-3 text-[13px] leading-relaxed ${
-                problem.auditAlert.severity === '原答案纠错'
-                  ? 'border-[#FECDD3] bg-[#FFF1F2]/80 text-[#881337]'
-                  : problem.auditAlert.severity === '原答案补漏'
-                    ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#78350F]'
-                    : 'border-[#DBEAFE] bg-[#EFF6FF]/70 text-[#1E3A5F]'
-              }`}
-            >
-              <div className="flex items-center gap-1.5 font-semibold">
-                <ShieldAlert className="h-4 w-4 shrink-0" />
-                <span>⚠️ 独立审校 · {problem.auditAlert.severity}</span>
-              </div>
-              <p className="mt-1">
-                <strong>原作业文档问题：</strong>
-                <MathText text={problem.auditAlert.originalFlaw} />
-              </p>
-              <p className="mt-1">
-                <strong>考场修正方案：</strong>
-                <MathText text={problem.auditAlert.fixedNote} />
-              </p>
-            </div>
-          )}
 
           {/* 内部模式切换：逐步满分推演 vs 原题拆步自测 */}
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -219,7 +189,7 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
                 }`}
               >
                 <BookOpen className="h-3.5 w-3.5 shrink-0" />
-                <span>逐步满分推演（{problem.steps.length} 步）</span>
+                <span>② 逐步满分推演（{problem.steps.length} 步）</span>
               </button>
               {totalCheckSteps > 0 && (
                 <button
@@ -233,7 +203,7 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
                 >
                   <Target className="h-3.5 w-3.5 shrink-0" />
                   <span>
-                    原题拆步自测 ({solvedStepsCount}/{totalCheckSteps})
+                    ③ 原题拆步自测 ({solvedStepsCount}/{totalCheckSteps})
                   </span>
                 </button>
               )}
@@ -254,6 +224,12 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
           {/* 模式 A：逐步防剧透推演 */}
           {mode === 'steps' && (
             <div className="space-y-2.5">
+              {revealedCount === 0 && (
+                <p className="text-[12.2px] text-[#64748B]">
+                  💡 先自己在草稿纸或心里想一下第 1 步怎么起手；卡壳再点「思路提示」，想好了点「展开第 1 步推导」核对：
+                </p>
+              )}
+
               <div className="flex flex-wrap items-center gap-2">
                 {revealedCount < problem.steps.length ? (
                   <>
@@ -346,6 +322,35 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
                   <div className="overflow-x-auto rounded-lg border border-[#FDE68A] bg-[#FFFDF5] px-4 py-2.5 text-[12.8px] leading-relaxed text-[#78350F]">
                     <strong>考场防扣分红线：</strong>
                     <MathText text={problem.examChecklist} />
+                  </div>
+
+                  {/* 看完推导后的明确下一步引导 */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#DBEAFE] bg-[#F8FAFF] px-3.5 py-2.5">
+                    <span className="text-[12.5px] text-[#334155]">
+                      {allChecksSolved
+                        ? '✓ 本题自测已全部通过，继续刷下一题保持手感！'
+                        : '👉 推导看懂了吗？做 1–2 道拆步小自测检验一下，全对自动打卡 ✓'}
+                    </span>
+                    {!allChecksSolved && totalCheckSteps > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => setMode('check')}
+                        className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-md bg-[#0F766E] px-3.5 py-1.5 text-[12.5px] font-medium text-white hover:bg-[#115E59] cursor-pointer"
+                      >
+                        <Target className="h-3.5 w-3.5" />
+                        <span>去做本原题拆步自测</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    ) : onGoNextProblem ? (
+                      <button
+                        type="button"
+                        onClick={onGoNextProblem}
+                        className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-md bg-[#0F172A] px-3.5 py-1.5 text-[12.5px] font-medium text-white hover:bg-[#1E293B] cursor-pointer"
+                      >
+                        <span>{nextProblemCode ? `继续下一题（${nextProblemCode}）` : '继续下一题'}</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    ) : null}
                   </div>
                 </>
               )}
@@ -445,7 +450,7 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
                     <strong>✓ 正确！</strong>
                     <MathText text={curCheck.explanation} />
                   </div>
-                  {checkIdx < totalCheckSteps - 1 && (
+                  {checkIdx < totalCheckSteps - 1 ? (
                     <button
                       type="button"
                       onClick={() => {
@@ -455,9 +460,18 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
                       }}
                       className="shrink-0 rounded-md bg-[#0F766E] px-3 py-1 text-[12px] font-medium text-white hover:bg-[#115E59] cursor-pointer"
                     >
-                      下一题 →
+                      下一小题 →
                     </button>
-                  )}
+                  ) : allChecksSolved && onGoNextProblem ? (
+                    <button
+                      type="button"
+                      onClick={onGoNextProblem}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#0F172A] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#1E293B] cursor-pointer"
+                    >
+                      <span>{nextProblemCode ? `已掌握！下一题 (${nextProblemCode})` : '已掌握！继续下一题'}</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  ) : null}
                 </div>
               )}
             </div>

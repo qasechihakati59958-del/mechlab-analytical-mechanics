@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CHAPTER_SECTIONS } from './data/curriculum';
+import { EXAM_PROBLEMS } from './data/examProblems';
 import { ExamplePresetPayload, MainView, SectionId } from './types/curriculum';
 import { useMasteryStore } from './hooks/useMasteryStore';
 import { TopNav, BottomNav } from './components/layout/TopNav';
+import { UsageGuideModal } from './components/layout/UsageGuideModal';
 import { SidebarTree } from './components/layout/SidebarTree';
 import { StartHereView } from './components/views/StartHereView';
 import { KnowledgeView } from './components/views/KnowledgeView';
@@ -16,12 +18,14 @@ export const App: React.FC = () => {
   const [activeView, setActiveView] = useState<MainView>('guide');
   const [activeSectionId, setActiveSectionId] = useState<SectionId>('5.1');
   const [activeSubsectionId, setActiveSubsectionId] = useState<string | undefined>('5.1.1');
+  const [guideOpen, setGuideOpen] = useState(false);
   const arenaNavNonceRef = useRef(0);
   const [arenaTarget, setArenaTarget] = useState<{
     sectionId: SectionId;
     tab: ArenaTab;
     hwFilter?: ExamFilter;
     labTab?: ExamLabTab;
+    focusProblemId?: string;
     nonce: number;
   }>({
     sectionId: '5.1',
@@ -47,6 +51,11 @@ export const App: React.FC = () => {
   const currentSection = useMemo(
     () => CHAPTER_SECTIONS.find((s) => s.id === activeSectionId) ?? CHAPTER_SECTIONS[0],
     [activeSectionId]
+  );
+
+  const nextUnmasteredProblem = useMemo(
+    () => EXAM_PROBLEMS.find((p) => !mastery.state.examMastered[p.id]) ?? null,
+    [mastery.state.examMastered]
   );
 
   const handleSelectSection = useCallback((sectionId: SectionId, anchorId?: string) => {
@@ -81,6 +90,7 @@ export const App: React.FC = () => {
       tab?: ArenaTab;
       hwFilter?: ExamFilter;
       labTab?: ExamLabTab;
+      focusProblemId?: string;
     }) => {
       if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current);
       arenaNavNonceRef.current += 1;
@@ -89,12 +99,15 @@ export const App: React.FC = () => {
         tab: opts?.tab ?? 'exam-bank',
         hwFilter: opts?.hwFilter ?? (opts?.tab === 'exam-bank' || !opts?.tab ? 'all' : prev.hwFilter),
         labTab: opts?.labTab,
+        focusProblemId: opts?.focusProblemId,
         nonce: arenaNavNonceRef.current,
       }));
       setActiveView('arena');
       setActivePreset(null);
       setMobileDrawerOpen(false);
-      window.scrollTo({ top: 0, behavior: 'auto' });
+      if (!opts?.focusProblemId && !opts?.labTab) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
     },
     []
   );
@@ -138,6 +151,7 @@ export const App: React.FC = () => {
       <TopNav
         activeView={activeView}
         onViewChange={handleViewChange}
+        onOpenGuide={() => setGuideOpen(true)}
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen((v) => !v)}
         mobileDrawerOpen={mobileDrawerOpen}
@@ -154,6 +168,7 @@ export const App: React.FC = () => {
             sectionBreakdowns={mastery.sectionBreakdowns}
             overallPercent={mastery.overallPercent}
             masteredCount={mastery.masteredCount}
+            examMastered={mastery.state.examMastered}
             examMasteredCount={mastery.examMasteredCount}
             examTotalCount={mastery.examTotalCount}
             examOverallPercent={mastery.examOverallPercent}
@@ -161,6 +176,7 @@ export const App: React.FC = () => {
             rankTitle={mastery.rankInfo.current.title}
             dueCount={mastery.dueSections.length}
             onStartSection={(id) => handleSelectSection(id)}
+            onOpenGuide={() => setGuideOpen(true)}
             onOpenArena={handleOpenArena}
           />
         </main>
@@ -209,7 +225,9 @@ export const App: React.FC = () => {
             initialTab={arenaTarget.tab}
             initialHwFilter={arenaTarget.hwFilter}
             initialLabTab={arenaTarget.labTab}
+            initialFocusProblemId={arenaTarget.focusProblemId}
             navNonce={arenaTarget.nonce}
+            onOpenGuide={() => setGuideOpen(true)}
             onJumpToKnowledge={handleSelectSection}
           />
         </main>
@@ -234,6 +252,23 @@ export const App: React.FC = () => {
         activeView={activeView}
         onViewChange={handleViewChange}
         arenaAlertCount={arenaAlertCount}
+      />
+
+      <UsageGuideModal
+        open={guideOpen}
+        nextProblemLabel={nextUnmasteredProblem ? `${nextUnmasteredProblem.code}` : undefined}
+        onClose={() => setGuideOpen(false)}
+        onStartNext={() => {
+          if (nextUnmasteredProblem) {
+            handleOpenArena({
+              tab: 'exam-bank',
+              hwFilter: nextUnmasteredProblem.hwSet,
+              focusProblemId: nextUnmasteredProblem.id,
+            });
+          } else {
+            handleOpenArena({ tab: 'exam' });
+          }
+        }}
       />
     </div>
   );

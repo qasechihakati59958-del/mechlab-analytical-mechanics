@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Compass,
   BookOpen,
+  HelpCircle,
   LayoutGrid,
   Sigma,
   Target,
@@ -16,6 +17,7 @@ import { MainView } from '../../types/curriculum';
 interface TopNavProps {
   activeView: MainView;
   onViewChange: (view: MainView) => void;
+  onOpenGuide: () => void;
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
   mobileDrawerOpen: boolean;
@@ -32,17 +34,18 @@ const NAV_ITEMS: {
   mobileLabel: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { id: 'guide', label: '备考总览', mobileLabel: '总览', icon: Compass },
-  { id: 'arena', label: '期末原题闯关', mobileLabel: '原题', icon: Target },
+  { id: 'guide', label: '首页指引', mobileLabel: '指引', icon: Compass },
+  { id: 'arena', label: '期末原题', mobileLabel: '原题', icon: Target },
   { id: 'knowledge', label: '知识库', mobileLabel: '知识库', icon: BookOpen },
   { id: 'overview', label: '交互模型', mobileLabel: '模型', icon: LayoutGrid },
   { id: 'symbols', label: '符号速查', mobileLabel: '符号', icon: Sigma },
 ];
 
-/** 顶部极简学术导航栏（v0.3.0：聚焦 28 道期末抽考原题，保持清爽布局与移动端适配） */
+/** 顶部极简学术导航栏（v0.3.1：聚焦 28 道期末原题，内置随时可呼出的使用教程按钮） */
 export const TopNav: React.FC<TopNavProps> = ({
   activeView,
   onViewChange,
+  onOpenGuide,
   sidebarOpen,
   onToggleSidebar,
   mobileDrawerOpen,
@@ -106,7 +109,7 @@ export const TopNav: React.FC<TopNavProps> = ({
               MechLab
             </span>
             <span className="hidden lg:inline rounded bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#4F6D9A]">
-              v0.3.0
+              v0.3.1
             </span>
             <span className="hidden xl:inline text-[#CBD5E1]">·</span>
             <span className="hidden xl:inline truncate text-[13px] font-medium text-[#475569]">
@@ -116,7 +119,7 @@ export const TopNav: React.FC<TopNavProps> = ({
         </button>
       </div>
 
-      {/* 中间/右侧导航 + 紧凑 XP 与静音开关（>= md 显示顶栏导航，< md 交由固定 5 格底栏） */}
+      {/* 中间/右侧导航 + 使用教程 + 紧凑 XP 与静音开关（>= md 显示顶栏导航，< md 交由固定 5 格底栏） */}
       <div className="flex h-full shrink-0 items-center gap-1.5 lg:gap-4">
         <nav className="hidden md:flex h-full items-center gap-1.5 lg:gap-4" aria-label="主视图切换">
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
@@ -152,8 +155,18 @@ export const TopNav: React.FC<TopNavProps> = ({
         <div className="flex shrink-0 items-center gap-1.5 md:border-l md:border-[#E2E8F0] md:pl-2">
           <button
             type="button"
+            onClick={onOpenGuide}
+            title="查看网页使用教程"
+            aria-label="查看网页使用教程"
+            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-[#DBEAFE] bg-[#F8FAFF] px-2 text-[12px] font-medium text-[#2E486E] hover:border-[#4F6D9A] hover:bg-[#EFF6FF] cursor-pointer"
+          >
+            <HelpCircle className="h-3.5 w-3.5 shrink-0 text-[#4F6D9A]" />
+            <span className="md:hidden xl:inline">教程</span>
+          </button>
+          <button
+            type="button"
             onClick={() => onViewChange('arena')}
-            title="查看 XP 与期末原题闯关中心"
+            title="查看 XP 与期末原题进度"
             className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#FDE68A] bg-[#FFFDF5] px-2.5 font-mono text-[11.5px] font-semibold text-[#A16207] hover:bg-[#FEF3C7]/60 cursor-pointer"
           >
             <span>{xp} XP</span>
