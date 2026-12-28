@@ -45,13 +45,13 @@ const FOUR_STEPS = [
 const NAV_MAP = [
   {
     icon: Compass,
-    name: '首页指引',
-    role: '你的起点与进度条：自动告诉你下一道该做哪题，并附 3 分钟高频符号扫盲。',
+    name: '物理书架（首页）',
+    role: '点击左上角 PhysicsLab 随时回到 3D 书架，自由切换《理论力学》《量子力学》与《热力学与统计物理》，支持书架 / 目录 / 星图三种视图。',
   },
   {
     icon: Target,
     name: '期末原题（主战场）',
-    role: '集中了全部 28 道期末原题、原题专属实验、10 题模拟考、记忆保鲜 & 错题本、30 秒公式配对。',
+    role: '集中了全部 28 道理论力学期末原题、原题专属实验、10 题模拟考、记忆保鲜 & 错题本、30 秒公式配对。',
   },
   {
     icon: BookOpen,
@@ -110,7 +110,7 @@ export const UsageGuideModal: React.FC<UsageGuideModalProps> = ({
             </span>
             <div>
               <h2 id="usage-guide-title" className="text-[16px] font-bold text-[#0F172A]">
-                MechLab 使用教程（1 分钟看懂怎么高效刷完 28 题）
+                PhysicsLab 使用教程（1 分钟看懂书架与刷题流程）
               </h2>
               <p className="text-[11.5px] text-[#64748B]">
                 任何时候在页面里迷路，都可以点右上角「教程」重新打开这份指引

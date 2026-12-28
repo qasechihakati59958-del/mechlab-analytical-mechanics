@@ -1,19 +1,24 @@
-# MechLab · 理论力学期末原题定制版（v0.3.1）
+# PhysicsLab · 理论物理交互学习平台（v0.4.0）
 
-高精度、极简学术出版物风格的理论力学交互式学习网站，在保留周衍柏《理论力学教程（第5版）》第五章（§5.1–§5.7）全部 7 节费曼直觉教学与 11 个高精数值实验的基础上，**全面聚焦 6 次期末作业 28 道抽考原题**，并提供一步步的零迷茫学习引导与随时可呼出的使用教程。
+高精度、极简学术出版物风格的大学理论物理交互式学习平台（原 MechLab 正式升级更名为 **PhysicsLab**）。全新上线 **3D 精装教材物理书架总入口**，统筹《理论力学》（完整版）、《量子力学》（先导预览）与《热力学与统计物理》（先导预览），0 外部 CDN 依赖，适配手机、平板与桌面端离线流畅使用。
 
-- **在线交互体验（最新版 v0.3.1 · GitHub Pages）**：https://qasechihakati59958-del.github.io/mechlab-analytical-mechanics/
-- **单文件离线版直链（v0.3.1，零 CDN）**：https://qasechihakati59958-del.github.io/mechlab-analytical-mechanics/mechlab-offline.html
+- **在线交互体验（最新版 PhysicsLab v0.4.0 · GitHub Pages）**：https://qasechihakati59958-del.github.io/mechlab-analytical-mechanics/
+- **单文件离线版直链（v0.4.0，零 CDN）**：https://qasechihakati59958-del.github.io/mechlab-analytical-mechanics/physicslab-offline.html
 - **历史归档版本**：
+  - **v0.3.1（理论力学清爽引导版）**：[Release v0.3.1](https://github.com/qasechihakati59958-del/mechlab-analytical-mechanics/releases/tag/v0.3.1)
   - **v0.2.0（7 天期末闯关版）**：[Release v0.2.0](https://github.com/qasechihakati59958-del/mechlab-analytical-mechanics/releases/tag/v0.2.0) · [v0.2.0 离线单文件](https://qasechihakati59958-del.github.io/mechlab-analytical-mechanics/v0.2.0/mechlab-offline.html)
   - **v0.1.0（纯费曼教学版）**：[Release v0.1.0](https://github.com/qasechihakati59958-del/mechlab-analytical-mechanics/releases/tag/v0.1.0) · [v0.1.0 离线单文件](https://qasechihakati59958-del.github.io/mechlab-analytical-mechanics/v0.1.0/mechlab-offline.html)
 
-## v0.3.1 核心体验：零迷茫引导 + 28 道期末原题精刷
+## v0.4.0 核心升级：PhysicsLab 3D 物理书架 + 多学科扩展架构
 
-- **「下一步直接点这里」动态学习向导 + 随时可呼出的使用教程**：首页自动定位下一道未掌握的原题一键直达，内置 30 秒 4 步上手指南；顶栏右上角常驻「? 教程」按钮，任何页面随时看懂怎么用。
-- **28 道作业原题全覆盖（10 问答题 + 18 计算/证明大题）**：完整收录第 1 次作业（刚体运动学与惯量张量 3 题）至第 6 次作业（泊松括号 2 题），每题配备**费曼一秒抓题眼 → 防剧透逐步满分推演 → 一键跳转拆步自测（36 步）→ 自动打卡并顺畅进入下一题**。
-- **新增「期末原题专属实验室」（3-Tab 数值交互可视化）**：实时可视化作业 1 欧拉角本体系角速度与三质点惯量张量 $I_u(\alpha)$、作业 2 圆锥细直棒周期与钉墙直棒势能峰、作业 3 旋转抛物面（2D 光滑面 vs 1D 强迫细丝 RK4 数值对比）与作业 4 异号电荷双单摆简正模式。
-- **清爽高效的复习与模拟考闭环**：各章节正文底部同步挂载本节对应原题；「原题抽考模拟 (10题)」按 §5.1–§5.7 全 7 节分层抽题；「公式闪电配对」收录 20 对高频原题公式；拆步自测通关自动联动 7 天艾宾浩斯记忆保鲜时钟（6h → 1d → 2d → 4d）。
+- **3D 精装学术书架总入口**：
+  - 第一排核心理论物理课：**《理论力学》**（已完整上线）、**《量子力学》**（先导预览）、**《热力学与统计物理》**（先导预览）；第二排理论力学备考专题分册（期末原题集、交互实验图集、抽考模拟卷、分析力学符号册）一键直达。
+  - 完整支持 **「速览 / 讲义 / 题集」入口模式切换**、**跨课程与 28 道原题实时搜索**、**学科筛选**、**「书架 / 目录 / 星图」三视图切换**以及**「悬停动画」开关**。
+- **《量子力学》&《热力学与统计物理》先导预览页与实时交互实验室**：
+  - 《量子力学》内置 6 章本科核心规划大纲 + **一维无限深势阱定态与叠加态波包演化实验室**。
+  - 《热力学与统计物理》内置 6 章本科核心规划大纲 + **麦克斯韦-玻尔兹曼速率分布与气体热运动微粒箱实验室**。
+- **理论物理知识星图**：直观呈现《理论力学》如何通过正则量子化与相空间刘维尔定理自然衔接《量子力学》与《热力学与统计物理》。
+- **完整保留《理论力学》全部学习闭环**：28 道期末原题精刷（逐步防剧透推导 + 拆步自测 + 自动打卡）、12 套高精数值交互实验室、10 题分层抽考模拟、7 天艾宾浩斯记忆保鲜与跨设备离线存档同步（兼容 `ML2:` / `PL2:`）。
 
 ## v0.2.0 基础能力保留：7 天本科期末稳过闯关系统
 
@@ -39,9 +44,9 @@
 由于 `github.io` 在部分国内移动网络下可能访问较慢或不稳定，提供以下 **4 种在国内网络下 100% 稳定运行的方案**：
 
 ### 方案一：离线单文件版（手机 / 平板 / 电脑完全免联网，最推荐）
-- 在线直链下载单文件版：`https://qasechihakati59958-del.github.io/mechlab-analytical-mechanics/mechlab-offline.html`
-- 或本地一键构建：`npm run build:offline`（输出 `dist-offline/mechlab-offline.html`，仅 1 个 HTML 文件，内含全部代码、样式、KaTeX 字体与 3D 引擎）。
-- 把 `mechlab-offline.html` 发到手机/平板（微信文件传输助手、AirDrop、网盘或数据线）后，用 **Safari / Chrome / Edge / 夸克 / Via** 直接打开即可离线使用全部动画、3D 视口与公式。
+- 在线直链下载单文件版：`https://qasechihakati59958-del.github.io/mechlab-analytical-mechanics/physicslab-offline.html`（同时保留旧版兼容别名 `mechlab-offline.html`）
+- 或本地一键构建：`npm run build:offline`（输出 `dist-offline/physicslab-offline.html`，仅 1 个 HTML 文件，内含全部代码、样式、KaTeX 字体与 3D 引擎）。
+- 把 `physicslab-offline.html` 发到手机/平板（微信文件传输助手、AirDrop、网盘或数据线）后，用 **Safari / Chrome / Edge / 夸克 / Via** 直接打开即可离线使用全部动画、3D 视口与公式。
 
 ### 方案二：一键部署到国内免费静态托管（手机/平板随时直连，极速访问）
 直接将本仓库导入以下支持国内高速节点的静态托管平台，构建命令 `npm run build`，输出目录 `dist`：

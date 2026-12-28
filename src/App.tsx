@@ -6,6 +6,8 @@ import { useMasteryStore } from './hooks/useMasteryStore';
 import { TopNav, BottomNav } from './components/layout/TopNav';
 import { UsageGuideModal } from './components/layout/UsageGuideModal';
 import { SidebarTree } from './components/layout/SidebarTree';
+import { BookshelfView, ShelfEntryMode } from './components/views/BookshelfView';
+import { CoursePreviewView } from './components/views/CoursePreviewView';
 import { StartHereView } from './components/views/StartHereView';
 import { KnowledgeView } from './components/views/KnowledgeView';
 import { MasteryArenaView, ArenaTab, ExamFilter } from './components/views/MasteryArenaView';
@@ -15,7 +17,9 @@ import { ExamLabTab } from './simulations/ExamOriginalsLab';
 
 export const App: React.FC = () => {
   const mastery = useMasteryStore();
-  const [activeView, setActiveView] = useState<MainView>('guide');
+  // v0.4.0 默认进入 PhysicsLab 3D 学术书架总入口
+  const [activeView, setActiveView] = useState<MainView>('shelf');
+  const [previewCourseId, setPreviewCourseId] = useState<'quantum' | 'thermo'>('quantum');
   const [activeSectionId, setActiveSectionId] = useState<SectionId>('5.1');
   const [activeSubsectionId, setActiveSubsectionId] = useState<string | undefined>('5.1.1');
   const [guideOpen, setGuideOpen] = useState(false);
@@ -112,6 +116,29 @@ export const App: React.FC = () => {
     []
   );
 
+  const handleOpenMechanicsFromShelf = useCallback(
+    (mode: ShelfEntryMode) => {
+      if (mode === 'quick') {
+        setActiveView('guide');
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      } else if (mode === 'lecture') {
+        handleSelectSection(activeSectionId);
+      } else {
+        handleOpenArena({ tab: 'exam-bank', hwFilter: 'all' });
+      }
+    },
+    [activeSectionId, handleOpenArena, handleSelectSection]
+  );
+
+  const handleOpenCoursePreview = useCallback((courseId: 'quantum' | 'thermo') => {
+    if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current);
+    setPreviewCourseId(courseId);
+    setActiveView('course-preview');
+    setActivePreset(null);
+    setMobileDrawerOpen(false);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
   const handleApplyPreset = useCallback((preset: ExamplePresetPayload) => {
     presetNonceRef.current += 1;
     setActivePreset({ nonce: presetNonceRef.current, payload: preset });
@@ -161,6 +188,34 @@ export const App: React.FC = () => {
         soundEnabled={mastery.state.soundEnabled}
         onToggleSound={mastery.toggleSound}
       />
+
+      {activeView === 'shelf' && (
+        <main className="min-h-[calc(100vh-3.5rem)] pb-20 md:pb-0">
+          <BookshelfView
+            examMastered={mastery.state.examMastered}
+            examMasteredCount={mastery.examMasteredCount}
+            examTotalCount={mastery.examTotalCount}
+            hwSetStats={mastery.hwSetStats}
+            onOpenMechanics={handleOpenMechanicsFromShelf}
+            onOpenMechanicsSection={(id) => handleSelectSection(id)}
+            onOpenMechanicsArena={handleOpenArena}
+            onOpenMechanicsModels={() => handleViewChange('overview')}
+            onOpenMechanicsSymbols={() => handleViewChange('symbols')}
+            onOpenCoursePreview={handleOpenCoursePreview}
+            onOpenGuide={() => setGuideOpen(true)}
+          />
+        </main>
+      )}
+
+      {activeView === 'course-preview' && (
+        <main className="min-h-[calc(100vh-3.5rem)] bg-white pb-20 md:pb-0">
+          <CoursePreviewView
+            courseId={previewCourseId}
+            onBackToShelf={() => handleViewChange('shelf')}
+            onJumpToMechanicsSection={(id) => handleSelectSection(id)}
+          />
+        </main>
+      )}
 
       {activeView === 'guide' && (
         <main className="min-h-[calc(100vh-3.5rem)] bg-white pb-20 md:pb-0">

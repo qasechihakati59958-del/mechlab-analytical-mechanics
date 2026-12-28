@@ -30,7 +30,7 @@ function katexWoff2OnlyPlugin(): Plugin {
 /** 离线单文件无需外部 manifest.webmanifest / icon.svg 请求，直接内联 SVG 图标并移除 manifest 链接 */
 function cleanOfflineHtmlPlugin(): Plugin {
   const inlineIcon =
-    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F172A'/%3E%3Cellipse cx='32' cy='32' rx='22' ry='13' fill='none' stroke='%23FFFFFF' stroke-width='4'/%3E%3Ccircle cx='47' cy='25' r='5' fill='%23D99B26'/%3E%3C/svg%3E";
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F172A'/%3E%3Cellipse cx='32' cy='32' rx='23' ry='11' transform='rotate(-28 32 32)' fill='none' stroke='%23FFFFFF' stroke-width='3'/%3E%3Cellipse cx='32' cy='32' rx='23' ry='11' transform='rotate(28 32 32)' fill='none' stroke='%23CBD5E1' stroke-opacity='0.75' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23E8B858'/%3E%3C/svg%3E";
   return {
     name: 'clean-offline-html',
     enforce: 'post',

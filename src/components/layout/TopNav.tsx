@@ -1,9 +1,11 @@
 import React from 'react';
 import {
+  ArrowLeft,
   Compass,
   BookOpen,
   HelpCircle,
   LayoutGrid,
+  Library,
   Sigma,
   Target,
   PanelLeftClose,
@@ -28,20 +30,32 @@ interface TopNavProps {
   onToggleSound: () => void;
 }
 
-const NAV_ITEMS: {
+const COURSE_NAV_ITEMS: {
   id: MainView;
   label: string;
   mobileLabel: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { id: 'guide', label: '首页指引', mobileLabel: '指引', icon: Compass },
+  { id: 'guide', label: '指引', mobileLabel: '指引', icon: Compass },
   { id: 'arena', label: '期末原题', mobileLabel: '原题', icon: Target },
   { id: 'knowledge', label: '知识库', mobileLabel: '知识库', icon: BookOpen },
   { id: 'overview', label: '交互模型', mobileLabel: '模型', icon: LayoutGrid },
   { id: 'symbols', label: '符号速查', mobileLabel: '符号', icon: Sigma },
 ];
 
-/** 顶部极简学术导航栏（v0.3.1：聚焦 28 道期末原题，内置随时可呼出的使用教程按钮） */
+const PORTAL_NAV_ITEMS: {
+  id: MainView;
+  label: string;
+  mobileLabel: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { id: 'shelf', label: '物理书架', mobileLabel: '书架', icon: Library },
+  { id: 'guide', label: '理论力学指引', mobileLabel: '理论力学', icon: Compass },
+  { id: 'arena', label: '期末原题', mobileLabel: '期末原题', icon: Target },
+  { id: 'overview', label: '交互模型', mobileLabel: '交互模型', icon: LayoutGrid },
+];
+
+/** 顶部极简学术导航栏（PhysicsLab v0.4.0：书架总入口 + 课程内清爽导航） */
 export const TopNav: React.FC<TopNavProps> = ({
   activeView,
   onViewChange,
@@ -55,9 +69,12 @@ export const TopNav: React.FC<TopNavProps> = ({
   soundEnabled,
   onToggleSound,
 }) => {
+  const isPortalMode = activeView === 'shelf' || activeView === 'course-preview';
+  const activeNavList = isPortalMode ? PORTAL_NAV_ITEMS : COURSE_NAV_ITEMS;
+
   return (
     <header className="sticky top-0 z-30 flex h-14 w-full items-center justify-between gap-2 border-b border-[#E2E8F0] bg-white/95 px-3 sm:px-5 backdrop-blur">
-      {/* 左侧品牌与目录控制按钮 */}
+      {/* 左侧品牌 + 返回书架 / 目录控制 */}
       <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
         {activeView === 'knowledge' && (
           <>
@@ -79,14 +96,14 @@ export const TopNav: React.FC<TopNavProps> = ({
               type="button"
               onClick={onToggleMobileDrawer}
               aria-expanded={mobileDrawerOpen}
-              aria-label="打开第五章目录"
-              className={`inline-flex lg:hidden h-9 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-[12.5px] font-medium transition-colors cursor-pointer ${
+              aria-label="打开章节目录"
+              className={`inline-flex lg:hidden h-8 shrink-0 items-center gap-1 rounded-md border px-2 text-[12px] font-medium transition-colors cursor-pointer ${
                 mobileDrawerOpen
                   ? 'border-[#0F172A] bg-[#0F172A] text-white'
                   : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:border-[#CBD5E1] hover:text-[#0F172A]'
               }`}
             >
-              <ListTree className="h-4 w-4" />
+              <ListTree className="h-3.5 w-3.5" />
               <span>目录</span>
             </button>
           </>
@@ -94,36 +111,55 @@ export const TopNav: React.FC<TopNavProps> = ({
 
         <button
           type="button"
-          onClick={() => onViewChange('guide')}
+          onClick={() => onViewChange('shelf')}
+          title="返回 PhysicsLab 物理书架"
           className="flex items-center gap-2 text-left cursor-pointer min-w-0"
         >
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#0F172A] text-white">
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.9">
-              <ellipse cx="12" cy="12" rx="8.5" ry="5" />
-              <circle cx="17.8" cy="9.2" r="2" fill="#D99B26" stroke="none" />
-              <path d="M12 4v16" strokeOpacity="0.45" strokeWidth="1.2" />
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.75">
+              <ellipse cx="12" cy="12" rx="9" ry="4.3" transform="rotate(-28 12 12)" />
+              <ellipse cx="12" cy="12" rx="9" ry="4.3" transform="rotate(28 12 12)" strokeOpacity="0.65" />
+              <circle cx="12" cy="12" r="2.1" fill="#E8B858" stroke="none" />
             </svg>
           </span>
           <div className="flex items-center gap-1.5 truncate">
-            <span className="text-[15px] font-semibold tracking-tight text-[#0F172A]">
-              MechLab
+            <span className="text-[15px] font-bold tracking-tight text-[#0F172A]">
+              PhysicsLab
             </span>
             <span className="hidden lg:inline rounded bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#4F6D9A]">
-              v0.3.1
+              v0.4.0
             </span>
-            <span className="hidden xl:inline text-[#CBD5E1]">·</span>
-            <span className="hidden xl:inline truncate text-[13px] font-medium text-[#475569]">
-              理论力学期末原题定制版
-            </span>
+            {isPortalMode && (
+              <>
+                <span className="hidden xl:inline text-[#CBD5E1]">·</span>
+                <span className="hidden xl:inline truncate text-[12.5px] font-medium text-[#64748B]">
+                  理论物理交互书架
+                </span>
+              </>
+            )}
           </div>
         </button>
+
+        {/* 进入理论力学后提供醒目的一键回书架胶囊 */}
+        {!isPortalMode && (
+          <button
+            type="button"
+            onClick={() => onViewChange('shelf')}
+            title="切换其他物理课程（返回书架）"
+            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2 text-[11.5px] font-medium text-[#475569] transition-colors hover:border-[#4F6D9A] hover:text-[#0F172A] cursor-pointer"
+          >
+            <ArrowLeft className="h-3 w-3 shrink-0" />
+            <span>书架</span>
+          </button>
+        )}
       </div>
 
-      {/* 中间/右侧导航 + 使用教程 + 紧凑 XP 与静音开关（>= md 显示顶栏导航，< md 交由固定 5 格底栏） */}
+      {/* 中间/右侧导航 + 使用教程 + 紧凑 XP 与静音开关 */}
       <div className="flex h-full shrink-0 items-center gap-1.5 lg:gap-4">
         <nav className="hidden md:flex h-full items-center gap-1.5 lg:gap-4" aria-label="主视图切换">
-          {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-            const isActive = activeView === id;
+          {activeNavList.map(({ id, label, icon: Icon }) => {
+            const isActive =
+              activeView === id || (id === 'shelf' && activeView === 'course-preview');
             const showAlert = id === 'arena' && arenaAlertCount > 0;
             return (
               <button
@@ -193,20 +229,24 @@ interface BottomNavProps {
   arenaAlertCount?: number;
 }
 
-/** 手机及窄平板固定底部导航栏（< md）：5 格大触控目标 + iOS 安全区适配 */
+/** 手机及窄平板固定底部导航栏（< md）：门户态 4 格、课程内 5 格大触控目标 */
 export const BottomNav: React.FC<BottomNavProps> = ({
   activeView,
   onViewChange,
   arenaAlertCount = 0,
 }) => {
+  const isPortalMode = activeView === 'shelf' || activeView === 'course-preview';
+  const items = isPortalMode ? PORTAL_NAV_ITEMS : COURSE_NAV_ITEMS;
+
   return (
     <nav
       aria-label="移动端主导航"
       className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-[#E2E8F0] bg-white/95 backdrop-blur md:hidden"
     >
-      <div className="grid grid-cols-5">
-        {NAV_ITEMS.map(({ id, mobileLabel, icon: Icon }) => {
-          const isActive = activeView === id;
+      <div className={`grid ${isPortalMode ? 'grid-cols-4' : 'grid-cols-5'}`}>
+        {items.map(({ id, mobileLabel, icon: Icon }) => {
+          const isActive =
+            activeView === id || (id === 'shelf' && activeView === 'course-preview');
           const showAlert = id === 'arena' && arenaAlertCount > 0;
           return (
             <button

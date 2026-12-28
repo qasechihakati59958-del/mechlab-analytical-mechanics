@@ -1,10 +1,19 @@
+export type CourseId = 'mechanics' | 'quantum' | 'thermo';
+
 export type SectionId = '5.1' | '5.2' | '5.3' | '5.4' | '5.5' | '5.6' | '5.7';
 
 export type HwSetId = 1 | 2 | 3 | 4 | 5 | 6;
 
 export type ExamProblemSection = 'rigid' | SectionId;
 
-export type MainView = 'guide' | 'knowledge' | 'arena' | 'overview' | 'symbols';
+export type MainView =
+  | 'shelf'
+  | 'course-preview'
+  | 'guide'
+  | 'knowledge'
+  | 'arena'
+  | 'overview'
+  | 'symbols';
 
 export interface ExamProblemStep {
   label: string;

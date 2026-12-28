@@ -67,7 +67,7 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(port, host, () => {
-  console.log(`MechLab server running at http://localhost:${port}`);
+  console.log(`PhysicsLab server running at http://localhost:${port}`);
   if (host === '0.0.0.0') {
     const ifaces = os.networkInterfaces();
     for (const list of Object.values(ifaces)) {

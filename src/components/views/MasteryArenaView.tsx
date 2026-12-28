@@ -102,7 +102,7 @@ function buildAllQuestionsIndex(): Record<string, ArenaQuestion> {
 const ALL_QUESTIONS_MAP = buildAllQuestionsIndex();
 
 /**
- * MechLab v0.3.1 核心视图：「🎯 期末原题与 7 天通关中心」
+ * PhysicsLab v0.4.0 核心视图：「🎯 理论力学 · 期末原题与 7 天通关中心」
  */
 export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
   mastery,

@@ -922,12 +922,12 @@ export function useMasteryStore() {
     return `ML2:${btoa(binary)}`;
   }, []);
 
-  /** 一键导入学习存档码（容忍微信/备忘录零宽字符与空白 + 严格字段白名单校验） */
+  /** 一键导入学习存档码（容忍微信/备忘录零宽字符与空白 + 兼容 ML2:/PL2: + 严格字段白名单校验） */
   const importSaveCode = useCallback((rawCode: string): { ok: boolean; message: string } => {
     try {
       const cleaned = rawCode.replace(/[\s\u00A0\u200B-\u200D\uFEFF]/g, '');
-      if (!cleaned.startsWith('ML2:')) {
-        return { ok: false, message: '存档码格式不正确（应以 ML2: 开头）。' };
+      if (!cleaned.startsWith('ML2:') && !cleaned.startsWith('PL2:')) {
+        return { ok: false, message: '存档码格式不正确（应以 ML2: 或 PL2: 开头）。' };
       }
       const binary = atob(cleaned.slice(4));
       const bytes = new Uint8Array(binary.length);
