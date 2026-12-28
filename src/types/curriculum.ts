@@ -1,6 +1,63 @@
 export type SectionId = '5.1' | '5.2' | '5.3' | '5.4' | '5.5' | '5.6' | '5.7';
 
+export type HwSetId = 1 | 2 | 3 | 4 | 5 | 6;
+
+export type ExamProblemSection = 'rigid' | SectionId;
+
 export type MainView = 'guide' | 'knowledge' | 'arena' | 'overview' | 'symbols';
+
+export interface ExamProblemStep {
+  label: string;
+  hint: string;
+  derivation: string;
+}
+
+export interface ExamProblemCheckStep {
+  prompt: string;
+  choices: string[];
+  correctIndex: number;
+  hint: string;
+  explanation: string;
+}
+
+export interface ExamProblemAuditAlert {
+  severity: '原答案纠错' | '原答案补漏' | '严谨补强';
+  originalFlaw: string;
+  fixedNote: string;
+}
+
+export interface ExamProblem {
+  id: string;
+  hwSet: HwSetId;
+  code: string;
+  sectionId: ExamProblemSection;
+  sectionLabel: string;
+  kind: '计算/证明大题' | '概念简答题';
+  priority: '必考核心' | '高频大题' | '压轴拉分';
+  title: string;
+  statement: string;
+  feynmanIntuition: string;
+  auditAlert?: ExamProblemAuditAlert;
+  steps: ExamProblemStep[];
+  finalAnswer: string;
+  examChecklist: string;
+  checkSteps: ExamProblemCheckStep[];
+  linkedSim?: {
+    type: 'exam-lab' | 'chapter-model';
+    labTab?: 'rigid' | 'rod' | 'paraboloid';
+    sectionId?: SectionId;
+    anchorId?: string;
+    label: string;
+  };
+}
+
+export interface HwSetMeta {
+  hwSet: HwSetId;
+  label: string;
+  topic: string;
+  mappedSections: string;
+  summary: string;
+}
 
 export interface ExperimentBetSpec {
   options: string[];

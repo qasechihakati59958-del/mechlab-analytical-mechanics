@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CHAPTER_SECTIONS } from '../data/curriculum';
 import { SECTION_PEDAGOGY } from '../data/beginnerGuide';
 import { ARENA_QUESTIONS, GUIDED_DRILLS, getRankForXp } from '../data/masteryData';
-import { SectionId } from '../types/curriculum';
+import { EXAM_PROBLEMS, EXAM_TARGETED_QUESTIONS } from '../data/examProblems';
+import { HwSetId, SectionId } from '../types/curriculum';
 import { playCorrectSound, playMilestoneSound, playWrongSound } from '../utils/soundFx';
 
 const V2_STORAGE_KEY = 'mechlab_mastery_v2';
@@ -20,8 +21,13 @@ const SECTION_QUIZ_IDS = new Set<string>(
 );
 const VALID_QUESTION_IDS = new Set<string>([
   ...ARENA_QUESTIONS.map((q) => q.id),
+  ...EXAM_TARGETED_QUESTIONS.map((q) => q.id),
   ...Array.from(SECTION_QUIZ_IDS),
 ]);
+const VALID_EXAM_PROBLEM_IDS = new Set<string>(EXAM_PROBLEMS.map((p) => p.id));
+const VALID_EXAM_CHECK_KEYS = new Set<string>(
+  EXAM_PROBLEMS.flatMap((p) => p.checkSteps.map((_, i) => `${p.id}#${i}`))
+);
 
 export interface MistakeEntry {
   id: string;
@@ -59,6 +65,10 @@ export interface MasteryPersistedState {
   drillStepsSolved: Record<string, boolean>;
   /** 分步手算微练兵整套完成记录，key: drill.id */
   drillSolved: Record<string, boolean>;
+  /** 28 道期末原题独立手推掌握记录，key: ExamProblem.id */
+  examMastered: Record<string, boolean>;
+  /** 28 道期末原题拆步自测单步记录，key: `${problem.id}#${stepIdx}` */
+  examCheckSolved: Record<string, boolean>;
   /** 费曼讲台复述自检（趣味加分），key: SectionId */
   teachBackDone: Record<string, boolean>;
   /** 自动错题本，key: questionId */
@@ -104,6 +114,8 @@ const DEFAULT_STATE: MasteryPersistedState = {
   quizSolved: {},
   drillStepsSolved: {},
   drillSolved: {},
+  examMastered: {},
+  examCheckSolved: {},
   teachBackDone: {},
   mistakeBank: {},
   reviewSchedule: {},
@@ -234,6 +246,18 @@ function sanitizePersistedState(raw: unknown): MasteryPersistedState | null {
       ? Number(raw.bestMatchTimeSec.toFixed(1))
       : null;
 
+  const examMastered: Record<string, boolean> = {};
+  const rawExamMastered = sanitizeBoolMap(raw.examMastered);
+  for (const k of Object.keys(rawExamMastered)) {
+    if (VALID_EXAM_PROBLEM_IDS.has(k)) examMastered[k] = true;
+  }
+
+  const examCheckSolved: Record<string, boolean> = {};
+  const rawExamCheckSolved = sanitizeBoolMap(raw.examCheckSolved);
+  for (const k of Object.keys(rawExamCheckSolved)) {
+    if (VALID_EXAM_CHECK_KEYS.has(k)) examCheckSolved[k] = true;
+  }
+
   return {
     xp: Math.floor(finiteNonNeg(raw.xp, 0)),
     combo: Math.floor(finiteNonNeg(raw.combo, 0)),
@@ -243,6 +267,8 @@ function sanitizePersistedState(raw: unknown): MasteryPersistedState | null {
     quizSolved: sanitizeBoolMap(raw.quizSolved),
     drillStepsSolved: sanitizeBoolMap(raw.drillStepsSolved),
     drillSolved: sanitizeBoolMap(raw.drillSolved),
+    examMastered,
+    examCheckSolved,
     teachBackDone: sanitizeBoolMap(raw.teachBackDone),
     mistakeBank,
     reviewSchedule,
@@ -374,11 +400,12 @@ function computeSectionBreakdown(
 
 function ensureReviewClock(
   next: MasteryPersistedState,
-  sectionId: SectionId
+  sectionId: SectionId,
+  force = false
 ): MasteryPersistedState {
   if (next.reviewSchedule[sectionId]) return next;
   const { percent } = computePracticePercent(sectionId, next);
-  if (percent >= 80 || next.manualCompleted[sectionId]) {
+  if (force || percent >= 80 || next.manualCompleted[sectionId]) {
     const now = Date.now();
     return {
       ...next,
@@ -754,13 +781,16 @@ export function useMasteryStore() {
     });
   }, []);
 
-  /** 手动标记/取消（取消且未达做题 80% 时清理孤立的初始复习计划） */
+  /** 手动标记/取消（仅在既未达做题 80%、也无该节已掌握期末原题时才清理孤立复习计划） */
   const toggleManualComplete = useCallback((sectionId: SectionId, forceTrue?: boolean) => {
     setState((prev) => {
       const nextVal = forceTrue ? true : !prev.manualCompleted[sectionId];
       const nextManual = { ...prev.manualCompleted, [sectionId]: nextVal };
       let nextSched = prev.reviewSchedule;
-      if (!nextVal && computePracticePercent(sectionId, prev).percent < 80) {
+      const hasExamMasteredInSec = EXAM_PROBLEMS.some(
+        (p) => p.sectionId === sectionId && Boolean(prev.examMastered[p.id])
+      );
+      if (!nextVal && computePracticePercent(sectionId, prev).percent < 80 && !hasExamMasteredInSec) {
         const copy = { ...prev.reviewSchedule };
         delete copy[sectionId];
         nextSched = copy;
@@ -773,6 +803,110 @@ export function useMasteryStore() {
       return nextVal ? ensureReviewClock(next, sectionId) : next;
     });
   }, []);
+
+  const examTotalCount = EXAM_PROBLEMS.length;
+
+  const examMasteredCount = useMemo(
+    () => EXAM_PROBLEMS.filter((p) => Boolean(state.examMastered[p.id])).length,
+    [state.examMastered]
+  );
+
+  const examOverallPercent = useMemo(
+    () => (examTotalCount > 0 ? Math.round((examMasteredCount / examTotalCount) * 100) : 0),
+    [examMasteredCount, examTotalCount]
+  );
+
+  const hwSetStats = useMemo(() => {
+    const out = {} as Record<HwSetId, { done: number; total: number; auditCount: number }>;
+    ([1, 2, 3, 4, 5, 6] as HwSetId[]).forEach((hw) => {
+      const list = EXAM_PROBLEMS.filter((p) => p.hwSet === hw);
+      out[hw] = {
+        done: list.filter((p) => Boolean(state.examMastered[p.id])).length,
+        total: list.length,
+        auditCount: list.filter((p) => Boolean(p.auditAlert)).length,
+      };
+    });
+    return out;
+  }, [state.examMastered]);
+
+  /** 手动标记/取消单道期末原题“已会独立手推”（不重复刷 XP） */
+  const toggleExamMastered = useCallback((problemId: string, forceTrue?: boolean) => {
+    if (!VALID_EXAM_PROBLEM_IDS.has(problemId)) return;
+    const cur = stateRef.current;
+    const nextVal = forceTrue ? true : !cur.examMastered[problemId];
+    if (nextVal && !cur.examMastered[problemId]) {
+      playCorrectSound(cur.soundEnabled, 2);
+    }
+    setState((prev) => {
+      const target = forceTrue ? true : !prev.examMastered[problemId];
+      if (target) {
+        return {
+          ...prev,
+          examMastered: { ...prev.examMastered, [problemId]: true },
+        };
+      }
+      const copy = { ...prev.examMastered };
+      delete copy[problemId];
+      return { ...prev, examMastered: copy };
+    });
+  }, []);
+
+  /** 记录期末原题的拆步自测单步正误（全部自测步通过时自动标记该原题已掌握 + 启动对应节保鲜时钟） */
+  const recordExamCheckStep = useCallback(
+    (problemId: string, stepIdx: number, isCorrect: boolean, _totalSteps?: number) => {
+      const problem = EXAM_PROBLEMS.find((p) => p.id === problemId);
+      if (!problem) return;
+      const total = problem.checkSteps.length;
+      if (!Number.isInteger(stepIdx) || stepIdx < 0 || stepIdx >= total) return;
+
+      const key = `${problemId}#${stepIdx}`;
+      const cur = stateRef.current;
+      if (cur.examCheckSolved[key]) return;
+
+      if (isCorrect) {
+        let solvedAfter = 0;
+        for (let i = 0; i < total; i++) {
+          if (i === stepIdx || cur.examCheckSolved[`${problemId}#${i}`]) solvedAfter += 1;
+        }
+        const justFinishedAll = solvedAfter >= total;
+        if (justFinishedAll) playMilestoneSound(cur.soundEnabled);
+        else playCorrectSound(cur.soundEnabled, cur.combo + 1);
+      } else {
+        playWrongSound(cur.soundEnabled);
+      }
+
+      setState((prev) => {
+        if (prev.examCheckSolved[key]) return prev;
+        if (!isCorrect) {
+          return { ...prev, combo: 0 };
+        }
+        const nextCheckSolved = { ...prev.examCheckSolved, [key]: true };
+        let solvedCount = 0;
+        for (let i = 0; i < total; i++) {
+          if (nextCheckSolved[`${problemId}#${i}`]) solvedCount += 1;
+        }
+        const nextCombo = prev.combo + 1;
+        const finishedAll = solvedCount >= total;
+        const nextExamMastered = finishedAll
+          ? { ...prev.examMastered, [problemId]: true }
+          : prev.examMastered;
+        const gainedXp = finishedAll ? 25 : 15;
+        let next: MasteryPersistedState = {
+          ...prev,
+          xp: prev.xp + gainedXp,
+          combo: nextCombo,
+          bestCombo: Math.max(prev.bestCombo, nextCombo),
+          examCheckSolved: nextCheckSolved,
+          examMastered: nextExamMastered,
+        };
+        if (finishedAll && problem.sectionId !== 'rigid') {
+          next = ensureReviewClock(next, problem.sectionId, true);
+        }
+        return next;
+      });
+    },
+    []
+  );
 
   const toggleSound = useCallback(() => {
     setState((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }));
@@ -807,7 +941,7 @@ export function useMasteryStore() {
       setState(sanitized);
       setNowTs(Date.now());
       setImportNonce((n) => n + 1);
-      return { ok: true, message: '存档导入成功！所有做题进度、错题本与 7 天记忆保鲜计划已同步。' };
+      return { ok: true, message: '存档导入成功！所有原题进度、错题本与 7 天记忆保鲜计划已同步。' };
     } catch {
       return { ok: false, message: '解析存档码失败，请确认完整复制了整串字符。' };
     }
@@ -828,6 +962,10 @@ export function useMasteryStore() {
     completedSections,
     mistakeList,
     rankInfo,
+    examTotalCount,
+    examMasteredCount,
+    examOverallPercent,
+    hwSetStats,
     recordExperimentStep,
     recordQuizAnswer,
     recordDrillStep,
@@ -838,6 +976,8 @@ export function useMasteryStore() {
     recordMatchWin,
     recordExamAttempt,
     toggleManualComplete,
+    toggleExamMastered,
+    recordExamCheckStep,
     toggleSound,
     exportSaveCode,
     importSaveCode,

@@ -1170,23 +1170,29 @@ export const ARENA_QUESTIONS: ArenaQuestion[] = [
 ];
 
 /**
- * 「⚡ 公式闪电配对」小游戏牌库（14 对核心物理直觉 ↔ 核心公式，每局随机洗出 6 对挑战！）
+ * 「⚡ 公式闪电配对」小游戏牌库（20 对高频原题与核心公式，每局随机洗出 6 对挑战！）
  */
 export const FORMULA_MATCH_POOL: FormulaMatchPair[] = [
-  { id: 'fm-1', sectionId: '5.1', prompt: '完整约束下的独立自由度计数', formulaLatex: 's = 3N - k' },
-  { id: 'fm-2', sectionId: '5.1', prompt: '速度基本引理 1（消点公式）', formulaLatex: '\\frac{\\partial\\mathbf{v}_i}{\\partial\\dot{q}_\\alpha} = \\frac{\\partial\\mathbf{r}_i}{\\partial q_\\alpha}' },
-  { id: 'fm-3', sectionId: '5.2', prompt: '理想约束的定义（约束反力虚功为零）', formulaLatex: '\\sum_{i=1}^N \\mathbf{N}_i\\cdot\\delta\\mathbf{r}_i = 0' },
-  { id: 'fm-4', sectionId: '5.2', prompt: '虚功原理与广义力平衡条件', formulaLatex: 'Q_\\alpha = \\sum_i \\mathbf{F}_i\\cdot\\frac{\\partial\\mathbf{r}_i}{\\partial q_\\alpha} = 0' },
-  { id: 'fm-5', sectionId: '5.3', prompt: '保守完整系拉格朗日方程', formulaLatex: '\\frac{d}{dt}\\!\\left(\\frac{\\partial L}{\\partial\\dot{q}_\\alpha}\\right) - \\frac{\\partial L}{\\partial q_\\alpha} = 0' },
-  { id: 'fm-6', sectionId: '5.3', prompt: '广义能量（雅可比积分，区别于 E）', formulaLatex: 'h = T_2 - T_0 + V' },
-  { id: 'fm-7', sectionId: '5.3', prompt: '冲击运动的拉格朗日方程', formulaLatex: '\\Delta p_\\alpha = Q_\\alpha^*' },
-  { id: 'fm-8', sectionId: '5.4', prompt: '多自由度小振动久期方程', formulaLatex: '\\det\\!\\left(V_{\\alpha\\beta} - \\omega^2 T_{\\alpha\\beta}\\right) = 0' },
-  { id: 'fm-9', sectionId: '5.4', prompt: '简正坐标彻底解耦后的谐振方程', formulaLatex: '\\ddot{Q}_k + \\omega_k^2 Q_k = 0' },
-  { id: 'fm-10', sectionId: '5.5', prompt: '勒让德变换（速度换动量）', formulaLatex: 'H(q,p,t) = \\sum p_\\alpha\\dot{q}_\\alpha - L' },
-  { id: 'fm-11', sectionId: '5.5', prompt: '哈密顿正则方程组（一正一负）', formulaLatex: '\\dot{q}_\\alpha = \\frac{\\partial H}{\\partial p_\\alpha},\\; \\dot{p}_\\alpha = -\\frac{\\partial H}{\\partial q_\\alpha}' },
-  { id: 'fm-12', sectionId: '5.6', prompt: '力学量全时间导数的泊松形式', formulaLatex: '\\frac{df}{dt} = \\frac{\\partial f}{\\partial t} + \\{f, H\\}' },
-  { id: 'fm-13', sectionId: '5.6', prompt: '三维角动量泊松代数（泊松定理范例）', formulaLatex: '\\{L_x, L_y\\} = L_z' },
-  { id: 'fm-14', sectionId: '5.7', prompt: '哈密顿平稳作用量原理', formulaLatex: '\\delta S = \\delta\\int_{t_1}^{t_2} L\\,dt = 0' },
+  { id: 'fm-1', sectionId: '5.1', prompt: '【作业 1】过原点单位方向轴的转动惯量', formulaLatex: 'I_u = \\mathbf{e}_u^T \\hat{I}\\,\\mathbf{e}_u' },
+  { id: 'fm-2', sectionId: '5.1', prompt: '【作业 1】欧拉角本体系 z 轴角速度分量', formulaLatex: '\\omega_z = \\dot{\\varphi}\\cos\\theta + \\dot{\\psi}' },
+  { id: 'fm-3', sectionId: '5.2', prompt: '【作业 2·1.8】连续体达朗贝尔原理（注意负号！）', formulaLatex: '\\int_m (d\\mathbf{F} - dm\\,\\ddot{\\mathbf{r}})\\cdot\\delta\\mathbf{r} = 0' },
+  { id: 'fm-4', sectionId: '5.2', prompt: '【作业 2·1.8/1.13】均匀细直棒圆锥摆周期', formulaLatex: 'T = 2\\pi\\sqrt{\\frac{2l\\cos\\theta}{3g}}' },
+  { id: 'fm-5', sectionId: '5.2', prompt: '【作业 2·1.9】靠墙搭钉均匀直棒的平衡角', formulaLatex: '\\sin^3\\theta = \\frac{2d}{l}' },
+  { id: 'fm-6', sectionId: '5.2', prompt: '【作业 3·问答 2】冗余坐标拉格朗日乘子方程', formulaLatex: 'G_m + \\sum_{j=1}^l \\lambda_j\\frac{\\partial f_j}{\\partial u_m} = 0' },
+  { id: 'fm-7', sectionId: '5.3', prompt: '保守完整系拉格朗日方程', formulaLatex: '\\frac{d}{dt}\\!\\left(\\frac{\\partial L}{\\partial\\dot{q}_\\alpha}\\right) - \\frac{\\partial L}{\\partial q_\\alpha} = 0' },
+  { id: 'fm-8', sectionId: '5.3', prompt: '【作业 3·1.25】旋转抛物面 R²=2pz 平衡转速', formulaLatex: '\\omega = \\sqrt{\\frac{g}{p}}' },
+  { id: 'fm-9', sectionId: '5.3', prompt: '【作业 3·1.38】广义能量积分（雅可比积分）', formulaLatex: 'h = \\sum_\\alpha \\dot{q}_\\alpha\\frac{\\partial L}{\\partial\\dot{q}_\\alpha} - L = T_2 - T_0 + V' },
+  { id: 'fm-10', sectionId: '5.4', prompt: '多自由度小振动久期方程', formulaLatex: '\\det\\!\\left(V_{\\alpha\\beta} - \\omega^2 T_{\\alpha\\beta}\\right) = 0' },
+  { id: 'fm-11', sectionId: '5.4', prompt: '【作业 4·问答 2】瑞利耗散函数与能量损耗率', formulaLatex: '\\frac{dE}{dt} = -2\\mathcal{F},\\quad Q_{\\alpha,\\text{damp}} = -\\frac{\\partial\\mathcal{F}}{\\partial\\dot{q}_\\alpha}' },
+  { id: 'fm-12', sectionId: '5.4', prompt: '【作业 4·2.8】异号电荷双单摆反相频率平方', formulaLatex: '\\omega_2^2 \\simeq \\frac{g}{l} - \\frac{q^2}{\\pi\\varepsilon_0 m d^3}' },
+  { id: 'fm-13', sectionId: '5.4', prompt: '【作业 4·2.9】秩 1 横向刚度矩阵唯一非零根', formulaLatex: '\\omega_\\perp^2 = \\operatorname{Tr}(M^{-1}K_y)' },
+  { id: 'fm-14', sectionId: '5.5', prompt: '勒让德变换与哈密顿正则方程', formulaLatex: 'H = \\sum p_\\alpha\\dot{q}_\\alpha - L,\\; \\dot{q}_\\alpha = \\frac{\\partial H}{\\partial p_\\alpha},\\; \\dot{p}_\\alpha = -\\frac{\\partial H}{\\partial q_\\alpha}' },
+  { id: 'fm-15', sectionId: '5.5', prompt: '【作业 5·3.3】相对论粒子哈密顿量', formulaLatex: 'H = \\sqrt{m_0^2 c^4 + p^2 c^2} + V(\\mathbf{r}, t)' },
+  { id: 'fm-16', sectionId: '5.5', prompt: '【作业 5·3.12】劳斯函数定义（消循环速度）', formulaLatex: 'R = \\sum p_\\beta\\dot{q}_\\beta - L' },
+  { id: 'fm-17', sectionId: '5.6', prompt: '【作业 6】泊松括号乘积律（莱布尼茨律）', formulaLatex: '[u, vw] = [u, v]w + v[u, w]' },
+  { id: 'fm-18', sectionId: '5.6', prompt: '力学量全时间导数的泊松形式', formulaLatex: '\\frac{df}{dt} = \\frac{\\partial f}{\\partial t} + [f, H]' },
+  { id: 'fm-19', sectionId: '5.7', prompt: '【作业 3·问答 3】哈密顿原理（切记带 δ！）', formulaLatex: '\\delta S = \\delta\\int_{t_1}^{t_2} L\\,dt = 0' },
+  { id: 'fm-20', sectionId: '5.7', prompt: '【作业 3·1.15】圆柱面上一般短程线（螺旋线）', formulaLatex: 'z = C_1\\theta + C_2' },
 ];
 
 export interface SprintDayPlan {
@@ -1194,61 +1200,70 @@ export interface SprintDayPlan {
   label: string;
   focusTitle: string;
   targetSections: SectionId[];
+  targetHwSets: (1 | 2 | 3 | 4 | 5 | 6)[];
   reviewNote: string;
 }
 
 /**
- * 7 天期末速通节奏规划（与 6h → 1d → 2d → 4d 艾宾浩斯保鲜曲线严格契合）
+ * 7 天期末原题速通节奏规划（精确对应第 1–6 次作业 28 道抽考原题 + 6h → 1d → 2d → 4d 保鲜）
  */
 export const SEVEN_DAY_PLAN: SprintDayPlan[] = [
   {
     day: 1,
     label: 'Day 1',
-    focusTitle: '约束、自由度与虚功消元',
-    targetSections: ['5.1', '5.2'],
-    reviewNote: '睡前 6 小时做 2 分钟保鲜速测，锁死“实功 vs 虚功”',
+    focusTitle: '作业 1（刚体 3 题）+ 作业 2（虚功/达朗贝尔 6 题）',
+    targetSections: ['5.1', '5.2', '5.3'],
+    targetHwSets: [1, 2],
+    reviewNote: '攻克惯量张量、1.8 达朗贝尔纠错与 1.9 钉墙平衡，6 小时后保鲜',
   },
   {
     day: 2,
     label: 'Day 2',
-    focusTitle: '拉格朗日方程与 h ≠ E 压轴核心',
-    targetSections: ['5.3'],
-    reviewNote: '攻克旋转圆环 & 可动斜面微练兵，顺手保鲜 §5.1–§5.2',
+    focusTitle: '作业 3（守恒律/抛物面/变分/能量积分 7 题）',
+    targetSections: ['5.2', '5.3', '5.7'],
+    targetHwSets: [3],
+    reviewNote: '彻底拿下 1.15 短程线、1.25 抛物面模型辨析与 1.38 严格证明',
   },
   {
     day: 3,
     label: 'Day 3',
-    focusTitle: '小振动稳定性与简正频率',
+    focusTitle: '作业 4（小振动/带电双摆 2.8/三原子 2.9）',
     targetSections: ['5.4'],
-    reviewNote: '练熟 2×2 久期方程与海森正定，复盘 Day 2 拉氏核心',
+    targetHwSets: [4],
+    reviewNote: '练熟耗散函数、弱库仑系数 4 与秩 1 矩阵求迹秒杀法，保鲜前两天',
   },
   {
     day: 4,
     label: 'Day 4',
-    focusTitle: '哈密顿正则方程与泊松括号',
-    targetSections: ['5.5', '5.6'],
-    reviewNote: '掌握勒让德消速度 + 莱布尼茨律速算角动量括号',
+    focusTitle: '作业 5（相对论/3.6/螺旋线 3.9/劳斯 3.12）',
+    targetSections: ['5.5'],
+    targetHwSets: [5],
+    reviewNote: '熟练勒让德消速度、3.3 严密推导与 3.12 劳斯降维防反号',
   },
   {
     day: 5,
     label: 'Day 5',
-    focusTitle: '哈密顿原理闭环 + 前四节回炉',
-    targetSections: ['5.7'],
-    reviewNote: '亲手走完 δS=0 分部积分，把到期章节全部保鲜到 100%',
+    focusTitle: '作业 6（泊松括号 2 大题）+ 12 处原答案排雷二刷',
+    targetSections: ['5.6'],
+    targetHwSets: [6],
+    reviewNote: '背熟莱布尼茨律 5 性质与复合 H 证明，专刷所有“原答案纠错题”',
   },
   {
     day: 6,
     label: 'Day 6',
-    focusTitle: '错题清零 + 闪电配对 + 首次摸底考',
+    focusTitle: '错题清零 + 期末原题 10 题抽考模拟',
     targetSections: ['5.1', '5.2', '5.3', '5.4', '5.5', '5.6', '5.7'],
-    reviewNote: '把错题本刷空，跑 1 局 10 题期末模拟考锁定薄弱环节',
+    targetHwSets: [1, 2, 3, 4, 5, 6],
+    reviewNote: '清空错题本，跑 2 局期末原题抽考模拟 + 闪电配对抓残余盲区',
   },
   {
     day: 7,
     label: 'Day 7',
-    focusTitle: '考前总保鲜 + 冲刺满血通关',
+    focusTitle: '考前 28 题总保鲜 + 闭卷默写冲刺',
     targetSections: ['5.1', '5.2', '5.3', '5.4', '5.5', '5.6', '5.7'],
-    reviewNote: '全章记忆保鲜 + 2 局公式闪电配对，稳稳进考场！',
+    targetHwSets: [1, 2, 3, 4, 5, 6],
+    reviewNote: '按 28 题清单快速默写每题起手式与防扣分红线，稳稳进考场！',
   },
 ];
+
 

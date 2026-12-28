@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, Box, Search } from 'lucide-react';
+import { ArrowUpRight, Box, FlaskConical, Search } from 'lucide-react';
 import { MODELS_REGISTRY } from '../../data/modelsRegistry';
 import { SectionId } from '../../types/curriculum';
 import { MathText } from '../math/MathFormula';
+import { ExamLabTab } from '../../simulations/ExamOriginalsLab';
 
 interface ModelsOverviewProps {
   onJumpToModel: (sectionId: SectionId, anchorId: string) => void;
+  onOpenExamLab: (tab?: ExamLabTab) => void;
 }
 
 const SECTION_FILTERS: { id: 'all' | SectionId; label: string }[] = [
@@ -19,7 +21,7 @@ const SECTION_FILTERS: { id: 'all' | SectionId; label: string }[] = [
   { id: '5.7', label: '§5.7 变分原理' },
 ];
 
-export const ModelsOverview: React.FC<ModelsOverviewProps> = ({ onJumpToModel }) => {
+export const ModelsOverview: React.FC<ModelsOverviewProps> = ({ onJumpToModel, onOpenExamLab }) => {
   const [filterSec, setFilterSec] = useState<'all' | SectionId>('all');
   const [search, setSearch] = useState('');
 
@@ -37,14 +39,57 @@ export const ModelsOverview: React.FC<ModelsOverviewProps> = ({ onJumpToModel })
     <div className="mx-auto max-w-[1040px] px-5 py-10 sm:px-8">
       <div className="mb-8 border-b border-[#E2E8F0] pb-6">
         <div className="text-[12px] font-semibold uppercase tracking-widest text-[#4F6D9A]">
-          Interactive Atlas · §5.1–§5.7
+          Interactive Atlas · 期末原题实验室 & §5.1–§5.7
         </div>
         <h1 className="mt-1.5 text-[26px] font-bold tracking-tight text-[#0F172A]">
-          全部交互模型总览
+          全部交互模型总览（12 套数值实验室）
         </h1>
-        <p className="mt-2 max-w-[700px] text-[14.5px] text-[#475569]">
-          覆盖周衍柏《理论力学教程（第5版）》第五章正则变换前全部 7 节、11 个真实数值求解的交互实验模型（包含 4 个 Three.js 三维空间几何模型），点击任意卡片直达对应章节交互区。
+        <p className="mt-2 max-w-[740px] text-[14.5px] text-[#475569]">
+          包含专为你的 6 次作业打造的 <strong>「期末原题专属实验室」</strong>，以及第五章全部 7 节、11 个真实数值求解的交互实验模型。
         </p>
+
+        {/* 置顶：期末原题专属实验室快捷入口 */}
+        <div className="mt-5 rounded-xl border border-[#DBEAFE] bg-[#F8FAFF] p-4 sm:p-5">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded bg-[#0F172A] px-2 py-0.5 text-[11px] font-semibold text-white">
+                  <FlaskConical className="h-3 w-3" /> 新增 · 作业原题专属
+                </span>
+                <span className="text-[12px] font-semibold text-[#2E486E]">覆盖作业 1–4 六大核心原题</span>
+              </div>
+              <h2 className="mt-1.5 text-[16px] font-bold text-[#0F172A]">
+                期末原题交互实验室：欧拉角 · 三质点惯量张量 · 圆锥棒 · 钉墙棒 · 旋转抛物面 · 带电双摆
+              </h2>
+              <p className="mt-1 text-[13px] text-[#475569]">
+                直观验证 <MathText text={'$\\omega_z \\equiv 0$、$I_u = 23ma^2$、1.8 周期公式、1.9 势能峰、1.25 光滑面 vs 强迫丝稳定性与 2.8 异号电荷反相减速！'} />
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => onOpenExamLab('rigid')}
+                className="rounded-md bg-[#0F172A] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#1E293B] cursor-pointer"
+              >
+                作业 1 刚体 →
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenExamLab('rod')}
+                className="rounded-md border border-[#4F6D9A] bg-white px-3 py-1.5 text-[12px] font-medium text-[#1E3A5F] hover:bg-[#EFF6FF] cursor-pointer"
+              >
+                作业 2 直棒 →
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenExamLab('paraboloid')}
+                className="rounded-md border border-[#4F6D9A] bg-white px-3 py-1.5 text-[12px] font-medium text-[#1E3A5F] hover:bg-[#EFF6FF] cursor-pointer"
+              >
+                作业 3/4 抛物面 & 双摆 →
+              </button>
+            </div>
+          </div>
+        </div>
 
         {/* 筛选与搜索 */}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">

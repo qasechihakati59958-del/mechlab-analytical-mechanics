@@ -16,20 +16,24 @@ import {
 import {
   ChapterSection,
   DerivationBox,
+  ExamProblem,
   ExamplePresetPayload,
   SectionId,
 } from '../../types/curriculum';
 import { SECTION_PEDAGOGY } from '../../data/beginnerGuide';
+import { getExamProblemsBySection } from '../../data/examProblems';
 import { SectionMasteryBreakdown } from '../../hooks/useMasteryStore';
 import { MathFormula, MathText } from '../math/MathFormula';
 import { ExampleCard } from '../interactive/ExampleCard';
+import { ExamProblemCard } from '../learning/ExamProblemCard';
 import { FormulaAnatomy } from '../learning/FormulaAnatomy';
 import {
   FeynmanOpeningPuzzle,
   FeynmanDeepDiveCard,
 } from '../learning/FeynmanBlocks';
 import { SingleSimulation } from '../../simulations';
-import { ArenaTab } from './MasteryArenaView';
+import { ArenaTab, ExamFilter } from './MasteryArenaView';
+import { ExamLabTab } from '../../simulations/ExamOriginalsLab';
 
 interface KnowledgeViewProps {
   section: ChapterSection;
@@ -37,6 +41,9 @@ interface KnowledgeViewProps {
   activePreset: { nonce: number; payload: ExamplePresetPayload } | null;
   sectionMastery: SectionMasteryBreakdown;
   experimentDone: Record<string, { betPicked?: number; correctBet?: boolean }>;
+  examMastered: Record<string, boolean>;
+  examCheckSolved: Record<string, boolean>;
+  importNonce: number;
   onRecordExperimentStep: (
     modelId: string,
     stepNumber: number,
@@ -44,9 +51,21 @@ interface KnowledgeViewProps {
     correctBet?: boolean
   ) => void;
   onToggleComplete: (sectionId: SectionId, forceTrue?: boolean) => void;
+  onToggleExamMastered: (problemId: string) => void;
+  onAnswerExamCheckStep: (
+    problemId: string,
+    stepIdx: number,
+    isCorrect: boolean,
+    totalSteps: number
+  ) => void;
   onApplyPreset: (preset: ExamplePresetPayload) => void;
   onSelectSection: (sectionId: SectionId, anchorId?: string) => void;
-  onJumpToArena: (sectionId: SectionId, tab?: ArenaTab) => void;
+  onJumpToArena: (opts?: {
+    sectionId?: SectionId;
+    tab?: ArenaTab;
+    hwFilter?: ExamFilter;
+    labTab?: ExamLabTab;
+  }) => void;
 }
 
 /** 可折叠的教材核心推导卡片 */
@@ -89,9 +108,8 @@ const CollapsibleDerivation: React.FC<{ derivation: DerivationBox }> = ({ deriva
 };
 
 /**
- * 右侧清爽主阅读区（v0.2.0）：
- * 专注高质量阅读与“先下注后验证”交互实验，所有测验、手算练兵、复述和记忆保鲜统一收进「闯关中心」，
- * 页眉与页底提供本节实时做题掌握度与一键直达入口。
+ * 右侧清爽主阅读区（v0.3.0）：
+ * 专注高质量阅读与“先下注后验证”交互实验，每节底部同步挂载对应的期末抽考原题精讲卡片。
  */
 export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
   section,
@@ -99,8 +117,13 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
   activePreset,
   sectionMastery,
   experimentDone,
+  examMastered,
+  examCheckSolved,
+  importNonce,
   onRecordExperimentStep,
   onToggleComplete,
+  onToggleExamMastered,
+  onAnswerExamCheckStep,
   onApplyPreset,
   onSelectSection,
   onJumpToArena,
@@ -108,6 +131,16 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
   const [beginnerMode, setBeginnerMode] = useState(true);
   const pedagogy = SECTION_PEDAGOGY[section.id];
   const isCompleted = sectionMastery.isMastered;
+  const mappedExamProblems = getExamProblemsBySection(section.id);
+  const mappedExamDone = mappedExamProblems.filter((p) => Boolean(examMastered[p.id])).length;
+
+  const handleJumpFromExamSim = (sim: NonNullable<ExamProblem['linkedSim']>) => {
+    if (sim.type === 'exam-lab') {
+      onJumpToArena({ tab: 'exam-bank', labTab: sim.labTab ?? 'rigid' });
+    } else if (sim.sectionId) {
+      onSelectSection(sim.sectionId, sim.anchorId);
+    }
+  };
 
   const currentIdx = allSections.findIndex((s) => s.id === section.id);
   const prevSection = currentIdx > 0 ? allSections[currentIdx - 1] : null;
@@ -140,10 +173,27 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
             <span className="font-mono font-semibold">{section.code}</span>
             <span className="text-[#CBD5E1]">/</span>
             <span>周衍柏《理论力学教程（第5版）》第五章</span>
+            {mappedExamProblems.length > 0 && (
+              <a
+                href={`#section-exam-spotlight-${section.id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  document
+                    .getElementById(`section-exam-spotlight-${section.id}`)
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                className="inline-flex items-center gap-1 rounded-full border border-[#FECDD3] bg-[#FFF1F2] px-2 py-0.5 text-[11px] font-semibold text-[#BE123C] hover:bg-[#FFE4E6]"
+              >
+                <span>🎯 本节含 {mappedExamProblems.length} 道期末原题（已会 {mappedExamDone}/{mappedExamProblems.length}）</span>
+              </a>
+            )}
             <button
               type="button"
               onClick={() =>
-                onJumpToArena(section.id, sectionMastery.isDueForReview ? 'review' : 'section')
+                onJumpToArena({
+                  sectionId: section.id,
+                  tab: sectionMastery.isDueForReview ? 'review' : 'section',
+                })
               }
               className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
                 sectionMastery.isDueForReview
@@ -315,7 +365,7 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
                   ) : (
                     <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#4F6D9A]" />
                   )}
-                  <div>
+                  <div className="min-w-0 flex-1 overflow-x-auto">
                     <span className="font-semibold">{block.keyNote.title}：</span>
                     <MathText text={block.keyNote.body} />
                   </div>
@@ -360,12 +410,12 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
 
           <div className="mt-3 flex items-start gap-2 rounded border border-[#CCFBF1] bg-[#F0FDFA] px-3 py-2 text-[12.5px] leading-relaxed text-[#0F766E]">
             <Compass className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <div>
+            <div className="min-w-0 flex-1 overflow-x-auto">
               <MathText text={pedagogy.solveTemplate.limitSanityCheck} />
             </div>
           </div>
 
-          <div className="mt-2 rounded border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-[12.5px] leading-relaxed text-[#78350F]">
+          <div className="mt-2 overflow-x-auto rounded border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-[12.5px] leading-relaxed text-[#78350F]">
             <MathText text={pedagogy.solveTemplate.pitfallWarning} />
           </div>
         </section>
@@ -376,12 +426,52 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
         <FeynmanDeepDiveCard key={`deep-${section.id}`} data={pedagogy.feynmanDeepDive} />
       )}
 
+      {/* 本节对应的期末抽考原题精讲（直接从上传作业原题映射 + 已排雷纠错） */}
+      {mappedExamProblems.length > 0 && (
+        <section
+          id={`section-exam-spotlight-${section.id}`}
+          className="mt-8 scroll-mt-20 rounded-xl border border-[#FECDD3]/80 bg-[#FFFBFB] p-4 sm:p-5"
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-[11.5px] font-semibold uppercase tracking-wider text-[#BE123C]">
+                Exam Originals · 直接抽考原题
+              </div>
+              <h2 className="mt-0.5 text-[16.5px] font-bold tracking-tight text-[#0F172A]">
+                🎯 {section.code} 对应的期末作业原题（已会 {mappedExamDone}/{mappedExamProblems.length} 题）
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => onJumpToArena({ tab: 'exam-bank', hwFilter: 'all' })}
+              className="inline-flex items-center gap-1 rounded-md border border-[#FECDD3] bg-white px-2.5 py-1 text-[12px] font-medium text-[#BE123C] hover:bg-[#FFF1F2] cursor-pointer"
+            >
+              <span>查看全部 28 道原题</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <div className="space-y-3">
+            {mappedExamProblems.map((prob) => (
+              <ExamProblemCard
+                key={`${prob.id}-${importNonce}`}
+                problem={prob}
+                isMastered={Boolean(examMastered[prob.id])}
+                checkSolved={examCheckSolved}
+                onToggleMastered={onToggleExamMastered}
+                onAnswerCheckStep={onAnswerExamCheckStep}
+                onJumpToSim={handleJumpFromExamSim}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* 典型例题区（支持渐进式逐步提示） */}
       {section.examples.length > 0 && (
         <section className="mt-8">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[16.5px] font-semibold tracking-tight text-[#0F172A]">
-              典型例题与逐步推演
+              教材典型例题与逐步推演
             </h2>
             <span className="text-[12px] text-[#94A3B8]">
               可先看第 1 步思路提示再自己算 · 支持参数联动上方模型
@@ -401,11 +491,11 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
               <div className="flex flex-wrap items-center gap-2 text-[14.5px] font-semibold text-[#0F172A]">
                 <Target className="h-4 w-4 text-[#4F6D9A]" />
                 <span>
-                  读完 {section.code} {section.title} 了？去闯关中心检验真掌握！
+                  读完 {section.code} {section.title} 了？去闯关中心刷原题并检验真掌握！
                 </span>
               </div>
               <p className="text-[12.5px] text-[#475569]">
-                当前做题掌握度：
+                本节做题掌握度：
                 <strong className="font-mono text-[#0F172A]"> {sectionMastery.percent}% </strong>
                 （概念自测 {sectionMastery.quizDone}/{sectionMastery.quizTotal} · 期末手算微练兵{' '}
                 {sectionMastery.drillStepsDone}/{sectionMastery.drillStepsTotal} 步；达 80% 自动开启 7 天记忆保鲜）
@@ -415,7 +505,7 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => onJumpToArena(section.id, 'section')}
+                onClick={() => onJumpToArena({ sectionId: section.id, tab: 'section' })}
                 className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md bg-[#0F172A] px-3.5 py-1.5 text-[12.5px] font-medium text-white hover:bg-[#1E293B] cursor-pointer"
               >
                 <Target className="h-3.5 w-3.5" />

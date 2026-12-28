@@ -32,14 +32,14 @@ const NAV_ITEMS: {
   mobileLabel: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { id: 'guide', label: '零基础入门', mobileLabel: '入门', icon: Compass },
+  { id: 'guide', label: '备考总览', mobileLabel: '总览', icon: Compass },
+  { id: 'arena', label: '期末原题闯关', mobileLabel: '原题', icon: Target },
   { id: 'knowledge', label: '知识库', mobileLabel: '知识库', icon: BookOpen },
-  { id: 'arena', label: '闯关中心', mobileLabel: '闯关', icon: Target },
-  { id: 'overview', label: '全部模型', mobileLabel: '模型', icon: LayoutGrid },
+  { id: 'overview', label: '交互模型', mobileLabel: '模型', icon: LayoutGrid },
   { id: 'symbols', label: '符号速查', mobileLabel: '符号', icon: Sigma },
 ];
 
-/** 顶部极简学术导航栏（v0.2.0：加入闯关中心、XP 胶囊与一键静音切换，适配桌面/平板/手机） */
+/** 顶部极简学术导航栏（v0.3.0：聚焦 28 道期末抽考原题，保持清爽布局与移动端适配） */
 export const TopNav: React.FC<TopNavProps> = ({
   activeView,
   onViewChange,
@@ -91,7 +91,7 @@ export const TopNav: React.FC<TopNavProps> = ({
 
         <button
           type="button"
-          onClick={() => onViewChange('knowledge')}
+          onClick={() => onViewChange('guide')}
           className="flex items-center gap-2 text-left cursor-pointer min-w-0"
         >
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#0F172A] text-white">
@@ -105,20 +105,20 @@ export const TopNav: React.FC<TopNavProps> = ({
             <span className="text-[15px] font-semibold tracking-tight text-[#0F172A]">
               MechLab
             </span>
-            <span className="hidden sm:inline rounded bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#4F6D9A]">
-              v0.2.0
+            <span className="hidden lg:inline rounded bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#4F6D9A]">
+              v0.3.0
             </span>
             <span className="hidden xl:inline text-[#CBD5E1]">·</span>
             <span className="hidden xl:inline truncate text-[13px] font-medium text-[#475569]">
-              周衍柏《理论力学》第五章
+              理论力学期末原题定制版
             </span>
           </div>
         </button>
       </div>
 
       {/* 中间/右侧导航 + 紧凑 XP 与静音开关（>= md 显示顶栏导航，< md 交由固定 5 格底栏） */}
-      <div className="flex h-full items-center gap-2 md:gap-4">
-        <nav className="hidden md:flex h-full items-center gap-2 lg:gap-4" aria-label="主视图切换">
+      <div className="flex h-full shrink-0 items-center gap-1.5 lg:gap-4">
+        <nav className="hidden md:flex h-full items-center gap-1.5 lg:gap-4" aria-label="主视图切换">
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
             const isActive = activeView === id;
             const showAlert = id === 'arena' && arenaAlertCount > 0;
@@ -128,13 +128,13 @@ export const TopNav: React.FC<TopNavProps> = ({
                 type="button"
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => onViewChange(id)}
-                className={`relative flex h-full items-center gap-1.5 px-1.5 text-[13px] whitespace-nowrap transition-colors cursor-pointer ${
+                className={`relative flex h-full items-center gap-1 lg:gap-1.5 px-1 lg:px-1.5 text-[12.5px] lg:text-[13px] whitespace-nowrap transition-colors cursor-pointer ${
                   isActive
                     ? 'font-semibold text-[#0F172A]'
                     : 'font-normal text-[#64748B] hover:text-[#0F172A]'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="hidden lg:inline h-3.5 w-3.5 shrink-0" />
                 <span>{label}</span>
                 {showAlert && (
                   <span className="rounded-full bg-[#FEF3C7] px-1.5 py-[1px] font-mono text-[10px] font-bold text-[#B45309]">
@@ -149,12 +149,12 @@ export const TopNav: React.FC<TopNavProps> = ({
           })}
         </nav>
 
-        <div className="flex items-center gap-1.5 md:border-l md:border-[#E2E8F0] md:pl-2">
+        <div className="flex shrink-0 items-center gap-1.5 md:border-l md:border-[#E2E8F0] md:pl-2">
           <button
             type="button"
             onClick={() => onViewChange('arena')}
-            title="查看 XP 与 7 天期末通关中心"
-            className="inline-flex h-8 items-center gap-1 rounded-full border border-[#FDE68A] bg-[#FFFDF5] px-2.5 font-mono text-[11.5px] font-semibold text-[#A16207] hover:bg-[#FEF3C7]/60 cursor-pointer"
+            title="查看 XP 与期末原题闯关中心"
+            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#FDE68A] bg-[#FFFDF5] px-2.5 font-mono text-[11.5px] font-semibold text-[#A16207] hover:bg-[#FEF3C7]/60 cursor-pointer"
           >
             <span>{xp} XP</span>
           </button>
@@ -164,7 +164,7 @@ export const TopNav: React.FC<TopNavProps> = ({
             onClick={onToggleSound}
             title={soundEnabled ? '关闭交互提示音' : '开启柔和交互提示音'}
             aria-label={soundEnabled ? '关闭交互提示音' : '开启柔和交互提示音'}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:text-[#0F172A] cursor-pointer"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:text-[#0F172A] cursor-pointer"
           >
             {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5 text-[#94A3B8]" />}
           </button>

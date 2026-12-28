@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mechlab-ch5-v0.2.0';
+const CACHE_NAME = 'mechlab-ch5-v0.3.0';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

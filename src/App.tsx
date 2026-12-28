@@ -6,18 +6,28 @@ import { TopNav, BottomNav } from './components/layout/TopNav';
 import { SidebarTree } from './components/layout/SidebarTree';
 import { StartHereView } from './components/views/StartHereView';
 import { KnowledgeView } from './components/views/KnowledgeView';
-import { MasteryArenaView, ArenaTab } from './components/views/MasteryArenaView';
+import { MasteryArenaView, ArenaTab, ExamFilter } from './components/views/MasteryArenaView';
 import { ModelsOverview } from './components/views/ModelsOverview';
 import { SymbolsCheatSheet } from './components/views/SymbolsCheatSheet';
+import { ExamLabTab } from './simulations/ExamOriginalsLab';
 
 export const App: React.FC = () => {
   const mastery = useMasteryStore();
   const [activeView, setActiveView] = useState<MainView>('guide');
   const [activeSectionId, setActiveSectionId] = useState<SectionId>('5.1');
   const [activeSubsectionId, setActiveSubsectionId] = useState<string | undefined>('5.1.1');
-  const [arenaTarget, setArenaTarget] = useState<{ sectionId: SectionId; tab: ArenaTab }>({
+  const arenaNavNonceRef = useRef(0);
+  const [arenaTarget, setArenaTarget] = useState<{
+    sectionId: SectionId;
+    tab: ArenaTab;
+    hwFilter?: ExamFilter;
+    labTab?: ExamLabTab;
+    nonce: number;
+  }>({
     sectionId: '5.1',
-    tab: 'section',
+    tab: 'exam-bank',
+    hwFilter: 'all',
+    nonce: 0,
   });
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
@@ -47,11 +57,16 @@ export const App: React.FC = () => {
     if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current);
     if (anchorId) {
       const sec = CHAPTER_SECTIONS.find((s) => s.id === sectionId);
-      const sub = sec?.subsections.find((s) => s.anchorId === anchorId);
-      setActiveSubsectionId(sub?.id);
+      const sub =
+        sec?.subsections.find((s) => s.anchorId === anchorId) ??
+        sec?.subsections.find(
+          (s) => s.id === sec.principles.find((p) => p.embedModelId === anchorId)?.subsectionId
+        );
+      setActiveSubsectionId(sub?.id ?? sec?.subsections[0]?.id);
       scrollTimerRef.current = window.setTimeout(() => {
         const el = document.getElementById(anchorId);
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        else window.scrollTo({ top: 0, behavior: 'smooth' });
       }, 60);
     } else {
       const sec = CHAPTER_SECTIONS.find((s) => s.id === sectionId);
@@ -60,16 +75,29 @@ export const App: React.FC = () => {
     }
   }, []);
 
-  const handleOpenArena = useCallback((sectionId?: SectionId, tab: ArenaTab = 'section') => {
-    setArenaTarget((prev) => ({
-      sectionId: sectionId ?? prev.sectionId,
-      tab,
-    }));
-    setActiveView('arena');
-    setActivePreset(null);
-    setMobileDrawerOpen(false);
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  }, []);
+  const handleOpenArena = useCallback(
+    (opts?: {
+      sectionId?: SectionId;
+      tab?: ArenaTab;
+      hwFilter?: ExamFilter;
+      labTab?: ExamLabTab;
+    }) => {
+      if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current);
+      arenaNavNonceRef.current += 1;
+      setArenaTarget((prev) => ({
+        sectionId: opts?.sectionId ?? prev.sectionId,
+        tab: opts?.tab ?? 'exam-bank',
+        hwFilter: opts?.hwFilter ?? (opts?.tab === 'exam-bank' || !opts?.tab ? 'all' : prev.hwFilter),
+        labTab: opts?.labTab,
+        nonce: arenaNavNonceRef.current,
+      }));
+      setActiveView('arena');
+      setActivePreset(null);
+      setMobileDrawerOpen(false);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    },
+    []
+  );
 
   const handleApplyPreset = useCallback((preset: ExamplePresetPayload) => {
     presetNonceRef.current += 1;
@@ -85,8 +113,15 @@ export const App: React.FC = () => {
 
   const handleViewChange = useCallback(
     (view: MainView) => {
+      if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current);
       if (view === 'arena') {
-        setArenaTarget({ sectionId: activeSectionId, tab: 'section' });
+        arenaNavNonceRef.current += 1;
+        setArenaTarget({
+          sectionId: activeSectionId,
+          tab: 'exam-bank',
+          hwFilter: 'all',
+          nonce: arenaNavNonceRef.current,
+        });
       }
       setActiveView(view);
       setActivePreset(null);
@@ -119,6 +154,10 @@ export const App: React.FC = () => {
             sectionBreakdowns={mastery.sectionBreakdowns}
             overallPercent={mastery.overallPercent}
             masteredCount={mastery.masteredCount}
+            examMasteredCount={mastery.examMasteredCount}
+            examTotalCount={mastery.examTotalCount}
+            examOverallPercent={mastery.examOverallPercent}
+            hwSetStats={mastery.hwSetStats}
             rankTitle={mastery.rankInfo.current.title}
             dueCount={mastery.dueSections.length}
             onStartSection={(id) => handleSelectSection(id)}
@@ -147,8 +186,13 @@ export const App: React.FC = () => {
               activePreset={activePreset}
               sectionMastery={mastery.sectionBreakdowns[currentSection.id]}
               experimentDone={mastery.state.experimentDone}
+              examMastered={mastery.state.examMastered}
+              examCheckSolved={mastery.state.examCheckSolved}
+              importNonce={mastery.importNonce}
               onRecordExperimentStep={mastery.recordExperimentStep}
               onToggleComplete={mastery.toggleManualComplete}
+              onToggleExamMastered={mastery.toggleExamMastered}
+              onAnswerExamCheckStep={mastery.recordExamCheckStep}
               onApplyPreset={handleApplyPreset}
               onSelectSection={handleSelectSection}
               onJumpToArena={handleOpenArena}
@@ -163,14 +207,20 @@ export const App: React.FC = () => {
             mastery={mastery}
             initialSectionId={arenaTarget.sectionId}
             initialTab={arenaTarget.tab}
-            onJumpToKnowledge={(id) => handleSelectSection(id)}
+            initialHwFilter={arenaTarget.hwFilter}
+            initialLabTab={arenaTarget.labTab}
+            navNonce={arenaTarget.nonce}
+            onJumpToKnowledge={handleSelectSection}
           />
         </main>
       )}
 
       {activeView === 'overview' && (
         <main className="min-h-[calc(100vh-3.5rem)] bg-white pb-20 md:pb-0">
-          <ModelsOverview onJumpToModel={handleSelectSection} />
+          <ModelsOverview
+            onJumpToModel={handleSelectSection}
+            onOpenExamLab={(labTab) => handleOpenArena({ tab: 'exam-bank', labTab: labTab ?? 'rigid' })}
+          />
         </main>
       )}
 
