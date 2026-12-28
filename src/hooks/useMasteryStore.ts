@@ -1,0 +1,848 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CHAPTER_SECTIONS } from '../data/curriculum';
+import { SECTION_PEDAGOGY } from '../data/beginnerGuide';
+import { ARENA_QUESTIONS, GUIDED_DRILLS, getRankForXp } from '../data/masteryData';
+import { SectionId } from '../types/curriculum';
+import { playCorrectSound, playMilestoneSound, playWrongSound } from '../utils/soundFx';
+
+const V2_STORAGE_KEY = 'mechlab_mastery_v2';
+const LEGACY_V1_KEY = 'mechlab_ch5_completed_v1';
+
+/**
+ * 7 天期末冲刺定制艾宾浩斯间隔阶梯（小时）：6h → 24h (1天) → 48h (2天) → 96h (4天)
+ * 7 天内刚好覆盖完整 4 轮黄金巩固周期！
+ */
+export const REVIEW_INTERVALS_HOURS = [6, 24, 48, 96] as const;
+
+const VALID_SECTION_IDS = new Set<SectionId>(CHAPTER_SECTIONS.map((s) => s.id));
+const SECTION_QUIZ_IDS = new Set<string>(
+  CHAPTER_SECTIONS.flatMap((s) => (SECTION_PEDAGOGY[s.id]?.quizzes ?? []).map((q) => q.id))
+);
+const VALID_QUESTION_IDS = new Set<string>([
+  ...ARENA_QUESTIONS.map((q) => q.id),
+  ...Array.from(SECTION_QUIZ_IDS),
+]);
+
+export interface MistakeEntry {
+  id: string;
+  sectionId: SectionId;
+  wrongCount: number;
+  lastSeen: number;
+}
+
+export interface ReviewScheduleEntry {
+  /** 0 -> 6h, 1 -> 1天, 2 -> 2天, 3 -> 4天 */
+  stage: number;
+  lastReviewedAt: number;
+  nextReviewAt: number;
+  /** 最近一次保鲜速测后的基础记忆度（通过=100，未通过=55，避免未通过仍假显 100%） */
+  baseFreshness?: number;
+}
+
+export interface ExamAttemptRecord {
+  date: number;
+  score: number;
+  total: number;
+  perSection: Record<SectionId, { right: number; total: number }>;
+}
+
+export interface MasteryPersistedState {
+  xp: number;
+  combo: number;
+  bestCombo: number;
+  soundEnabled: boolean;
+  /** 实验押注完成记录（趣味与 XP 加分），key: `${modelId}#${stepNumber}` */
+  experimentDone: Record<string, { betPicked?: number; correctBet?: boolean }>;
+  /** 章节概念自测通过记录，key: quiz.id */
+  quizSolved: Record<string, boolean>;
+  /** 分步手算微练兵单步通过记录，key: `${drill.id}#${stepIdx}` */
+  drillStepsSolved: Record<string, boolean>;
+  /** 分步手算微练兵整套完成记录，key: drill.id */
+  drillSolved: Record<string, boolean>;
+  /** 费曼讲台复述自检（趣味加分），key: SectionId */
+  teachBackDone: Record<string, boolean>;
+  /** 自动错题本，key: questionId */
+  mistakeBank: Record<string, MistakeEntry>;
+  /** 7 天艾宾浩斯记忆保鲜计划，key: SectionId */
+  reviewSchedule: Record<string, ReviewScheduleEntry>;
+  bestMatchTimeSec: number | null;
+  matchGamesWon: number;
+  examHistory: ExamAttemptRecord[];
+  manualCompleted: Record<string, boolean>;
+}
+
+export interface SectionMasteryBreakdown {
+  sectionId: SectionId;
+  expDone: number;
+  expTotal: number;
+  quizDone: number;
+  quizTotal: number;
+  drillStepsDone: number;
+  drillStepsTotal: number;
+  drillsDone: number;
+  drillsTotal: number;
+  teachDone: boolean;
+  /** 做题掌握度 0–100（概念自测 40% + 期末手算分步练兵 60%，≥80% 即达标） */
+  percent: number;
+  /** 达到 >= 80%（或手动打卡）视为已掌握 */
+  isMastered: boolean;
+  /** 是否仅由手动标记完成（做题未达 80%） */
+  isManualOnly: boolean;
+  /** 7 天艾宾浩斯记忆保鲜信息 */
+  reviewStage: number | null;
+  freshnessPct: number | null;
+  isDueForReview: boolean;
+  nextReviewLabel: string;
+}
+
+const DEFAULT_STATE: MasteryPersistedState = {
+  xp: 0,
+  combo: 0,
+  bestCombo: 0,
+  soundEnabled: true,
+  experimentDone: {},
+  quizSolved: {},
+  drillStepsSolved: {},
+  drillSolved: {},
+  teachBackDone: {},
+  mistakeBank: {},
+  reviewSchedule: {},
+  bestMatchTimeSec: null,
+  matchGamesWon: 0,
+  examHistory: [],
+  manualCompleted: {},
+};
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function finiteNonNeg(v: unknown, fallback = 0): number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback;
+}
+
+function sanitizeBoolMap(v: unknown): Record<string, boolean> {
+  if (!isPlainObject(v)) return {};
+  const out: Record<string, boolean> = {};
+  for (const [k, val] of Object.entries(v)) {
+    if (val === true) out[k] = true;
+  }
+  return out;
+}
+
+function sanitizePersistedState(raw: unknown): MasteryPersistedState | null {
+  if (!isPlainObject(raw)) return null;
+  if (typeof raw.xp !== 'number' || !Number.isFinite(raw.xp) || raw.xp < 0) return null;
+
+  const experimentDone: MasteryPersistedState['experimentDone'] = {};
+  if (isPlainObject(raw.experimentDone)) {
+    for (const [k, val] of Object.entries(raw.experimentDone)) {
+      if (isPlainObject(val)) {
+        experimentDone[k] = {
+          betPicked:
+            typeof val.betPicked === 'number' && Number.isInteger(val.betPicked) && val.betPicked >= 0
+              ? val.betPicked
+              : undefined,
+          correctBet: typeof val.correctBet === 'boolean' ? val.correctBet : undefined,
+        };
+      }
+    }
+  }
+
+  const mistakeBank: Record<string, MistakeEntry> = {};
+  if (isPlainObject(raw.mistakeBank)) {
+    for (const [k, val] of Object.entries(raw.mistakeBank)) {
+      if (
+        VALID_QUESTION_IDS.has(k) &&
+        isPlainObject(val) &&
+        typeof val.sectionId === 'string' &&
+        VALID_SECTION_IDS.has(val.sectionId as SectionId)
+      ) {
+        mistakeBank[k] = {
+          id: k,
+          sectionId: val.sectionId as SectionId,
+          wrongCount: Math.max(1, Math.floor(finiteNonNeg(val.wrongCount, 1))),
+          lastSeen: finiteNonNeg(val.lastSeen, Date.now()),
+        };
+      }
+    }
+  }
+
+  const reviewSchedule: Record<string, ReviewScheduleEntry> = {};
+  if (isPlainObject(raw.reviewSchedule)) {
+    for (const [k, val] of Object.entries(raw.reviewSchedule)) {
+      if (VALID_SECTION_IDS.has(k as SectionId) && isPlainObject(val)) {
+        const stageRaw = finiteNonNeg(val.stage, 0);
+        const stage = Math.max(0, Math.min(Math.floor(stageRaw), REVIEW_INTERVALS_HOURS.length - 1));
+        const lastReviewedAt = finiteNonNeg(val.lastReviewedAt, Date.now());
+        const nextReviewAt = finiteNonNeg(
+          val.nextReviewAt,
+          lastReviewedAt + REVIEW_INTERVALS_HOURS[stage] * 3600 * 1000
+        );
+        const baseFreshness =
+          typeof val.baseFreshness === 'number' &&
+          Number.isFinite(val.baseFreshness) &&
+          val.baseFreshness >= 15 &&
+          val.baseFreshness <= 100
+            ? val.baseFreshness
+            : 100;
+        reviewSchedule[k] = { stage, lastReviewedAt, nextReviewAt, baseFreshness };
+      }
+    }
+  }
+
+  const examHistory: ExamAttemptRecord[] = [];
+  if (Array.isArray(raw.examHistory)) {
+    for (const item of raw.examHistory.slice(0, 10)) {
+      if (
+        isPlainObject(item) &&
+        typeof item.date === 'number' &&
+        Number.isFinite(item.date) &&
+        typeof item.score === 'number' &&
+        Number.isFinite(item.score) &&
+        typeof item.total === 'number' &&
+        Number.isFinite(item.total) &&
+        item.total > 0
+      ) {
+        const perSection = {} as Record<SectionId, { right: number; total: number }>;
+        const rawPer = isPlainObject(item.perSection) ? item.perSection : {};
+        for (const sec of CHAPTER_SECTIONS) {
+          const entry = rawPer[sec.id];
+          if (isPlainObject(entry)) {
+            perSection[sec.id] = {
+              right: Math.floor(finiteNonNeg(entry.right, 0)),
+              total: Math.floor(finiteNonNeg(entry.total, 0)),
+            };
+          } else {
+            perSection[sec.id] = { right: 0, total: 0 };
+          }
+        }
+        examHistory.push({
+          date: item.date,
+          score: Math.min(Math.floor(finiteNonNeg(item.score, 0)), Math.floor(item.total)),
+          total: Math.floor(item.total),
+          perSection,
+        });
+      }
+    }
+  }
+
+  const bestMatchTimeSec =
+    typeof raw.bestMatchTimeSec === 'number' &&
+    Number.isFinite(raw.bestMatchTimeSec) &&
+    raw.bestMatchTimeSec > 0
+      ? Number(raw.bestMatchTimeSec.toFixed(1))
+      : null;
+
+  return {
+    xp: Math.floor(finiteNonNeg(raw.xp, 0)),
+    combo: Math.floor(finiteNonNeg(raw.combo, 0)),
+    bestCombo: Math.floor(finiteNonNeg(raw.bestCombo, 0)),
+    soundEnabled: typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : true,
+    experimentDone,
+    quizSolved: sanitizeBoolMap(raw.quizSolved),
+    drillStepsSolved: sanitizeBoolMap(raw.drillStepsSolved),
+    drillSolved: sanitizeBoolMap(raw.drillSolved),
+    teachBackDone: sanitizeBoolMap(raw.teachBackDone),
+    mistakeBank,
+    reviewSchedule,
+    bestMatchTimeSec,
+    matchGamesWon: Math.floor(finiteNonNeg(raw.matchGamesWon, 0)),
+    examHistory,
+    manualCompleted: sanitizeBoolMap(raw.manualCompleted),
+  };
+}
+
+function loadInitialState(): MasteryPersistedState {
+  if (typeof window === 'undefined') return DEFAULT_STATE;
+  try {
+    const rawV2 = window.localStorage.getItem(V2_STORAGE_KEY);
+    if (rawV2) {
+      const sanitized = sanitizePersistedState(JSON.parse(rawV2));
+      if (sanitized) return sanitized;
+    }
+    const rawV1 = window.localStorage.getItem(LEGACY_V1_KEY);
+    if (rawV1) {
+      const legacy = sanitizeBoolMap(JSON.parse(rawV1));
+      return { ...DEFAULT_STATE, manualCompleted: legacy };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_STATE;
+}
+
+function formatRemainingTime(ms: number): string {
+  if (ms <= 0) return '现在可保鲜';
+  const totalMin = Math.ceil(ms / 60000);
+  if (totalMin < 60) return `${totalMin} 分钟后`;
+  const hours = Math.floor(totalMin / 60);
+  if (hours < 24) return `${hours} 小时后`;
+  const days = Math.floor(hours / 24);
+  const remHours = hours % 24;
+  return remHours > 0 ? `${days} 天 ${remHours} 小时后` : `${days} 天后`;
+}
+
+function computePracticePercent(sectionId: SectionId, state: MasteryPersistedState) {
+  const ped = SECTION_PEDAGOGY[sectionId];
+  const quizzes = ped?.quizzes ?? [];
+  const quizTotal = quizzes.length;
+  const quizDone = quizzes.filter((q) => Boolean(state.quizSolved[q.id])).length;
+
+  const drills = GUIDED_DRILLS.filter((d) => d.sectionId === sectionId);
+  const drillsTotal = drills.length;
+  const drillsDone = drills.filter((d) => Boolean(state.drillSolved[d.id])).length;
+
+  let drillStepsTotal = 0;
+  let drillStepsDone = 0;
+  for (const d of drills) {
+    drillStepsTotal += d.steps.length;
+    if (state.drillSolved[d.id]) {
+      drillStepsDone += d.steps.length;
+    } else {
+      d.steps.forEach((_, idx) => {
+        if (state.drillStepsSolved[`${d.id}#${idx}`]) drillStepsDone += 1;
+      });
+    }
+  }
+
+  const quizRatio = quizTotal > 0 ? quizDone / quizTotal : 1;
+  const stepRatio = drillStepsTotal > 0 ? drillStepsDone / drillStepsTotal : 1;
+  const percent = Math.round(quizRatio * 40 + stepRatio * 60);
+
+  return { quizDone, quizTotal, drillStepsDone, drillStepsTotal, drillsDone, drillsTotal, percent };
+}
+
+function computeSectionBreakdown(
+  sectionId: SectionId,
+  state: MasteryPersistedState,
+  nowTs: number
+): SectionMasteryBreakdown {
+  const ped = SECTION_PEDAGOGY[sectionId];
+  const missionKeys: string[] = [];
+  if (ped) {
+    for (const m of ped.guidedMissions) {
+      for (const st of m.steps) {
+        missionKeys.push(`${m.modelId}#${st.stepNumber}`);
+      }
+    }
+  }
+  const expTotal = missionKeys.length;
+  const expDone = missionKeys.filter((k) => Boolean(state.experimentDone[k])).length;
+
+  const practice = computePracticePercent(sectionId, state);
+  const teachDone = Boolean(state.teachBackDone[sectionId]);
+  const isManualOnly = practice.percent < 80 && Boolean(state.manualCompleted[sectionId]);
+  const isMastered = practice.percent >= 80 || isManualOnly;
+
+  const sched = state.reviewSchedule[sectionId];
+  let reviewStage: number | null = null;
+  let freshnessPct: number | null = null;
+  let isDueForReview = false;
+  let nextReviewLabel = isMastered ? '待开启保鲜' : '做题达 80% 自动启动';
+
+  if (sched) {
+    const safeStage = Math.max(
+      0,
+      Math.min(Math.floor(sched.stage), REVIEW_INTERVALS_HOURS.length - 1)
+    );
+    reviewStage = safeStage;
+    const intervalMs = REVIEW_INTERVALS_HOURS[safeStage] * 3600 * 1000;
+    const elapsed = Math.max(0, nowTs - sched.lastReviewedAt);
+    const base = typeof sched.baseFreshness === 'number' ? sched.baseFreshness : 100;
+    freshnessPct = Math.round(Math.max(15, base * Math.exp(-0.45 * (elapsed / intervalMs))));
+    isDueForReview = nowTs >= sched.nextReviewAt;
+    nextReviewLabel = isDueForReview
+      ? '已到期 · 建议 2 分钟保鲜'
+      : formatRemainingTime(sched.nextReviewAt - nowTs);
+  }
+
+  return {
+    sectionId,
+    expDone,
+    expTotal,
+    ...practice,
+    teachDone,
+    isMastered,
+    isManualOnly,
+    reviewStage,
+    freshnessPct,
+    isDueForReview,
+    nextReviewLabel,
+  };
+}
+
+function ensureReviewClock(
+  next: MasteryPersistedState,
+  sectionId: SectionId
+): MasteryPersistedState {
+  if (next.reviewSchedule[sectionId]) return next;
+  const { percent } = computePracticePercent(sectionId, next);
+  if (percent >= 80 || next.manualCompleted[sectionId]) {
+    const now = Date.now();
+    return {
+      ...next,
+      reviewSchedule: {
+        ...next.reviewSchedule,
+        [sectionId]: {
+          stage: 0,
+          lastReviewedAt: now,
+          nextReviewAt: now + REVIEW_INTERVALS_HOURS[0] * 3600 * 1000,
+          baseFreshness: 100,
+        },
+      },
+    };
+  }
+  return next;
+}
+
+export function useMasteryStore() {
+  const [state, setState] = useState<MasteryPersistedState>(loadInitialState);
+  const [nowTs, setNowTs] = useState<number>(() => Date.now());
+  const [importNonce, setImportNonce] = useState(0);
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowTs(Date.now()), 60000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(V2_STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // ignore quota errors
+    }
+  }, [state]);
+
+  const sectionBreakdowns = useMemo(() => {
+    const map = {} as Record<SectionId, SectionMasteryBreakdown>;
+    for (const sec of CHAPTER_SECTIONS) {
+      map[sec.id] = computeSectionBreakdown(sec.id, state, nowTs);
+    }
+    return map;
+  }, [state, nowTs]);
+
+  const overallPercent = useMemo(() => {
+    const list = Object.values(sectionBreakdowns);
+    if (list.length === 0) return 0;
+    const sum = list.reduce((acc, item) => acc + item.percent, 0);
+    return Math.round(sum / list.length);
+  }, [sectionBreakdowns]);
+
+  const masteredCount = useMemo(
+    () => Object.values(sectionBreakdowns).filter((b) => b.isMastered).length,
+    [sectionBreakdowns]
+  );
+
+  const dueSections = useMemo(
+    () => Object.values(sectionBreakdowns).filter((b) => b.isDueForReview),
+    [sectionBreakdowns]
+  );
+
+  const completedSections = useMemo(() => {
+    const out: Record<string, boolean> = {};
+    for (const [id, b] of Object.entries(sectionBreakdowns)) {
+      out[id] = b.isMastered;
+    }
+    return out;
+  }, [sectionBreakdowns]);
+
+  /** 仅返回合法题库中的错题，确保顶部角标数字与错题本列表严格一致 */
+  const mistakeList = useMemo(
+    () =>
+      Object.values(state.mistakeBank)
+        .filter((m) => VALID_QUESTION_IDS.has(m.id))
+        .sort((a, b) => b.wrongCount - a.wrongCount || b.lastSeen - a.lastSeen),
+    [state.mistakeBank]
+  );
+
+  const rankInfo = useMemo(() => getRankForXp(state.xp), [state.xp]);
+
+  /** 记录实验押注（纯 updater + 外部触发音效，禁止重复刷连击） */
+  const recordExperimentStep = useCallback(
+    (modelId: string, stepNumber: number, betPicked?: number, correctBet?: boolean) => {
+      const key = `${modelId}#${stepNumber}`;
+      const cur = stateRef.current;
+      if (cur.experimentDone[key]) return;
+
+      const nextCombo =
+        correctBet === true ? cur.combo + 1 : correctBet === false ? 0 : cur.combo;
+      if (correctBet === false) playWrongSound(cur.soundEnabled);
+      else playCorrectSound(cur.soundEnabled, nextCombo || 1);
+
+      setState((prev) => {
+        if (prev.experimentDone[key]) return prev;
+        const c =
+          correctBet === true ? prev.combo + 1 : correctBet === false ? 0 : prev.combo;
+        const gainedXp = correctBet ? 20 : 12;
+        return {
+          ...prev,
+          xp: prev.xp + gainedXp,
+          combo: c,
+          bestCombo: Math.max(prev.bestCombo, c),
+          experimentDone: {
+            ...prev.experimentDone,
+            [key]: { betPicked, correctBet },
+          },
+        };
+      });
+    },
+    []
+  );
+
+  /** 记录章节概念自测答题 */
+  const recordQuizAnswer = useCallback(
+    (sectionId: SectionId, quizId: string, isCorrect: boolean) => {
+      const cur = stateRef.current;
+      if (cur.quizSolved[quizId]) return;
+
+      if (isCorrect) {
+        playCorrectSound(cur.soundEnabled, cur.combo + 1);
+      } else {
+        playWrongSound(cur.soundEnabled);
+      }
+
+      setState((prev) => {
+        if (prev.quizSolved[quizId]) return prev;
+        if (isCorrect) {
+          const nextCombo = prev.combo + 1;
+          const nextMistakes = { ...prev.mistakeBank };
+          delete nextMistakes[quizId];
+          const next: MasteryPersistedState = {
+            ...prev,
+            xp: prev.xp + 15,
+            combo: nextCombo,
+            bestCombo: Math.max(prev.bestCombo, nextCombo),
+            quizSolved: { ...prev.quizSolved, [quizId]: true },
+            mistakeBank: nextMistakes,
+          };
+          return ensureReviewClock(next, sectionId);
+        }
+        const existing = prev.mistakeBank[quizId];
+        return {
+          ...prev,
+          combo: 0,
+          mistakeBank: {
+            ...prev.mistakeBank,
+            [quizId]: {
+              id: quizId,
+              sectionId,
+              wrongCount: (existing?.wrongCount ?? 0) + 1,
+              lastSeen: Date.now(),
+            },
+          },
+        };
+      });
+    },
+    []
+  );
+
+  /** 记录分步手算微练兵单步正误（suppressSound 用于最后一步与整套通关音效不重叠） */
+  const recordDrillStep = useCallback(
+    (
+      sectionId: SectionId,
+      drillId: string,
+      stepIdx: number,
+      isCorrect: boolean,
+      suppressSound = false
+    ) => {
+      const stepKey = `${drillId}#${stepIdx}`;
+      const cur = stateRef.current;
+      const already = Boolean(cur.drillSolved[drillId] || cur.drillStepsSolved[stepKey]);
+
+      if (!suppressSound) {
+        if (isCorrect) playCorrectSound(cur.soundEnabled, already ? 1 : cur.combo + 1);
+        else playWrongSound(cur.soundEnabled);
+      }
+
+      setState((prev) => {
+        const isAlready = Boolean(prev.drillSolved[drillId] || prev.drillStepsSolved[stepKey]);
+        if (isCorrect) {
+          if (isAlready) return prev;
+          const nextCombo = prev.combo + 1;
+          const next: MasteryPersistedState = {
+            ...prev,
+            xp: prev.xp + 10,
+            combo: nextCombo,
+            bestCombo: Math.max(prev.bestCombo, nextCombo),
+            drillStepsSolved: { ...prev.drillStepsSolved, [stepKey]: true },
+          };
+          return ensureReviewClock(next, sectionId);
+        }
+        return { ...prev, combo: 0 };
+      });
+    },
+    []
+  );
+
+  /** 完成整套微练兵额外奖励（步分 + 尾款 = 严格等于 rewardXp） */
+  const completeDrill = useCallback(
+    (sectionId: SectionId, drillId: string, rewardXp: number, stepCount = 3) => {
+      const cur = stateRef.current;
+      playMilestoneSound(cur.soundEnabled);
+
+      setState((prev) => {
+        if (prev.drillSolved[drillId]) return prev;
+        const bonus = Math.max(5, rewardXp - stepCount * 10);
+        const next: MasteryPersistedState = {
+          ...prev,
+          xp: prev.xp + bonus,
+          drillSolved: { ...prev.drillSolved, [drillId]: true },
+        };
+        return ensureReviewClock(next, sectionId);
+      });
+    },
+    []
+  );
+
+  /** 记录费曼讲台复述完成（趣味加分） */
+  const completeTeachBack = useCallback((sectionId: SectionId) => {
+    const cur = stateRef.current;
+    if (!cur.teachBackDone[sectionId]) {
+      playMilestoneSound(cur.soundEnabled);
+    }
+    setState((prev) => {
+      if (prev.teachBackDone[sectionId]) return prev;
+      return {
+        ...prev,
+        xp: prev.xp + 25,
+        teachBackDone: { ...prev.teachBackDone, [sectionId]: true },
+      };
+    });
+  }, []);
+
+  /** 记录闯关中心答题（同步清错题、同步补记概念题 quizSolved） */
+  const recordArenaAnswer = useCallback(
+    (sectionId: SectionId, qId: string, isCorrect: boolean, awardXp = true) => {
+      const cur = stateRef.current;
+      if (isCorrect) playCorrectSound(cur.soundEnabled, cur.combo + 1);
+      else playWrongSound(cur.soundEnabled);
+
+      setState((prev) => {
+        if (isCorrect) {
+          const nextCombo = prev.combo + 1;
+          const nextMistakes = { ...prev.mistakeBank };
+          delete nextMistakes[qId];
+          const isSectionQuiz = SECTION_QUIZ_IDS.has(qId);
+          const nextQuizSolved = isSectionQuiz
+            ? { ...prev.quizSolved, [qId]: true }
+            : prev.quizSolved;
+          const next: MasteryPersistedState = {
+            ...prev,
+            xp: prev.xp + (awardXp ? 12 : 0),
+            combo: nextCombo,
+            bestCombo: Math.max(prev.bestCombo, nextCombo),
+            quizSolved: nextQuizSolved,
+            mistakeBank: nextMistakes,
+          };
+          return isSectionQuiz ? ensureReviewClock(next, sectionId) : next;
+        }
+        const existing = prev.mistakeBank[qId];
+        return {
+          ...prev,
+          combo: 0,
+          mistakeBank: VALID_QUESTION_IDS.has(qId)
+            ? {
+                ...prev.mistakeBank,
+                [qId]: {
+                  id: qId,
+                  sectionId,
+                  wrongCount: (existing?.wrongCount ?? 0) + 1,
+                  lastSeen: Date.now(),
+                },
+              }
+            : prev.mistakeBank,
+        };
+      });
+    },
+    []
+  );
+
+  /**
+   * 完成一次 2 分钟艾宾浩斯记忆保鲜速测：
+   * - 未通过：重置到 stage 0（6h），且 baseFreshness 设为 55（绝不假显 100%！）
+   * - 通过且已到期（或已过半周期）：升入下一复习阶梯 +30 XP，baseFreshness = 100
+   * - 通过但过早提前复刷：保鲜回 100% 并 +10 XP，但不跳级（防连刷绕过 6h→1d→2d→4d 曲线）
+   */
+  const completeFreshnessReview = useCallback(
+    (sectionId: SectionId, passed: boolean): { stageAdvanced: boolean; nextHours: number } => {
+      const now = Date.now();
+      const curState = stateRef.current;
+      const curSched = curState.reviewSchedule[sectionId];
+
+      let nextStage = 0;
+      let stageAdvanced = false;
+      let gainedXp = 10;
+
+      if (passed) {
+        if (!curSched) {
+          nextStage = 0;
+          stageAdvanced = true;
+          gainedXp = 25;
+        } else {
+          const safeStage = Math.max(
+            0,
+            Math.min(Math.floor(curSched.stage), REVIEW_INTERVALS_HOURS.length - 1)
+          );
+          const intervalMs = REVIEW_INTERVALS_HOURS[safeStage] * 3600 * 1000;
+          const elapsed = now - curSched.lastReviewedAt;
+          if (now >= curSched.nextReviewAt || elapsed >= intervalMs * 0.5) {
+            nextStage = Math.min(safeStage + 1, REVIEW_INTERVALS_HOURS.length - 1);
+            stageAdvanced = nextStage > safeStage || now >= curSched.nextReviewAt;
+            gainedXp = 30;
+          } else {
+            nextStage = safeStage;
+            stageAdvanced = false;
+            gainedXp = 10;
+          }
+        }
+        playMilestoneSound(curState.soundEnabled);
+      } else {
+        nextStage = 0;
+        stageAdvanced = false;
+        gainedXp = 8;
+        playWrongSound(curState.soundEnabled);
+      }
+
+      const nextHours = REVIEW_INTERVALS_HOURS[nextStage];
+      setNowTs(now);
+      setState((prev) => ({
+        ...prev,
+        xp: prev.xp + gainedXp,
+        reviewSchedule: {
+          ...prev.reviewSchedule,
+          [sectionId]: {
+            stage: nextStage,
+            lastReviewedAt: now,
+            nextReviewAt: now + nextHours * 3600 * 1000,
+            baseFreshness: passed ? 100 : 55,
+          },
+        },
+      }));
+      return { stageAdvanced, nextHours };
+    },
+    []
+  );
+
+  /** 记录公式闪电配对通关 */
+  const recordMatchWin = useCallback((elapsedSec: number) => {
+    playMilestoneSound(stateRef.current.soundEnabled);
+    setState((prev) => {
+      const best =
+        prev.bestMatchTimeSec === null ? elapsedSec : Math.min(prev.bestMatchTimeSec, elapsedSec);
+      return {
+        ...prev,
+        xp: prev.xp + 30,
+        bestMatchTimeSec: Number(best.toFixed(1)),
+        matchGamesWon: prev.matchGamesWon + 1,
+      };
+    });
+  }, []);
+
+  /** 记录一次期末综合模拟考成绩 */
+  const recordExamAttempt = useCallback((record: ExamAttemptRecord) => {
+    playMilestoneSound(stateRef.current.soundEnabled);
+    setState((prev) => {
+      const bonus = Math.round((record.score / Math.max(1, record.total)) * 50);
+      return {
+        ...prev,
+        xp: prev.xp + bonus,
+        examHistory: [record, ...prev.examHistory].slice(0, 10),
+      };
+    });
+  }, []);
+
+  /** 手动标记/取消（取消且未达做题 80% 时清理孤立的初始复习计划） */
+  const toggleManualComplete = useCallback((sectionId: SectionId, forceTrue?: boolean) => {
+    setState((prev) => {
+      const nextVal = forceTrue ? true : !prev.manualCompleted[sectionId];
+      const nextManual = { ...prev.manualCompleted, [sectionId]: nextVal };
+      let nextSched = prev.reviewSchedule;
+      if (!nextVal && computePracticePercent(sectionId, prev).percent < 80) {
+        const copy = { ...prev.reviewSchedule };
+        delete copy[sectionId];
+        nextSched = copy;
+      }
+      const next: MasteryPersistedState = {
+        ...prev,
+        manualCompleted: nextManual,
+        reviewSchedule: nextSched,
+      };
+      return nextVal ? ensureReviewClock(next, sectionId) : next;
+    });
+  }, []);
+
+  const toggleSound = useCallback(() => {
+    setState((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }));
+  }, []);
+
+  /** 一键导出学习存档码（手机/平板/电脑跨设备同步） */
+  const exportSaveCode = useCallback((): string => {
+    const json = JSON.stringify(stateRef.current);
+    const bytes = new TextEncoder().encode(json);
+    let binary = '';
+    bytes.forEach((b) => {
+      binary += String.fromCharCode(b);
+    });
+    return `ML2:${btoa(binary)}`;
+  }, []);
+
+  /** 一键导入学习存档码（容忍微信/备忘录零宽字符与空白 + 严格字段白名单校验） */
+  const importSaveCode = useCallback((rawCode: string): { ok: boolean; message: string } => {
+    try {
+      const cleaned = rawCode.replace(/[\s\u00A0\u200B-\u200D\uFEFF]/g, '');
+      if (!cleaned.startsWith('ML2:')) {
+        return { ok: false, message: '存档码格式不正确（应以 ML2: 开头）。' };
+      }
+      const binary = atob(cleaned.slice(4));
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const json = new TextDecoder().decode(bytes);
+      const sanitized = sanitizePersistedState(JSON.parse(json));
+      if (!sanitized) {
+        return { ok: false, message: '存档内容损坏或不合法，未覆盖当前进度。' };
+      }
+      setState(sanitized);
+      setNowTs(Date.now());
+      setImportNonce((n) => n + 1);
+      return { ok: true, message: '存档导入成功！所有做题进度、错题本与 7 天记忆保鲜计划已同步。' };
+    } catch {
+      return { ok: false, message: '解析存档码失败，请确认完整复制了整串字符。' };
+    }
+  }, []);
+
+  const resetAllProgress = useCallback(() => {
+    setState((prev) => ({ ...DEFAULT_STATE, soundEnabled: prev.soundEnabled }));
+    setImportNonce((n) => n + 1);
+  }, []);
+
+  return {
+    state,
+    importNonce,
+    sectionBreakdowns,
+    overallPercent,
+    masteredCount,
+    dueSections,
+    completedSections,
+    mistakeList,
+    rankInfo,
+    recordExperimentStep,
+    recordQuizAnswer,
+    recordDrillStep,
+    completeDrill,
+    completeTeachBack,
+    recordArenaAnswer,
+    completeFreshnessReview,
+    recordMatchWin,
+    recordExamAttempt,
+    toggleManualComplete,
+    toggleSound,
+    exportSaveCode,
+    importSaveCode,
+    resetAllProgress,
+  };
+}
+
+export type MasteryStore = ReturnType<typeof useMasteryStore>;

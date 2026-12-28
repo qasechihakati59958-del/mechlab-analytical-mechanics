@@ -25,15 +25,24 @@ interface SingleSimulationProps {
   activePreset: SimulationPresetProp | null;
   showGuidedMissions?: boolean;
   onApplyPreset?: (preset: ExamplePresetPayload) => void;
+  experimentDone?: Record<string, { betPicked?: number; correctBet?: boolean }>;
+  onRecordExperimentStep?: (
+    modelId: string,
+    stepNumber: number,
+    betPicked?: number,
+    correctBet?: boolean
+  ) => void;
 }
 
-/** 按 modelId 渲染单个交互实验卡片及其配套导学步骤条（支持穿插在对应教材子目正下方） */
+/** 按 modelId 渲染单个交互实验卡片及其配套先下注导学步骤条 */
 export const SingleSimulation: React.FC<SingleSimulationProps> = ({
   sectionId,
   modelId,
   activePreset,
   showGuidedMissions = true,
   onApplyPreset,
+  experimentDone,
+  onRecordExperimentStep,
 }) => {
   const missions = SECTION_PEDAGOGY[sectionId]?.guidedMissions ?? [];
   const mission = missions.find((m) => m.modelId === modelId);
@@ -70,7 +79,13 @@ export const SingleSimulation: React.FC<SingleSimulationProps> = ({
   return (
     <div className="my-2">
       {showGuidedMissions && mission && onApplyPreset && (
-        <GuidedMissionBox key={mission.modelId} mission={mission} onApplyPreset={onApplyPreset} />
+        <GuidedMissionBox
+          key={mission.modelId}
+          mission={mission}
+          onApplyPreset={onApplyPreset}
+          experimentDone={experimentDone}
+          onRecordExperimentStep={onRecordExperimentStep}
+        />
       )}
       {renderLab()}
     </div>

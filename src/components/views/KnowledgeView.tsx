@@ -6,11 +6,12 @@ import {
   Info,
   CheckCircle2,
   ClipboardList,
-  BookOpenCheck,
   ChevronDown,
   ChevronRight,
   Sigma,
   Compass,
+  Target,
+  CalendarClock,
 } from 'lucide-react';
 import {
   ChapterSection,
@@ -19,28 +20,36 @@ import {
   SectionId,
 } from '../../types/curriculum';
 import { SECTION_PEDAGOGY } from '../../data/beginnerGuide';
+import { SectionMasteryBreakdown } from '../../hooks/useMasteryStore';
 import { MathFormula, MathText } from '../math/MathFormula';
 import { ExampleCard } from '../interactive/ExampleCard';
 import { FormulaAnatomy } from '../learning/FormulaAnatomy';
-import { ConceptQuiz } from '../learning/ConceptQuiz';
 import {
   FeynmanOpeningPuzzle,
   FeynmanDeepDiveCard,
-  FeynmanTeachBackCard,
 } from '../learning/FeynmanBlocks';
 import { SingleSimulation } from '../../simulations';
+import { ArenaTab } from './MasteryArenaView';
 
 interface KnowledgeViewProps {
   section: ChapterSection;
   allSections: ChapterSection[];
   activePreset: { nonce: number; payload: ExamplePresetPayload } | null;
-  completedSections: Record<string, boolean>;
+  sectionMastery: SectionMasteryBreakdown;
+  experimentDone: Record<string, { betPicked?: number; correctBet?: boolean }>;
+  onRecordExperimentStep: (
+    modelId: string,
+    stepNumber: number,
+    betPicked?: number,
+    correctBet?: boolean
+  ) => void;
   onToggleComplete: (sectionId: SectionId, forceTrue?: boolean) => void;
   onApplyPreset: (preset: ExamplePresetPayload) => void;
   onSelectSection: (sectionId: SectionId, anchorId?: string) => void;
+  onJumpToArena: (sectionId: SectionId, tab?: ArenaTab) => void;
 }
 
-/** 可折叠的教材核心推导卡片（默认收起或展开，步骤编号清晰不挡速览） */
+/** 可折叠的教材核心推导卡片 */
 const CollapsibleDerivation: React.FC<{ derivation: DerivationBox }> = ({ derivation }) => {
   const [open, setOpen] = useState(Boolean(derivation.defaultOpen));
 
@@ -80,22 +89,25 @@ const CollapsibleDerivation: React.FC<{ derivation: DerivationBox }> = ({ deriva
 };
 
 /**
- * 右侧主阅读区（最大宽 980px，居中大留白）
- * 融合费曼讲义教学法（先抛物理谜题 → 先猜后验实验 → 极限特例自检 → 诚实追问 → 讲台复述）
- * 与周衍柏第 5 版第五章正则变换前（§5.1–§5.7）全部 23 个原书子目系统教学
+ * 右侧清爽主阅读区（v0.2.0）：
+ * 专注高质量阅读与“先下注后验证”交互实验，所有测验、手算练兵、复述和记忆保鲜统一收进「闯关中心」，
+ * 页眉与页底提供本节实时做题掌握度与一键直达入口。
  */
 export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
   section,
   allSections,
   activePreset,
-  completedSections,
+  sectionMastery,
+  experimentDone,
+  onRecordExperimentStep,
   onToggleComplete,
   onApplyPreset,
   onSelectSection,
+  onJumpToArena,
 }) => {
   const [beginnerMode, setBeginnerMode] = useState(true);
   const pedagogy = SECTION_PEDAGOGY[section.id];
-  const isCompleted = !!completedSections[section.id];
+  const isCompleted = sectionMastery.isMastered;
 
   const currentIdx = allSections.findIndex((s) => s.id === section.id);
   const prevSection = currentIdx > 0 ? allSections[currentIdx - 1] : null;
@@ -121,13 +133,38 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
         ))}
       </div>
 
-      {/* 章节页眉 + 模式切换 */}
+      {/* 章节页眉 + 模式切换 + 实时掌握度胶囊 */}
       <header className="mb-7 border-b border-[#E2E8F0] pb-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 text-[12px] font-medium text-[#4F6D9A]">
             <span className="font-mono font-semibold">{section.code}</span>
             <span className="text-[#CBD5E1]">/</span>
             <span>周衍柏《理论力学教程（第5版）》第五章</span>
+            <button
+              type="button"
+              onClick={() =>
+                onJumpToArena(section.id, sectionMastery.isDueForReview ? 'review' : 'section')
+              }
+              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
+                sectionMastery.isDueForReview
+                  ? 'border-[#F59E0B] bg-[#FFFBEB] text-[#B45309]'
+                  : isCompleted
+                    ? 'border-[#99F6E4] bg-[#F0FDFA] text-[#0F766E]'
+                    : 'border-[#E2E8F0] bg-[#FAFBFD] text-[#475569] hover:border-[#4F6D9A]'
+              }`}
+            >
+              {sectionMastery.isDueForReview ? (
+                <>
+                  <CalendarClock className="h-3 w-3" />
+                  <span>到期保鲜 · 记忆 {sectionMastery.freshnessPct}%</span>
+                </>
+              ) : (
+                <>
+                  <Target className="h-3 w-3" />
+                  <span>做题掌握 {sectionMastery.percent}%</span>
+                </>
+              )}
+            </button>
           </div>
 
           <div className="inline-flex rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 text-[12px]">
@@ -156,7 +193,6 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
           {section.code} {section.title}
         </h1>
 
-        {/* 费曼式开场谜题：先抛让人坐不住的现象，再一键揭晓本质与画面 */}
         {beginnerMode && pedagogy ? (
           <FeynmanOpeningPuzzle
             key={`hook-${section.id}`}
@@ -193,7 +229,7 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
       {/* 核心公式逐项翻译 */}
       {beginnerMode && pedagogy && <FormulaAnatomy data={pedagogy.formulaAnatomy} />}
 
-      {/* 完整教材子目系统教学（含对比表、可折叠严格推导与穿插“先猜后验”交互实验） */}
+      {/* 完整教材子目系统教学 + 穿插“先下注再看实验”交互模型 */}
       <section className="space-y-8">
         {section.principles.map((block) => {
           const anchorSub = section.subsections.find((s) => s.id === block.subsectionId);
@@ -207,7 +243,6 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
                 {block.heading}
               </h2>
 
-              {/* 正文精炼解说 */}
               <div className="space-y-2 text-[14.5px] leading-[1.82] text-[#1E293B]">
                 {block.paragraphs.map((p, idx) => (
                   <p key={idx}>
@@ -216,14 +251,12 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
                 ))}
               </div>
 
-              {/* 关键公式框 */}
               {block.keyFormula && (
                 <div className="my-3 rounded-md border border-[#E2E8F0]/90 bg-[#FAFBFD] px-4 py-2.5 text-center">
                   <MathFormula latex={block.keyFormula} display />
                 </div>
               )}
 
-              {/* 条理化要点清单 */}
               {block.bullets && block.bullets.length > 0 && (
                 <ul className="space-y-1.5 pl-1 text-[14px] leading-[1.78] text-[#334155]">
                   {block.bullets.map((item, idx) => (
@@ -237,7 +270,6 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
                 </ul>
               )}
 
-              {/* 对比/分类/性质表 */}
               {block.table && (
                 <div className="my-3.5 overflow-x-auto rounded-lg border border-[#E2E8F0]">
                   <table className="w-full border-collapse text-left text-[13px]">
@@ -268,10 +300,8 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
                 </div>
               )}
 
-              {/* 可折叠教材核心推导 */}
               {block.derivation && <CollapsibleDerivation derivation={block.derivation} />}
 
-              {/* 关键易错提示 */}
               {block.keyNote && (
                 <div
                   className={`mt-2.5 flex items-start gap-2.5 rounded-md border px-4 py-2.5 text-[13px] leading-[1.72] ${
@@ -292,7 +322,6 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
                 </div>
               )}
 
-              {/* 穿插渲染对应交互模型与“先猜后验”导学条 */}
               {block.embedModelId && (
                 <SingleSimulation
                   sectionId={section.id}
@@ -300,6 +329,8 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
                   activePreset={activePreset}
                   showGuidedMissions={beginnerMode}
                   onApplyPreset={onApplyPreset}
+                  experimentDone={experimentDone}
+                  onRecordExperimentStep={onRecordExperimentStep}
                 />
               )}
             </div>
@@ -345,15 +376,15 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
         <FeynmanDeepDiveCard key={`deep-${section.id}`} data={pedagogy.feynmanDeepDive} />
       )}
 
-      {/* 典型例题区 */}
+      {/* 典型例题区（支持渐进式逐步提示） */}
       {section.examples.length > 0 && (
         <section className="mt-8">
-          <div className="mb-3 flex items-center justify-between">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[16.5px] font-semibold tracking-tight text-[#0F172A]">
-              典型例题与手算演练
+              典型例题与逐步推演
             </h2>
             <span className="text-[12px] text-[#94A3B8]">
-              含解析折叠与模型参数联动
+              可先看第 1 步思路提示再自己算 · 支持参数联动上方模型
             </span>
           </div>
           {section.examples.map((ex) => (
@@ -362,43 +393,57 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
         </section>
       )}
 
-      {/* 30 秒直觉自测 */}
-      {pedagogy && (
-        <ConceptQuiz
-          key={section.id}
-          questions={pedagogy.quizzes}
-          onAllCorrect={() => onToggleComplete(section.id, true)}
-        />
-      )}
-
-      {/* 费曼讲台自检：说得出来才算真懂 */}
-      {beginnerMode && pedagogy && (
-        <FeynmanTeachBackCard key={`teach-${section.id}`} data={pedagogy.feynmanTeachBack} />
-      )}
-
-      {/* 掌握打卡 + 上下节衔接导航 */}
+      {/* 页底：清爽的闯关中心直达卡 + 上下节衔接导航 */}
       <footer className="mt-10 space-y-5 border-t border-[#E2E8F0] pt-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#E2E8F0] bg-[#FAFBFD] px-4 py-3">
-          <div className="flex items-center gap-2 text-[13.5px] text-[#334155]">
-            <BookOpenCheck className="h-4 w-4 text-[#0D9488]" />
-            <span>
-              {isCompleted
-                ? `你已掌握 ${section.code} ${section.title}，可以进入下一节！`
-                : `学完 ${section.code} 全部子目后可手动打卡，或答对上方自测自动点亮进度。`}
-            </span>
+        <div className="rounded-lg border border-[#DBEAFE] bg-[#F8FAFF] px-4 sm:px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2 text-[14.5px] font-semibold text-[#0F172A]">
+                <Target className="h-4 w-4 text-[#4F6D9A]" />
+                <span>
+                  读完 {section.code} {section.title} 了？去闯关中心检验真掌握！
+                </span>
+              </div>
+              <p className="text-[12.5px] text-[#475569]">
+                当前做题掌握度：
+                <strong className="font-mono text-[#0F172A]"> {sectionMastery.percent}% </strong>
+                （概念自测 {sectionMastery.quizDone}/{sectionMastery.quizTotal} · 期末手算微练兵{' '}
+                {sectionMastery.drillStepsDone}/{sectionMastery.drillStepsTotal} 步；达 80% 自动开启 7 天记忆保鲜）
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onJumpToArena(section.id, 'section')}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md bg-[#0F172A] px-3.5 py-1.5 text-[12.5px] font-medium text-white hover:bg-[#1E293B] cursor-pointer"
+              >
+                <Target className="h-3.5 w-3.5" />
+                <span>去闯关中心通关 {section.code}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+
+              {sectionMastery.percent >= 80 ? (
+                <span className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-[#99F6E4] bg-[#F0FDFA] px-3 py-1.5 text-[12px] font-semibold text-[#0F766E]">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span>做题已达标 ✓</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onToggleComplete(section.id)}
+                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md border px-3 py-1.5 text-[12px] font-medium transition-colors cursor-pointer ${
+                    sectionMastery.isManualOnly
+                      ? 'border-[#0D9488] bg-[#F0FDFA] text-[#0F766E]'
+                      : 'border-[#CBD5E1] bg-white text-[#475569] hover:border-[#0D9488]'
+                  }`}
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span>{sectionMastery.isManualOnly ? '已手动标记（点此取消）' : '手动标记'}</span>
+                </button>
+              )}
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={() => onToggleComplete(section.id)}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-[12.5px] font-medium transition-colors cursor-pointer ${
-              isCompleted
-                ? 'border-[#0D9488] bg-[#F0FDFA] text-[#0F766E]'
-                : 'border-[#CBD5E1] bg-white text-[#0F172A] hover:border-[#0D9488]'
-            }`}
-          >
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            <span>{isCompleted ? '已掌握 ✓' : '标记本节已掌握'}</span>
-          </button>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2.5">

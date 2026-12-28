@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, SlidersHorizontal, Check } from 'lucide-react';
 import { TextbookExample, ExamplePresetPayload } from '../../types/curriculum';
 import { MathText } from '../math/MathFormula';
@@ -15,21 +15,30 @@ const TAG_PALETTES = [
   'bg-[#F0FDFA] text-[#0F766E] border-[#CCFBF1]',
 ];
 
-/** 教材风格例题卡片（知识点胶囊 + 折叠解析 + 一键载入本题参数） */
+/** 教材风格例题卡片（知识点胶囊 + 渐进逐步提示 + 一键载入本题参数） */
 export const ExampleCard: React.FC<ExampleCardProps> = ({ example, onApplyPreset }) => {
-  const [expanded, setExpanded] = useState(false);
+  const [revealedSteps, setRevealedSteps] = useState(0);
   const [justLoaded, setJustLoaded] = useState(false);
+  const timerRef = useRef<number | null>(null);
+  const totalSteps = example.solutionSteps.length;
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const handleLoadPreset = () => {
     if (!example.preset || !onApplyPreset) return;
     onApplyPreset(example.preset);
     setJustLoaded(true);
-    window.setTimeout(() => setJustLoaded(false), 1800);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => setJustLoaded(false), 1800);
   };
 
   return (
     <div className="my-5 rounded-lg border border-[#E2E8F0] bg-[#FAFBFD] transition-colors hover:border-[#CBD5E1]">
-      <div className="px-5 py-4">
+      <div className="px-4 sm:px-5 py-4">
         {/* 标题与一键载入按钮 */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -83,20 +92,55 @@ export const ExampleCard: React.FC<ExampleCardProps> = ({ example, onApplyPreset
           <MathText text={example.statement} />
         </div>
 
-        {/* 展开/收起解析触发器 */}
+        {/* 渐进式逐步提示 / 一键展开全部 */}
         <div className="mt-3.5 border-t border-[#E2E8F0]/80 pt-2.5">
-          <button
-            type="button"
-            onClick={() => setExpanded((v) => !v)}
-            className="inline-flex items-center gap-1 text-[13px] font-medium text-[#4F6D9A] transition-colors hover:text-[#0F172A] cursor-pointer"
-          >
-            {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-            <span>{expanded ? '收起解析与推导' : '查看解析与推导'}</span>
-          </button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {revealedSteps < totalSteps && (
+                <button
+                  type="button"
+                  onClick={() => setRevealedSteps((n) => Math.min(totalSteps, n + 1))}
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[#DBEAFE] bg-white px-2.5 py-1 text-[12.5px] font-medium text-[#2E486E] transition-colors hover:border-[#4F6D9A] cursor-pointer"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                  <span>
+                    {revealedSteps === 0
+                      ? '先看第 1 步思路提示'
+                      : `再看第 ${revealedSteps + 1} 步（${revealedSteps}/${totalSteps}）`}
+                  </span>
+                </button>
+              )}
 
-          {expanded && (
+              {revealedSteps < totalSteps ? (
+                <button
+                  type="button"
+                  onClick={() => setRevealedSteps(totalSteps)}
+                  className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#64748B] transition-colors hover:text-[#0F172A] cursor-pointer"
+                >
+                  <span>展开全部解析</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setRevealedSteps(0)}
+                  className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#4F6D9A] transition-colors hover:text-[#0F172A] cursor-pointer"
+                >
+                  <ChevronDown className="h-3.5 w-3.5" />
+                  <span>收起解析与推导</span>
+                </button>
+              )}
+            </div>
+
+            {revealedSteps > 0 && revealedSteps < totalSteps && (
+              <span className="font-mono text-[11.5px] text-[#94A3B8]">
+                已展开 {revealedSteps}/{totalSteps} 步
+              </span>
+            )}
+          </div>
+
+          {revealedSteps > 0 && (
             <div className="mt-3 space-y-2.5 rounded-md border border-[#E2E8F0]/80 bg-white px-4 py-3.5 text-[14px] leading-[1.8] text-[#334155]">
-              {example.solutionSteps.map((step, idx) => (
+              {example.solutionSteps.slice(0, revealedSteps).map((step, idx) => (
                 <div key={idx} className="flex items-start gap-2.5">
                   <span className="mt-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F1F5F9] font-mono text-[11px] font-semibold text-[#475569]">
                     {idx + 1}

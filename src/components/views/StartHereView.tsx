@@ -1,32 +1,43 @@
 import React from 'react';
-import { ArrowRight, CheckCircle2, Compass, Sparkles, Quote } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Compass, Sparkles, Quote, Target, Zap } from 'lucide-react';
 import { CHAPTER_ROADMAP, MATH_REFRESHER } from '../../data/beginnerGuide';
+import { SectionMasteryBreakdown } from '../../hooks/useMasteryStore';
 import { SectionId } from '../../types/curriculum';
 import { MathFormula, MathText } from '../math/MathFormula';
+import { ArenaTab } from './MasteryArenaView';
 
 interface StartHereViewProps {
-  completedSections: Record<string, boolean>;
+  sectionBreakdowns: Record<SectionId, SectionMasteryBreakdown>;
+  overallPercent: number;
+  masteredCount: number;
+  rankTitle: string;
+  dueCount: number;
   onStartSection: (sectionId: SectionId) => void;
+  onOpenArena: (sectionId?: SectionId, tab?: ArenaTab) => void;
 }
 
 /**
- * 费曼式零基础第一课：
- * 不背枯燥提纲——从“观察大自然下的一盘棋”和巴德先生的最小作用量秘密出发，
- * 建立先猜后验的物理直觉，再顺着 7 个让人好奇的谜题读通第五章。
+ * 费曼式零基础第一课（v0.2.0 7 天期末速通入口）
  */
 export const StartHereView: React.FC<StartHereViewProps> = ({
-  completedSections,
+  sectionBreakdowns,
+  overallPercent,
+  masteredCount,
+  rankTitle,
+  dueCount,
   onStartSection,
+  onOpenArena,
 }) => {
-  const doneCount = CHAPTER_ROADMAP.filter((r) => completedSections[r.sectionId]).length;
-
   return (
     <div className="mx-auto max-w-[980px] px-4 py-7 sm:px-8 sm:py-9 lg:px-10">
       {/* 顶部费曼式开场：大自然下的一盘棋 */}
       <header className="border-b border-[#E2E8F0] pb-6">
-        <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-widest text-[#4F6D9A]">
+        <div className="flex flex-wrap items-center gap-2 text-[12px] font-semibold uppercase tracking-widest text-[#4F6D9A]">
           <Compass className="h-3.5 w-3.5" />
-          <span>Feynman-Style First Lesson · 像费曼一样学分析力学</span>
+          <span>Feynman-Style First Lesson · 7 天期末稳过计划</span>
+          <span className="rounded-full border border-[#DBEAFE] bg-[#F8FAFF] px-2 py-0.5 text-[11px] font-semibold normal-case text-[#2E486E]">
+            当前头衔：{rankTitle}
+          </span>
         </div>
         <h1 className="mt-2 text-[25px] sm:text-[28px] font-bold tracking-tight text-[#0F172A]">
           别把分析力学当成更难的微积分——它是看清“大自然棋局规则”的新眼镜
@@ -35,20 +46,20 @@ export const StartHereView: React.FC<StartHereViewProps> = ({
           理查德·费曼在《物理学讲义》里说，研究物理就像旁观诸神下一盘巨大的象棋：我们不知道规则，只能通过观察棋步猜出规律。牛顿力学是蹲在棋盘边，盯紧每颗棋子这一步受了什么推力；而<strong>分析力学是站起身退后十步</strong>——只用能量、对称性和整条路径的极值，把整盘棋一眼看穿。
         </p>
 
-        {/* 费曼式三步读法条 */}
+        {/* v0.2.0 7 天三步闭环条 */}
         <div className="mt-4 grid grid-cols-1 gap-2 rounded-lg border border-[#FDE68A]/80 bg-[#FFFDF5] px-4 py-3 text-[12.8px] text-[#78350F] sm:grid-cols-3">
           <div>
-            <strong className="text-[#92400E]">① 先猜直觉：</strong>每节先看一个怪现象，停 3 秒猜猜会发生什么
+            <strong className="text-[#92400E]">① 清爽看课 + 下注实验：</strong>每节先押注猜结果，再开跑实验亲眼验证
           </div>
           <div>
-            <strong className="text-[#92400E]">② 动手验证：</strong>调参数、放慢倍速、甚至手拖路径挑战大自然
+            <strong className="text-[#92400E]">② 闯关做题 ≥ 80%：</strong>去闯关中心刷期末高频分步微练兵 & 闪电配对
           </div>
           <div>
-            <strong className="text-[#92400E]">③ 讲得出来：</strong>用极限特例查公式，用两句大白话讲给朋友听
+            <strong className="text-[#92400E]">③ 7 天记忆保鲜：</strong>6h → 1天 → 2天 → 4天到期 2 分钟速测，考前绝不遗忘
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-3">
+        <div className="mt-4 flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={() => onStartSection('5.1')}
@@ -59,18 +70,27 @@ export const StartHereView: React.FC<StartHereViewProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => onStartSection('5.7')}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[#CBD5E1] bg-white px-3.5 py-2 text-[13px] font-medium text-[#334155] transition-colors hover:border-[#4F6D9A] hover:text-[#0F172A] cursor-pointer"
+            onClick={() => onOpenArena('5.1', dueCount > 0 ? 'review' : 'section')}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[#4F6D9A] bg-[#F8FAFF] px-3.5 py-2 text-[13px] font-medium text-[#1E3A5F] transition-colors hover:bg-[#EFF6FF] cursor-pointer"
           >
-            <span>直接试玩 §5.7 费曼最小作用量实验</span>
+            <Target className="h-4 w-4 text-[#4F6D9A]" />
+            <span>{dueCount > 0 ? `进入闯关中心（${dueCount} 节待保鲜）` : '进入 7 天期末闯关中心'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenArena('5.1', 'match')}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[#FDE68A] bg-[#FFFDF5] px-3.5 py-2 text-[13px] font-medium text-[#92400E] transition-colors hover:bg-[#FEF3C7]/60 cursor-pointer"
+          >
+            <Zap className="h-3.5 w-3.5 text-[#D99B26]" />
+            <span>30 秒公式闪电配对</span>
           </button>
           <span className="text-[12.5px] text-[#64748B]">
-            已掌握：<strong className="font-mono text-[#0F172A]">{doneCount} / 7</strong> 节
+            第五章做题掌握：<strong className="font-mono text-[#0F172A]">{overallPercent}%</strong>（{masteredCount}/7 节达标）
           </span>
         </div>
       </header>
 
-      {/* 1. 两种看待世界的方式（不只是“算得快”，而是“视角跃升”） */}
+      {/* 1. 两种看待世界的方式 */}
       <section className="mt-7">
         <h2 className="text-[16px] font-semibold text-[#0F172A]">
           一、已经会 <MathFormula latex="F = ma" /> 了，为什么还要换一套眼镜？（以双摆与抛球为例）
@@ -101,7 +121,7 @@ export const StartHereView: React.FC<StartHereViewProps> = ({
         </div>
       </section>
 
-      {/* 2. 费曼黑板符号扫盲（把抽象符号还原成物理画面） */}
+      {/* 2. 费曼黑板符号扫盲 */}
       <section className="mt-8">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-[#D99B26]" />
@@ -133,14 +153,14 @@ export const StartHereView: React.FC<StartHereViewProps> = ({
         </div>
       </section>
 
-      {/* 3. 第五章 7 个让人好奇的物理谜题 */}
+      {/* 3. 第五章 7 个让人好奇的物理谜题（带真实做题掌握度与复习提示） */}
       <section className="mt-8">
         <h2 className="text-[16px] font-semibold text-[#0F172A]">
           三、第五章 §5.1–§5.7 探索地图：每一节破解一个反直觉谜题
         </h2>
         <div className="mt-3 divide-y divide-[#E2E8F0] overflow-hidden rounded-lg border border-[#E2E8F0] bg-white">
           {CHAPTER_ROADMAP.map((item) => {
-            const done = !!completedSections[item.sectionId];
+            const b = sectionBreakdowns[item.sectionId];
             return (
               <button
                 key={item.sectionId}
@@ -159,11 +179,23 @@ export const StartHereView: React.FC<StartHereViewProps> = ({
                     <span className="text-[12px] font-medium text-[#D99B26]">
                       {item.nickname}
                     </span>
-                    {done && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#F0FDFA] px-2 py-0.5 text-[11px] font-medium text-[#0F766E]">
-                        <CheckCircle2 className="h-3 w-3" /> 已掌握
+                    {b?.isDueForReview ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-semibold text-[#B45309]">
+                        ⏰ 待保鲜（记忆 {b.freshnessPct}%）
                       </span>
-                    )}
+                    ) : b?.percent >= 80 ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#F0FDFA] px-2 py-0.5 text-[11px] font-medium text-[#0F766E]">
+                        <CheckCircle2 className="h-3 w-3" /> 已达标 ({b.percent}%)
+                      </span>
+                    ) : b?.isManualOnly ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#EFF6FF] px-2 py-0.5 text-[11px] font-medium text-[#2E486E]">
+                        <CheckCircle2 className="h-3 w-3" /> 已手动标记
+                      </span>
+                    ) : b && b.percent > 0 ? (
+                      <span className="rounded-full bg-[#F1F5F9] px-2 py-0.5 font-mono text-[11px] font-medium text-[#475569]">
+                        做题 {b.percent}%
+                      </span>
+                    ) : null}
                   </div>
                   <p className="text-[13px] leading-relaxed text-[#334155]">
                     <span className="font-medium text-[#0F172A]">谜题：</span>

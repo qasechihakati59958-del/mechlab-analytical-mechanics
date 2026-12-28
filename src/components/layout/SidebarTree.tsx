@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight, Search, X } from 'lucide-react';
 import { ChapterSection, SectionId } from '../../types/curriculum';
+import { SectionMasteryBreakdown } from '../../hooks/useMasteryStore';
 
 interface SidebarTreeProps {
   sections: ChapterSection[];
   activeSectionId: SectionId;
   activeSubsectionId?: string;
-  completedSections: Record<string, boolean>;
+  sectionBreakdowns: Record<SectionId, SectionMasteryBreakdown>;
+  overallPercent: number;
   onSelectSection: (sectionId: SectionId, anchorId?: string) => void;
   open: boolean;
   mobileOpen: boolean;
@@ -15,13 +17,14 @@ interface SidebarTreeProps {
 
 /**
  * 左侧固定目录树（桌面端 >= lg 宽 270px 可折叠；手机与平板端 < lg 为滑出式抽屉目录）
- * 严格对齐周衍柏第 5 版 §5.1–§5.7 及其全部 23 个原书子目，显示掌握进度与细竖线高亮
+ * 严格对齐周衍柏第 5 版 §5.1–§5.7 及其全部 23 个原书子目，显示真实做题掌握度与艾宾浩斯到期提醒
  */
 export const SidebarTree: React.FC<SidebarTreeProps> = ({
   sections,
   activeSectionId,
   activeSubsectionId,
-  completedSections,
+  sectionBreakdowns,
+  overallPercent,
   onSelectSection,
   open,
   mobileOpen,
@@ -40,15 +43,20 @@ export const SidebarTree: React.FC<SidebarTreeProps> = ({
 
   useEffect(() => {
     if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCloseMobile();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [mobileOpen, onCloseMobile]);
 
   const normalizedQuery = query.trim().toLowerCase();
-  const doneCount = sections.filter((s) => completedSections[s.id]).length;
+  const doneCount = sections.filter((s) => sectionBreakdowns[s.id]?.isMastered).length;
 
   const filteredSections = useMemo(() => {
     if (!normalizedQuery) return sections;
@@ -78,21 +86,21 @@ export const SidebarTree: React.FC<SidebarTreeProps> = ({
 
   const renderTreeBody = (isDrawer: boolean) => (
     <>
-      {/* 课程标题与学习进度条 */}
+      {/* 课程标题与真实做题掌握度条 */}
       <div className="mb-3 px-1">
         <div className="flex items-center justify-between text-[11px] font-medium text-[#94A3B8]">
           <span>周衍柏 · 第 5 版</span>
           <span className="font-mono text-[#0F766E]">
-            已掌握 {doneCount}/{sections.length}
+            掌握 {overallPercent}% ({doneCount}/{sections.length})
           </span>
         </div>
         <h2 className="mt-0.5 text-[15px] font-bold tracking-tight text-[#0F172A]">
           第五章 分析力学基础
         </h2>
-        <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
           <div
             className="h-full rounded-full bg-[#0D9488] transition-all duration-300"
-            style={{ width: `${(doneCount / sections.length) * 100}%` }}
+            style={{ width: `${overallPercent}%` }}
           />
         </div>
       </div>
@@ -129,7 +137,9 @@ export const SidebarTree: React.FC<SidebarTreeProps> = ({
           filteredSections.map((sec) => {
             const isSectionActive = sec.id === activeSectionId;
             const isExpanded = normalizedQuery ? true : (expandedIds[sec.id] ?? isSectionActive);
-            const isDone = !!completedSections[sec.id];
+            const b = sectionBreakdowns[sec.id];
+            const isDone = Boolean(b?.isMastered);
+            const isDue = Boolean(b?.isDueForReview);
 
             return (
               <div key={sec.id} className="select-none">
@@ -138,13 +148,13 @@ export const SidebarTree: React.FC<SidebarTreeProps> = ({
                     isSectionActive ? 'bg-[#F1F5F9]/85' : 'hover:bg-[#F1F5F9]/60'
                   }`}
                 >
-                  {/* 左侧细竖线高亮 */}
                   {isSectionActive && (
                     <span className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r bg-[#0F172A]" />
                   )}
 
                   <button
                     type="button"
+                    aria-expanded={isExpanded}
                     onClick={() => toggleExpand(sec.id)}
                     aria-label={isExpanded ? '折叠子目' : '展开子目'}
                     className="flex h-9 w-7 lg:h-8 lg:w-6 shrink-0 items-center justify-center pl-1 text-[#94A3B8] hover:text-[#334155] cursor-pointer"
@@ -172,7 +182,18 @@ export const SidebarTree: React.FC<SidebarTreeProps> = ({
                       <span className="font-mono text-[12px] text-[#4F6D9A] shrink-0">{sec.code}</span>
                       <span className="truncate">{sec.title}</span>
                     </span>
-                    {isDone && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0D9488]" />}
+                    <span className="flex shrink-0 items-center gap-1">
+                      {isDue ? (
+                        <span
+                          title="艾宾浩斯记忆保鲜已到期"
+                          className="h-2 w-2 rounded-full bg-[#D99B26]"
+                        />
+                      ) : isDone ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[#0D9488]" />
+                      ) : b && b.percent > 0 ? (
+                        <span className="font-mono text-[10.5px] text-[#64748B]">{b.percent}%</span>
+                      ) : null}
+                    </span>
                   </button>
                 </div>
 

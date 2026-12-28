@@ -1,6 +1,53 @@
 export type SectionId = '5.1' | '5.2' | '5.3' | '5.4' | '5.5' | '5.6' | '5.7';
 
-export type MainView = 'guide' | 'knowledge' | 'overview' | 'symbols';
+export type MainView = 'guide' | 'knowledge' | 'arena' | 'overview' | 'symbols';
+
+export interface ExperimentBetSpec {
+  options: string[];
+  correctIndex: number;
+}
+
+export interface GuidedDrillStep {
+  prompt: string;
+  choices: string[];
+  correctIndex: number;
+  hint: string;
+  explanation: string;
+}
+
+export interface GuidedDrill {
+  id: string;
+  sectionId: SectionId;
+  title: string;
+  subtitle: string;
+  difficulty: '基础' | '进阶' | '真题感';
+  rewardXp: number;
+  steps: GuidedDrillStep[];
+}
+
+export interface ArenaQuestion {
+  id: string;
+  sectionId: SectionId;
+  kind: '直觉辨析' | '快速手算' | '易错陷阱';
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface FormulaMatchPair {
+  id: string;
+  sectionId: SectionId;
+  prompt: string;
+  formulaLatex: string;
+}
+
+export interface SectionBadgeMeta {
+  sectionId: SectionId;
+  code: string;
+  badgeName: string;
+  tagline: string;
+}
 
 export interface FormulaPart {
   latex: string;

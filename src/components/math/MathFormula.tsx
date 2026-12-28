@@ -29,7 +29,7 @@ export const MathFormula: React.FC<MathFormulaProps> = ({
   if (display) {
     return (
       <div
-        className={`overflow-x-auto py-0.5 ${className}`}
+        className={`overflow-x-auto overflow-y-hidden py-0.5 ${className}`}
         dangerouslySetInnerHTML={{ __html: html }}
       />
     );
@@ -107,7 +107,7 @@ export const MathText: React.FC<MathTextProps> = ({ text, className = '' }) => {
           const k = `${gIdx}-${iIdx}`;
           if (tok.type === 'block') {
             return (
-              <span key={k} className="my-1 block overflow-x-auto">
+              <span key={k} className="my-1 block overflow-x-auto overflow-y-hidden py-0.5">
                 <MathFormula latex={tok.value} display />
               </span>
             );

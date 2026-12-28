@@ -4,9 +4,12 @@ import {
   BookOpen,
   LayoutGrid,
   Sigma,
+  Target,
   PanelLeftClose,
   PanelLeft,
   ListTree,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { MainView } from '../../types/curriculum';
 
@@ -17,6 +20,10 @@ interface TopNavProps {
   onToggleSidebar: () => void;
   mobileDrawerOpen: boolean;
   onToggleMobileDrawer: () => void;
+  xp: number;
+  arenaAlertCount: number;
+  soundEnabled: boolean;
+  onToggleSound: () => void;
 }
 
 const NAV_ITEMS: {
@@ -27,11 +34,12 @@ const NAV_ITEMS: {
 }[] = [
   { id: 'guide', label: '零基础入门', mobileLabel: '入门', icon: Compass },
   { id: 'knowledge', label: '知识库', mobileLabel: '知识库', icon: BookOpen },
+  { id: 'arena', label: '闯关中心', mobileLabel: '闯关', icon: Target },
   { id: 'overview', label: '全部模型', mobileLabel: '模型', icon: LayoutGrid },
   { id: 'symbols', label: '符号速查', mobileLabel: '符号', icon: Sigma },
 ];
 
-/** 顶部极简学术导航栏：纯白底 #FFFFFF + 1px 淡灰底边 #E2E8F0，适配桌面/平板/手机 */
+/** 顶部极简学术导航栏（v0.2.0：加入闯关中心、XP 胶囊与一键静音切换，适配桌面/平板/手机） */
 export const TopNav: React.FC<TopNavProps> = ({
   activeView,
   onViewChange,
@@ -39,14 +47,17 @@ export const TopNav: React.FC<TopNavProps> = ({
   onToggleSidebar,
   mobileDrawerOpen,
   onToggleMobileDrawer,
+  xp,
+  arenaAlertCount,
+  soundEnabled,
+  onToggleSound,
 }) => {
   return (
-    <header className="sticky top-0 z-30 flex h-14 w-full items-center justify-between border-b border-[#E2E8F0] bg-white/95 px-3.5 backdrop-blur sm:px-6">
+    <header className="sticky top-0 z-30 flex h-14 w-full items-center justify-between gap-2 border-b border-[#E2E8F0] bg-white/95 px-3 sm:px-5 backdrop-blur">
       {/* 左侧品牌与目录控制按钮 */}
-      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
         {activeView === 'knowledge' && (
           <>
-            {/* 桌面端（>= lg）侧栏折叠按钮 */}
             <button
               type="button"
               onClick={onToggleSidebar}
@@ -61,7 +72,6 @@ export const TopNav: React.FC<TopNavProps> = ({
               )}
             </button>
 
-            {/* 手机与平板端（< lg）抽屉目录按钮 */}
             <button
               type="button"
               onClick={onToggleMobileDrawer}
@@ -84,7 +94,6 @@ export const TopNav: React.FC<TopNavProps> = ({
           onClick={() => onViewChange('knowledge')}
           className="flex items-center gap-2 text-left cursor-pointer min-w-0"
         >
-          {/* 极简几何学术徽标（相空间轨迹意象） */}
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#0F172A] text-white">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.9">
               <ellipse cx="12" cy="12" rx="8.5" ry="5" />
@@ -92,43 +101,75 @@ export const TopNav: React.FC<TopNavProps> = ({
               <path d="M12 4v16" strokeOpacity="0.45" strokeWidth="1.2" />
             </svg>
           </span>
-          <div className="truncate">
+          <div className="flex items-center gap-1.5 truncate">
             <span className="text-[15px] font-semibold tracking-tight text-[#0F172A]">
               MechLab
             </span>
-            <span className="mx-1.5 text-[#CBD5E1] sm:mx-2">·</span>
-            <span className="text-[13px] font-medium text-[#475569] sm:text-[14px]">
-              <span className="sm:hidden">分析力学 第五章</span>
-              <span className="hidden sm:inline">周衍柏《理论力学》第五章</span>
+            <span className="hidden sm:inline rounded bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#4F6D9A]">
+              v0.2.0
+            </span>
+            <span className="hidden xl:inline text-[#CBD5E1]">·</span>
+            <span className="hidden xl:inline truncate text-[13px] font-medium text-[#475569]">
+              周衍柏《理论力学》第五章
             </span>
           </div>
         </button>
       </div>
 
-      {/* 平板及桌面端顶部视图切换（>= sm）；手机端由固定底部导航栏承接 */}
-      <nav className="hidden sm:flex h-full items-center gap-3 md:gap-6" aria-label="主视图切换">
-        {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-          const isActive = activeView === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => onViewChange(id)}
-              className={`relative flex h-full items-center gap-1.5 px-2 text-[13.5px] whitespace-nowrap transition-colors cursor-pointer ${
-                isActive
-                  ? 'font-semibold text-[#0F172A]'
-                  : 'font-normal text-[#64748B] hover:text-[#0F172A]'
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              <span>{label}</span>
-              {isActive && (
-                <span className="absolute inset-x-1 bottom-0 h-[2px] bg-[#0F172A]" />
-              )}
-            </button>
-          );
-        })}
-      </nav>
+      {/* 中间/右侧导航 + 紧凑 XP 与静音开关（>= md 显示顶栏导航，< md 交由固定 5 格底栏） */}
+      <div className="flex h-full items-center gap-2 md:gap-4">
+        <nav className="hidden md:flex h-full items-center gap-2 lg:gap-4" aria-label="主视图切换">
+          {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+            const isActive = activeView === id;
+            const showAlert = id === 'arena' && arenaAlertCount > 0;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => onViewChange(id)}
+                className={`relative flex h-full items-center gap-1.5 px-1.5 text-[13px] whitespace-nowrap transition-colors cursor-pointer ${
+                  isActive
+                    ? 'font-semibold text-[#0F172A]'
+                    : 'font-normal text-[#64748B] hover:text-[#0F172A]'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{label}</span>
+                {showAlert && (
+                  <span className="rounded-full bg-[#FEF3C7] px-1.5 py-[1px] font-mono text-[10px] font-bold text-[#B45309]">
+                    {arenaAlertCount}
+                  </span>
+                )}
+                {isActive && (
+                  <span className="absolute inset-x-1 bottom-0 h-[2px] bg-[#0F172A]" />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center gap-1.5 md:border-l md:border-[#E2E8F0] md:pl-2">
+          <button
+            type="button"
+            onClick={() => onViewChange('arena')}
+            title="查看 XP 与 7 天期末通关中心"
+            className="inline-flex h-8 items-center gap-1 rounded-full border border-[#FDE68A] bg-[#FFFDF5] px-2.5 font-mono text-[11.5px] font-semibold text-[#A16207] hover:bg-[#FEF3C7]/60 cursor-pointer"
+          >
+            <span>{xp} XP</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={soundEnabled}
+            onClick={onToggleSound}
+            title={soundEnabled ? '关闭交互提示音' : '开启柔和交互提示音'}
+            aria-label={soundEnabled ? '关闭交互提示音' : '开启柔和交互提示音'}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:text-[#0F172A] cursor-pointer"
+          >
+            {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5 text-[#94A3B8]" />}
+          </button>
+        </div>
+      </div>
     </header>
   );
 };
@@ -136,32 +177,45 @@ export const TopNav: React.FC<TopNavProps> = ({
 interface BottomNavProps {
   activeView: MainView;
   onViewChange: (view: MainView) => void;
+  arenaAlertCount?: number;
 }
 
-/** 手机端固定底部导航栏（< sm）：大触控目标 + iOS 安全区适配 */
-export const BottomNav: React.FC<BottomNavProps> = ({ activeView, onViewChange }) => {
+/** 手机及窄平板固定底部导航栏（< md）：5 格大触控目标 + iOS 安全区适配 */
+export const BottomNav: React.FC<BottomNavProps> = ({
+  activeView,
+  onViewChange,
+  arenaAlertCount = 0,
+}) => {
   return (
     <nav
       aria-label="移动端主导航"
-      className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-[#E2E8F0] bg-white/95 backdrop-blur sm:hidden"
+      className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-[#E2E8F0] bg-white/95 backdrop-blur md:hidden"
     >
-      <div className="grid grid-cols-4">
+      <div className="grid grid-cols-5">
         {NAV_ITEMS.map(({ id, mobileLabel, icon: Icon }) => {
           const isActive = activeView === id;
+          const showAlert = id === 'arena' && arenaAlertCount > 0;
           return (
             <button
               key={id}
               type="button"
               onClick={() => onViewChange(id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`relative flex min-h-[54px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] transition-colors cursor-pointer ${
+              className={`relative flex min-h-[54px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[10.5px] transition-colors cursor-pointer ${
                 isActive ? 'font-semibold text-[#0F172A]' : 'font-normal text-[#64748B]'
               }`}
             >
               {isActive && (
-                <span className="absolute inset-x-5 top-0 h-[2px] rounded-b bg-[#0F172A]" />
+                <span className="absolute inset-x-3 top-0 h-[2px] rounded-b bg-[#0F172A]" />
               )}
-              <Icon className={`h-4 w-4 ${isActive ? 'text-[#0F172A]' : 'text-[#64748B]'}`} />
+              <span className="relative">
+                <Icon className={`h-4 w-4 ${isActive ? 'text-[#0F172A]' : 'text-[#64748B]'}`} />
+                {showAlert && (
+                  <span className="absolute -right-2 -top-1 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-[#D99B26] px-1 font-mono text-[9px] font-bold text-white">
+                    {arenaAlertCount}
+                  </span>
+                )}
+              </span>
               <span>{mobileLabel}</span>
             </button>
           );
