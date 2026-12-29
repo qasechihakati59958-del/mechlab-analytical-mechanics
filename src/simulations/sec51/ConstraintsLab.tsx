@@ -15,6 +15,8 @@ import {
 import {
   ThreeViewport,
   addAcademicAxes3D,
+  createBadgeSprite,
+  createVectorArrow3D,
 } from '../../components/interactive/ThreeViewport';
 import { rk4Step, rk4StepWithEvent, rk4Substep } from '../../physics/rk4';
 import { fmt } from '../../physics/analytical';
@@ -899,14 +901,28 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
       {tab === 'nonholonomic' && (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <ThreeViewport
-            height={285}
+            height={295}
             title="3D 竖直薄圆盘无滑动纯滚动"
-            cameraPosition={[3.9, 2.9, 4.1]}
+            cameraPosition={[3.9, 2.95, 4.1]}
             cameraTarget={[0, 0.35, 0]}
+            legend={[
+              { color: '#D99B26', label: '金箭 允许前进速度 v' },
+              { color: '#E11D48', label: '红箭 禁止侧滑方向（不完整约束）' },
+              { color: '#4F6D9A', label: '蓝线 桌面可达轨迹' },
+            ]}
             setup={({ scene }) => {
               addAcademicAxes3D(scene, 2.3, ['x', 'z', 'y'], { invertZ: true });
 
-              // 水平桌面细网格
+              // 接收真实柔和阴影的浅色桌面 + 细网格
+              const tablePlane = new THREE.Mesh(
+                new THREE.PlaneGeometry(6.2, 6.2),
+                new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0.0 })
+              );
+              tablePlane.rotation.x = -Math.PI / 2;
+              tablePlane.position.y = -0.004;
+              tablePlane.receiveShadow = true;
+              scene.add(tablePlane);
+
               const grid = new THREE.GridHelper(6, 12, 0xcbd5e1, 0xe2e8f0);
               scene.add(grid);
 
@@ -916,44 +932,54 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
               wheelPivot.position.y = R;
               diskGroup.add(wheelPivot);
 
-              // 半透明板岩蓝圆盘本体（绕局部 z 轴自转，初始盘面在 xy 平面）
-              const cylGeo = new THREE.CylinderGeometry(R, R, 0.06, 40);
+              // 半透明金属质感圆盘本体（开启投射阴影，立体感清晰）
+              const cylGeo = new THREE.CylinderGeometry(R, R, 0.07, 44);
               cylGeo.rotateX(Math.PI / 2);
-              const diskMat = new THREE.MeshPhongMaterial({
+              const diskMat = new THREE.MeshStandardMaterial({
                 color: 0x4f6d9a,
                 transparent: true,
-                opacity: 0.52,
-                shininess: 35,
+                opacity: 0.68,
+                roughness: 0.32,
+                metalness: 0.25,
               });
               const diskMesh = new THREE.Mesh(cylGeo, diskMat);
+              diskMesh.castShadow = true;
               wheelPivot.add(diskMesh);
 
               // 金色轮缘环
-              const torusGeo = new THREE.TorusGeometry(R, 0.025, 16, 48);
-              const torusMat = new THREE.MeshStandardMaterial({ color: 0xd99b26, roughness: 0.35 });
+              const torusGeo = new THREE.TorusGeometry(R, 0.032, 18, 52);
+              const torusMat = new THREE.MeshStandardMaterial({ color: 0xd99b26, roughness: 0.28, metalness: 0.38 });
               const rim = new THREE.Mesh(torusGeo, torusMat);
+              rim.castShadow = true;
               wheelPivot.add(rim);
 
-              // 辐条（直观展示自转角 φ）
-              const spokeMat = new THREE.LineBasicMaterial({ color: 0x0f172a });
-              for (let k = 0; k < 4; k++) {
-                const a = (k * Math.PI) / 4;
-                const pts = [
-                  new THREE.Vector3(-R * Math.cos(a), -R * Math.sin(a), 0.036),
-                  new THREE.Vector3(R * Math.cos(a), R * Math.sin(a), 0.036),
-                ];
-                wheelPivot.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), spokeMat));
-                const ptsB = pts.map((p) => new THREE.Vector3(p.x, p.y, -0.036));
-                wheelPivot.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ptsB), spokeMat));
+              // 实体辐条（直观展示自转角 φ）
+              const spokeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.3 });
+              for (let k = 0; k < 2; k++) {
+                const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, R * 1.92, 10), spokeMat);
+                spoke.rotation.z = (k * Math.PI) / 2;
+                wheelPivot.add(spoke);
               }
 
               // 接触点标记（珊瑚红）
               const contactDot = new THREE.Mesh(
-                new THREE.SphereGeometry(0.055, 16, 16),
-                new THREE.MeshBasicMaterial({ color: 0xe11d48 })
+                new THREE.SphereGeometry(0.06, 18, 18),
+                new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.3 })
               );
-              contactDot.position.set(0, 0.03, 0);
+              contactDot.position.set(0, 0.035, 0);
               diskGroup.add(contactDot);
+
+              // 3D 允许前进速度箭头 v（沿局部 +X）与禁止侧滑箭头（沿局部 +Z）
+              const fwdArrow = createVectorArrow3D(0xd99b26, { shaftRadius: 0.018, headRadius: 0.05, headLength: 0.14 });
+              fwdArrow.setVector(new THREE.Vector3(0, 0.06, 0), new THREE.Vector3(1, 0, 0), 0.92);
+              const slipArrow = createVectorArrow3D(0xe11d48, { shaftRadius: 0.016, headRadius: 0.046, headLength: 0.13 });
+              slipArrow.setVector(new THREE.Vector3(0, 0.06, 0), new THREE.Vector3(0, 0, 1), 0.72);
+              const vBadge = createBadgeSprite('v', '#B45309', '#F59E0B', 0.24);
+              vBadge.position.set(1.06, 0.22, 0);
+              const noSlipBadge = createBadgeSprite('禁止侧滑', '#BE123C', '#FB7185', 0.24);
+              noSlipBadge.position.set(0, 0.24, 0.96);
+              diskGroup.add(fwdArrow.group, slipArrow.group, vBadge, noSlipBadge);
+
               scene.add(diskGroup);
 
               // 桌面轨迹线
@@ -980,7 +1006,6 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
                     const v = R * p.spinRate;
                     s.x += v * Math.cos(s.theta) * dt;
                     s.y += v * Math.sin(s.theta) * dt;
-                    // 边界软回卷保持在桌面视野内
                     if (Math.hypot(s.x, s.y) > 2.65) {
                       s.x = 0;
                       s.y = 0;
@@ -991,7 +1016,6 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
                     }
                   }
 
-                  // Three.js Y-up 映射：物理 (x, y) -> Three (x, 0, -y)
                   diskGroup.position.set(s.x, 0, -s.y);
                   diskGroup.rotation.y = s.theta;
                   wheelPivot.rotation.z = -s.phi;
@@ -999,7 +1023,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
                   const arr = trailGeo.attributes.position.array as Float32Array;
                   for (let i = 0; i < s.trail.length; i++) {
                     arr[i * 3] = s.trail[i].x;
-                    arr[i * 3 + 1] = 0.012;
+                    arr[i * 3 + 1] = 0.015;
                     arr[i * 3 + 2] = -s.trail[i].y;
                   }
                   trailGeo.setDrawRange(0, s.trail.length);

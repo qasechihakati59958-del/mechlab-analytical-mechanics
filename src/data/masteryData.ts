@@ -224,7 +224,7 @@ export const TEACHBACK_CHECKPOINTS: Record<SectionId, string[]> = {
   '5.6': [
     '讲清了自治系统粒子永远沿着等能线 $H = E$ 流动',
     '讲清了 $\\{f, H\\}$ 衡量 $f$ 与 $H$ 等值线交叉倾斜程度（二维为有向面积）',
-    '讲清了 $\\{f, H\\} = 0$ 意味着粒子沿相流走一辈子都跨不出同一条 $f$ 等值面',
+    '讲清了不显含时间的 $f$ 满足 $\\{f, H\\} = 0$ 时，粒子沿相流走一辈子都跨不出同一条 $f$ 等值面',
   ],
   '5.7': [
     '讲清了自然界挑出的路径让 $\\int(T - V)\\,dt$ 取平稳极值',
@@ -1190,7 +1190,7 @@ export const FORMULA_MATCH_POOL: FormulaMatchPair[] = [
   { id: 'fm-15', sectionId: '5.5', prompt: '【作业 5·3.3】相对论粒子哈密顿量', formulaLatex: 'H = \\sqrt{m_0^2 c^4 + p^2 c^2} + V(\\mathbf{r}, t)' },
   { id: 'fm-16', sectionId: '5.5', prompt: '【作业 5·3.12】劳斯函数定义（消循环速度）', formulaLatex: 'R = \\sum p_\\beta\\dot{q}_\\beta - L' },
   { id: 'fm-17', sectionId: '5.6', prompt: '【作业 6】泊松括号乘积律（莱布尼茨律）', formulaLatex: '[u, vw] = [u, v]w + v[u, w]' },
-  { id: 'fm-18', sectionId: '5.6', prompt: '力学量全时间导数的泊松形式', formulaLatex: '\\frac{df}{dt} = \\frac{\\partial f}{\\partial t} + [f, H]' },
+  { id: 'fm-18', sectionId: '5.6', prompt: '力学量全时间导数的泊松形式', formulaLatex: '\\frac{df}{dt} = \\frac{\\partial f}{\\partial t} + \\{f, H\\}' },
   { id: 'fm-19', sectionId: '5.7', prompt: '【作业 3·问答 3】哈密顿原理（切记带 δ！）', formulaLatex: '\\delta S = \\delta\\int_{t_1}^{t_2} L\\,dt = 0' },
   { id: 'fm-20', sectionId: '5.7', prompt: '【作业 3·1.15】圆柱面上一般短程线（螺旋线）', formulaLatex: 'z = C_1\\theta + C_2' },
 ];

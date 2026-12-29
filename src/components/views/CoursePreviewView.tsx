@@ -50,16 +50,18 @@ const QuantumWellMiniLab: React.FC = () => {
       const canvas = canvasRef.current;
       if (canvas) {
         const rect = canvas.getBoundingClientRect();
-        const w = Math.max(260, Math.round(rect.width));
-        const h = Math.max(230, Math.round(rect.height));
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-          canvas.width = Math.round(w * dpr);
-          canvas.height = Math.round(h * dpr);
+        const w = Math.max(260, rect.width);
+        const h = Math.max(230, rect.height);
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        const targetW = Math.round(w * dpr);
+        const targetH = Math.round(h * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
         }
         const ctx = canvas.getContext('2d');
         if (ctx) {
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.setTransform(targetW / w, 0, 0, targetH / h, 0, 0);
           ctx.fillStyle = '#FFFFFF';
           ctx.fillRect(0, 0, w, h);
 
@@ -330,16 +332,18 @@ const MaxwellSpeedMiniLab: React.FC = () => {
       const canvas = canvasRef.current;
       if (canvas) {
         const rect = canvas.getBoundingClientRect();
-        const w = Math.max(260, Math.round(rect.width));
-        const h = Math.max(230, Math.round(rect.height));
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-          canvas.width = Math.round(w * dpr);
-          canvas.height = Math.round(h * dpr);
+        const w = Math.max(260, rect.width);
+        const h = Math.max(230, rect.height);
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        const targetW = Math.round(w * dpr);
+        const targetH = Math.round(h * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
         }
         const ctx = canvas.getContext('2d');
         if (ctx) {
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.setTransform(targetW / w, 0, 0, targetH / h, 0, 0);
           ctx.fillStyle = '#FFFFFF';
           ctx.fillRect(0, 0, w, h);
 

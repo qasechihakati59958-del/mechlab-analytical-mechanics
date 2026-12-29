@@ -15,6 +15,9 @@ import {
 import {
   ThreeViewport,
   addAcademicAxes3D,
+  addStudioFloor,
+  createBadgeSprite,
+  createVectorArrow3D,
 } from '../../components/interactive/ThreeViewport';
 import { rk4Substep } from '../../physics/rk4';
 import { fmt } from '../../physics/analytical';
@@ -587,63 +590,68 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
           <ThreeViewport
             height={295}
             title="3D 中心力场：恒定角动量 L 锁死三维轨道平面"
-            cameraPosition={[3.7, 2.7, 3.9]}
-            cameraTarget={[0, 0, 0]}
+            cameraPosition={[3.7, 2.75, 3.9]}
+            cameraTarget={[0, -0.05, 0]}
+            legend={[
+              { color: '#D99B26', label: '金箭 总角动量 L（垂直轨道面）' },
+              { color: '#E11D48', label: '红箭 中心引力 F' },
+              { color: '#4F6D9A', label: '蓝盘 被 L 锁死的轨道平面' },
+            ]}
             setup={({ scene }) => {
               addAcademicAxes3D(scene, 2.2, ['x', 'z', 'y'], { invertZ: true });
+              addStudioFloor(scene, -1.68, 2.2);
 
               // 力心（原点太阳）
               const centerStar = new THREE.Mesh(
-                new THREE.SphereGeometry(0.14, 24, 24),
-                new THREE.MeshStandardMaterial({ color: 0xd99b26, roughness: 0.3 })
-              );
-              scene.add(centerStar);
-
-              // 质点
-              const planet = new THREE.Mesh(
-                new THREE.SphereGeometry(0.085, 20, 20),
-                new THREE.MeshStandardMaterial({ color: 0x4f6d9a, roughness: 0.25 })
-              );
-              scene.add(planet);
-
-              // 轨道平面半透明圆盘（动态朝向角动量矢量 L）
-              const planeDisc = new THREE.Mesh(
-                new THREE.CircleGeometry(2.35, 48),
-                new THREE.MeshBasicMaterial({
-                  color: 0x4f6d9a,
-                  transparent: true,
-                  opacity: 0.1,
-                  side: THREE.DoubleSide,
+                new THREE.SphereGeometry(0.16, 28, 28),
+                new THREE.MeshStandardMaterial({
+                  color: 0xd99b26,
+                  emissive: 0xd99b26,
+                  emissiveIntensity: 0.25,
+                  roughness: 0.25,
                 })
               );
-              scene.add(planeDisc);
+              centerStar.castShadow = true;
+              scene.add(centerStar);
 
-              // 角动量矢箭 L（琥珀金）及分量箭头 Lx, Ly
-              const arrowL = new THREE.ArrowHelper(
-                new THREE.Vector3(0, 1, 0),
-                new THREE.Vector3(0, 0, 0),
-                1.6,
-                0xd99b26,
-                0.22,
-                0.12
+              // 质点（卫星）
+              const planet = new THREE.Mesh(
+                new THREE.SphereGeometry(0.098, 24, 24),
+                new THREE.MeshStandardMaterial({ color: 0x3b5984, roughness: 0.22, metalness: 0.3 })
               );
-              const arrowLx = new THREE.ArrowHelper(
-                new THREE.Vector3(1, 0, 0),
-                new THREE.Vector3(0, 0, 0),
-                1.0,
-                0x4f6d9a,
-                0.16,
-                0.09
+              planet.castShadow = true;
+              scene.add(planet);
+
+              // 轨道平面半透明圆盘 + 细收边环（动态朝向角动量矢量 L）
+              const planeGroup = new THREE.Group();
+              const planeDisc = new THREE.Mesh(
+                new THREE.CircleGeometry(2.25, 56),
+                new THREE.MeshStandardMaterial({
+                  color: 0x4f6d9a,
+                  transparent: true,
+                  opacity: 0.11,
+                  roughness: 0.7,
+                  side: THREE.DoubleSide,
+                  depthWrite: false,
+                })
               );
-              const arrowLy = new THREE.ArrowHelper(
-                new THREE.Vector3(0, 0, -1),
-                new THREE.Vector3(0, 0, 0),
-                1.0,
-                0x0d9488,
-                0.16,
-                0.09
+              const planeRim = new THREE.Mesh(
+                new THREE.TorusGeometry(2.25, 0.012, 10, 64),
+                new THREE.MeshBasicMaterial({ color: 0x4f6d9a, transparent: true, opacity: 0.35 })
               );
-              scene.add(arrowL, arrowLx, arrowLy);
+              planeGroup.add(planeDisc, planeRim);
+              scene.add(planeGroup);
+
+              // 实体 3D 箭头：L（琥珀金）、Lx（板岩蓝）、Ly（青绿）及行星所受中心引力 F（珊瑚红）
+              const arrowL = createVectorArrow3D(0xd99b26, { shaftRadius: 0.024, headRadius: 0.062, headLength: 0.17 });
+              const arrowLx = createVectorArrow3D(0x4f6d9a, { shaftRadius: 0.016, headRadius: 0.044, headLength: 0.12 });
+              const arrowLy = createVectorArrow3D(0x0d9488, { shaftRadius: 0.016, headRadius: 0.044, headLength: 0.12 });
+              const arrowF = createVectorArrow3D(0xe11d48, { shaftRadius: 0.018, headRadius: 0.048, headLength: 0.13 });
+              scene.add(arrowL.group, arrowLx.group, arrowLy.group, arrowF.group);
+
+              const labelL = createBadgeSprite('L', '#B45309', '#F59E0B', 0.25);
+              const labelF = createBadgeSprite('F', '#BE123C', '#FB7185', 0.23);
+              scene.add(labelL, labelF);
 
               // 3D 开普勒轨迹
               const maxPts = 360;
@@ -653,12 +661,13 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
               tGeo.setDrawRange(0, 0);
               const tLine = new THREE.Line(
                 tGeo,
-                new THREE.LineBasicMaterial({ color: 0x4f6d9a })
+                new THREE.LineBasicMaterial({ color: 0x3b5984 })
               );
               scene.add(tLine);
 
               // 物理 (x,y,z) -> Three.js (x, z, -y) 映射（使物理 z 轴竖直向上）
               const toThree = (x: number, y: number, z: number) => new THREE.Vector3(x, z, -y);
+              const originZero = new THREE.Vector3(0, 0, 0);
               let fCnt = 0;
 
               return {
@@ -693,31 +702,38 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
                   const Ly = rz * vx - rx * vz;
                   const Lz = rx * vy - ry * vx;
 
-                  planet.position.copy(toThree(rx, ry, rz));
+                  const planetPos = toThree(rx, ry, rz);
+                  planet.position.copy(planetPos);
+
+                  // 中心引力箭头 F（指向力心，长度随 1/r² 缩放）
+                  const rLen = planetPos.length();
+                  const fLen = Math.min(0.85, Math.max(0.28, 1.1 / Math.max(0.7, rLen * rLen)));
+                  const toCenter = planetPos.clone().negate().normalize();
+                  arrowF.setVector(planetPos, toCenter, Math.min(fLen, Math.max(0.2, rLen - 0.24)));
+                  labelF.position.copy(planetPos).addScaledVector(toCenter, Math.min(fLen, rLen * 0.5) * 0.65).add(new THREE.Vector3(0, 0.16, 0));
 
                   // 更新角动量箭头与锁定平面法向
                   const vecL = toThree(Lx, Ly, Lz);
                   const magL = vecL.length() || 1;
-                  arrowL.setDirection(vecL.clone().normalize());
-                  arrowL.setLength(Math.min(2.1, magL * 0.62), 0.22, 0.11);
+                  const lenL = Math.min(2.0, magL * 0.6);
+                  const unitL = vecL.clone().normalize();
+                  arrowL.setVector(originZero, unitL, lenL);
+                  labelL.position.copy(unitL).multiplyScalar(lenL + 0.22);
 
-                  planeDisc.quaternion.setFromUnitVectors(
-                    new THREE.Vector3(0, 0, 1),
-                    vecL.clone().normalize()
-                  );
+                  planeGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), unitL);
 
-                  arrowLx.visible = p.showLx && Math.abs(Lx) > 0.05;
-                  if (arrowLx.visible) {
+                  const showX = p.showLx && Math.abs(Lx) > 0.05;
+                  arrowLx.setVisible(showX);
+                  if (showX) {
                     const vLx = toThree(Lx, 0, 0);
-                    arrowLx.setDirection(vLx.clone().normalize());
-                    arrowLx.setLength(Math.abs(Lx) * 0.62, 0.16, 0.09);
+                    arrowLx.setVector(originZero, vLx, Math.abs(Lx) * 0.6);
                   }
 
-                  arrowLy.visible = p.showLy && Math.abs(Ly) > 0.05;
-                  if (arrowLy.visible) {
+                  const showY = p.showLy && Math.abs(Ly) > 0.05;
+                  arrowLy.setVisible(showY);
+                  if (showY) {
                     const vLy = toThree(0, Ly, 0);
-                    arrowLy.setDirection(vLy.clone().normalize());
-                    arrowLy.setLength(Math.abs(Ly) * 0.62, 0.16, 0.09);
+                    arrowLy.setVector(originZero, vLy, Math.abs(Ly) * 0.6);
                   }
 
                   // 更新轨迹缓冲

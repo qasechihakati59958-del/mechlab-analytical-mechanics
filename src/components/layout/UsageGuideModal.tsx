@@ -45,8 +45,8 @@ const FOUR_STEPS = [
 const NAV_MAP = [
   {
     icon: Compass,
-    name: '物理书架（首页）',
-    role: '点击左上角 PhysicsLab 随时回到 3D 书架，自由切换《理论力学》《量子力学》与《热力学与统计物理》，支持书架 / 目录 / 星图三种视图。',
+    name: '指引（学习路线）',
+    role: '动态定位你当前该刷的下一道期末原题，一屏查看 6 次作业 28 题进度、符号扫盲与第五章目录；随时点左上角「← 书架」返回 PhysicsLab 3D 物理书架切换学科。',
   },
   {
     icon: Target,
@@ -153,10 +153,10 @@ export const UsageGuideModal: React.FC<UsageGuideModalProps> = ({
             </div>
           </section>
 
-          {/* 二、顶部 5 个导航页速览 */}
+          {/* 二、课程内 5 个导航页速览 */}
           <section>
             <h3 className="text-[13.5px] font-bold text-[#0F172A]">
-              二、顶部 5 个页面分别用来干嘛？
+              二、课程内 5 个导航页分别用来干嘛？
             </h3>
             <div className="mt-2 divide-y divide-[#F1F5F9] rounded-lg border border-[#E2E8F0] bg-white">
               {NAV_MAP.map(({ icon: Icon, name, role }) => (
@@ -176,13 +176,13 @@ export const UsageGuideModal: React.FC<UsageGuideModalProps> = ({
             <div className="flex items-start gap-2.5 rounded-lg border border-[#DBEAFE] bg-[#F8FAFF] p-3 text-[12.2px] leading-relaxed text-[#1E3A5F]">
               <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-[#4F6D9A]" />
               <div>
-                <strong>交互动画可调速：</strong>所有物理实验都支持拖动「倍速」滑块放慢细看，手机/平板双指上下滚屏不会误触 3D 画布。
+                <strong>交互动画可调速：</strong>所有物理实验都支持切换「0.2× / 0.5× / 1× / 2×」倍速放慢细看；手机/平板默认开启防误触滚屏锁，点 3D 视口右上角「开启 3D 旋转」即可自由拖转视角。
               </div>
             </div>
             <div className="flex items-start gap-2.5 rounded-lg border border-[#CCFBF1] bg-[#F0FDFA] p-3 text-[12.2px] leading-relaxed text-[#0F766E]">
               <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-[#0D9488]" />
               <div>
-                <strong>换设备同步进度：</strong>进度纯离线自动保存；点「期末原题」右上角「同步存档」复制 <code className="font-mono">ML2:...</code> 存档码发微信即可在手机/电脑无缝续学。
+                <strong>换设备同步进度：</strong>进度纯离线自动保存；点「期末原题」右上角「同步存档」复制 <code className="font-mono">PL2:...</code>（兼容旧版 <code className="font-mono">ML2:...</code>）存档码发微信即可在手机/电脑无缝续学。
               </div>
             </div>
           </section>

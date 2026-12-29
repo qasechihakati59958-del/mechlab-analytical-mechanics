@@ -13,6 +13,9 @@ import {
 import {
   ThreeViewport,
   addAcademicAxes3D,
+  addStudioFloor,
+  createBadgeSprite,
+  createVectorArrow3D,
 } from '../../components/interactive/ThreeViewport';
 import { rk4Substep } from '../../physics/rk4';
 import { fmt } from '../../physics/analytical';
@@ -142,10 +145,16 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
           key={kind}
           height={295}
           title="3D 势能曲面 V(q₁, q₂) 与截平面 z = c"
-          cameraPosition={[3.6, 2.5, 3.6]}
-          cameraTarget={[0, 0, 0]}
+          cameraPosition={[3.6, 2.55, 3.6]}
+          cameraTarget={[0, -0.05, 0]}
+          legend={[
+            { color: '#E11D48', label: '红箭 广义力 F = −∇V' },
+            { color: '#D99B26', label: '金线 等势截痕 V = c' },
+            { color: kind === 'elliptic' ? '#0D9488' : '#E11D48', label: kind === 'elliptic' ? '绿点 稳定平衡谷底' : '红点 不稳定平衡点' },
+          ]}
           setup={({ scene }) => {
             addAcademicAxes3D(scene, 2.0, ['q₁', 'V', 'q₂'], { invertZ: true });
+            addStudioFloor(scene, -1.68, 2.15);
 
             const N = 36;
             const range = 1.5;
@@ -153,40 +162,53 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
             geom.rotateX(-Math.PI / 2);
 
             const pos = geom.attributes.position;
+            const colors = new Float32Array(pos.count * 3);
+            const lowCol = new THREE.Color(0x0d9488);
+            const midCol = new THREE.Color(0x4f6d9a);
+            const highCol = new THREE.Color(0x94a3b8);
+            const tmpCol = new THREE.Color();
             for (let i = 0; i < pos.count; i++) {
               const q1 = pos.getX(i);
               const q2 = -pos.getZ(i);
               const v = Math.max(-1.6, Math.min(1.6, evalV(q1, q2, kind)));
               pos.setY(i, v);
+              const t = (v + 1.6) / 3.2;
+              if (t < 0.5) tmpCol.copy(lowCol).lerp(midCol, t * 2);
+              else tmpCol.copy(midCol).lerp(highCol, (t - 0.5) * 2);
+              colors[i * 3] = tmpCol.r;
+              colors[i * 3 + 1] = tmpCol.g;
+              colors[i * 3 + 2] = tmpCol.b;
             }
+            geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
             geom.computeVertexNormals();
 
-            // 半透明板岩蓝学术曲面
+            // 高度渐变着色半透明学术曲面（立体起伏层次分明）
             const surfaceMesh = new THREE.Mesh(
               geom,
-              new THREE.MeshPhongMaterial({
-                color: 0x4f6d9a,
+              new THREE.MeshStandardMaterial({
+                vertexColors: true,
                 transparent: true,
-                opacity: 0.42,
+                opacity: 0.58,
+                roughness: 0.42,
+                metalness: 0.08,
                 depthWrite: false,
                 polygonOffset: true,
                 polygonOffsetFactor: 1,
                 polygonOffsetUnits: 1,
                 side: THREE.DoubleSide,
-                shininess: 30,
               })
             );
             surfaceMesh.renderOrder = 1;
             scene.add(surfaceMesh);
 
-            // 纤细网格线框（参考截图 1 标志性美学）
+            // 纤细网格线框
             const wire = new THREE.Mesh(
               geom,
               new THREE.MeshBasicMaterial({
                 color: 0x334155,
                 wireframe: true,
                 transparent: true,
-                opacity: 0.22,
+                opacity: 0.24,
                 depthWrite: false,
               })
             );
@@ -199,7 +221,7 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
               new THREE.MeshBasicMaterial({
                 color: 0xcbd5e1,
                 transparent: true,
-                opacity: 0.26,
+                opacity: 0.22,
                 depthWrite: false,
                 side: THREE.DoubleSide,
               })
@@ -220,18 +242,24 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
             );
             scene.add(contourLines);
 
-            // 测试质点（琥珀金/珊瑚红球）与原点平衡点标记
+            // 原点平衡点标记与测试质点
             const eqMarker = new THREE.Mesh(
-              new THREE.SphereGeometry(0.06, 16, 16),
-              new THREE.MeshBasicMaterial({ color: kind === 'elliptic' ? 0x0d9488 : 0xe11d48 })
+              new THREE.SphereGeometry(0.072, 20, 20),
+              new THREE.MeshStandardMaterial({ color: kind === 'elliptic' ? 0x0d9488 : 0xe11d48, roughness: 0.3 })
             );
             scene.add(eqMarker);
 
             const ball = new THREE.Mesh(
-              new THREE.SphereGeometry(0.085, 20, 20),
-              new THREE.MeshStandardMaterial({ color: 0xd99b26, roughness: 0.25 })
+              new THREE.SphereGeometry(0.095, 24, 24),
+              new THREE.MeshStandardMaterial({ color: 0xd99b26, roughness: 0.22, metalness: 0.3 })
             );
+            ball.castShadow = true;
             scene.add(ball);
+
+            // 广义力矢量箭头 F = -∇V（直观看出谷底往里拉、马鞍沿沟往外推）
+            const forceArrow = createVectorArrow3D(0xe11d48, { shaftRadius: 0.017, headRadius: 0.048, headLength: 0.13 });
+            const forceLabel = createBadgeSprite('F=-∇V', '#BE123C', '#FB7185', 0.23);
+            scene.add(forceArrow.group, forceLabel);
 
             // 质点曲面轨迹
             const maxTr = 200;
@@ -281,6 +309,13 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
               contourGeo.attributes.position.needsUpdate = true;
             };
 
+            const gradV = (q1: number, q2: number) => {
+              if (kind === 'elliptic') return [1.4 * q1 + 0.25 * q2, 0.25 * q1 + 0.9 * q2];
+              if (kind === 'peak') return [-(1.2 * q1 + 0.2 * q2), -(0.2 * q1 + 0.9 * q2)];
+              return [1.2 * q1, -1.0 * q2];
+            };
+
+            const fDir = new THREE.Vector3();
             let lastC = NaN;
             let fCnt = 0;
             return {
@@ -297,18 +332,7 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
                 if (p.playing) {
                   const ode = (_t: number, y: readonly number[]) => {
                     const [q1, q2, dq1, dq2] = y;
-                    let g1 = 0;
-                    let g2 = 0;
-                    if (kind === 'elliptic') {
-                      g1 = 1.4 * q1 + 0.25 * q2;
-                      g2 = 0.25 * q1 + 0.9 * q2;
-                    } else if (kind === 'peak') {
-                      g1 = -(1.2 * q1 + 0.2 * q2);
-                      g2 = -(0.2 * q1 + 0.9 * q2);
-                    } else {
-                      g1 = 1.2 * q1;
-                      g2 = -1.0 * q2;
-                    }
+                    const [g1, g2] = gradV(q1, q2);
                     const damp = kind === 'elliptic' ? 0.14 : 0.05;
                     return [dq1, dq2, -g1 - damp * dq1, -g2 - damp * dq2];
                   };
@@ -326,7 +350,23 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
 
                 const [q1, q2] = s.y;
                 const vBall = Math.max(-1.6, Math.min(1.6, evalV(q1, q2, kind)));
-                ball.position.set(q1, vBall + 0.08, -q2);
+                ball.position.set(q1, vBall + 0.09, -q2);
+
+                // 更新 F = -∇V 水平广义力箭头
+                const [g1, g2] = gradV(q1, q2);
+                fDir.set(-g1, 0, g2); // 物理 (q1, q2) -> Three (q1, y, -q2)
+                const fMag = fDir.length();
+                const fLen = Math.min(0.88, fMag * 0.45);
+                forceArrow.setVector(ball.position, fDir, fLen);
+                forceLabel.visible = fLen > 0.14;
+                if (forceLabel.visible) {
+                  const u = fDir.clone().normalize();
+                  forceLabel.position.set(
+                    ball.position.x + u.x * (fLen + 0.18),
+                    ball.position.y + 0.18,
+                    ball.position.z + u.z * (fLen + 0.18)
+                  );
+                }
 
                 const arr = trGeo.attributes.position.array as Float32Array;
                 for (let i = 0; i < s.trail.length; i++) {

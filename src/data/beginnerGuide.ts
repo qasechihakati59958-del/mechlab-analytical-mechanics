@@ -109,7 +109,7 @@ export const MATH_REFRESHER: MathRefresherItem[] = [
     symbolLatex: '\\delta r \\text{ vs } dr',
     title: '虚变分 δ 与实微分 d：按没按时间暂停键',
     plainRule: '$dr$ 是世界照常往前走了 $dt$ 秒后，物体**真正跑去的地方**；$\\delta r$ 是你先按下**时间暂停键（$\\delta t = 0$）**，趁轨道冻住不动，用手在脑海里试着把物体沿轨道拨动一小格。',
-    miniExample: '电梯正在匀速上升：实位移 $dr$ 跟着地板斜向上走；但按下暂停键后，地板冻住了，虚位移 $\\delta r$ 只能贴着静止地板水平挪。',
+    miniExample: '电梯正在匀速上升，光滑滑块正沿地板水平滑动：实位移 $dr$ 跟着地板合成斜向上走；但按下暂停键后，地板冻住了，虚位移 $\\delta r$ 只能贴着静止地板水平挪。',
     commonTrap: '只有轨道本身死死不动时，$dr$ 才碰巧和某一个 $\\delta r$ 重合；一旦轨道会动，两者方向立刻分叉！',
   },
   {
@@ -147,7 +147,7 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
     everydayAnalogy: '坐在摩天轮座舱里，你在三维空间里明明有 $(x, y, z)$ 三个坐标，但因为钢架把你焊死在圆周上，只要报出一个**旋转角度 $\\theta$**，地面上的人就精确知道你在哪儿——3 个冗余坐标瞬间塌缩成 1 个广义坐标！',
     whyLearnThis: '如果死守直角坐标系 $(x,y,z)$，双摆有两个小球共 4 个坐标，却被两根杆死死绑住，后面写牛顿方程时一半功夫都浪费在消去杆子拉力上。先选出真正独立的 2 个角度 $(\\theta_1, \\theta_2)$，后面的世界立刻干净一半。',
     learningGoals: [
-      '用具体物理画面区分三对约束：轨道动不动（定常/非定常）、能不能离地飞走（双面/单面）、能不能消去位置坐标（完整/不完整）',
+      '用具体物理画面区分四对约束：含不含速度（几何/运动）、能不能消去位置坐标（完整/不完整）、轨道动不动（定常/非定常）、能不能离地飞走（双面/单面）',
       '用 $s = 3N - k$ 一眼数清一个系统到底有几个真正独立的自由度',
       '想透“不打滑的硬币 / 汽车侧方停车”为什么卡死了瞬时速度，却关不住最终位置',
     ],
@@ -165,8 +165,8 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
         {
           latex: 'k',
           color: '#E11D48',
-          label: '独立完整几何限制',
-          plainMeaning: '每加一条写死位置关系的等式（比如杆长固定 $x^2+y^2=l^2$），就焊死 1 个旋钮。',
+          label: '独立完整约束条数',
+          plainMeaning: '每加一条独立完整约束（几何等式或可积微分约束，如杆长固定 $x^2+y^2=l^2$），就焊死 1 个旋钮。',
         },
         {
           latex: 'q_1, \\dots, q_s',
@@ -201,7 +201,7 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
             title: '从光滑球顶滑落：球会在半山腰脱离吗？',
             predictPrompt: '把小球放在光滑球顶轻轻一碰，它沿着球面下滑。猜猜它会一直滚到赤道（90°）才掉下去，还是远远没到赤道就“腾空起飞”？',
             actionLabel: '动手验证：光滑球顶滑落',
-            whatToWatch: '盯着右图红色支持力曲线 $N/mg$：看它在哪个角度撞上 0 线，同时看左图小球在红点处轨迹发生了什么变化。',
+            whatToWatch: '盯着右图蓝色支持力曲线 $N/mg$：看它在哪个角度（红点处）撞上 0 线并闯入红色失效区，同时看左图小球在红点处轨迹发生了什么变化。',
             takeaway: '才滑到 $\\theta_c = \\arccos(2/3) \\approx 48.2^\\circ$ 支持力就归零飞出去了！因为球面只能往外顶、不能往里吸（$r \\ge R$ 单面约束）；若换成穿在铁环上的珠子（双面约束），支持力能变负，就永远不会飞。',
             preset: { modelId: 'model-5-1', tab: 'unilateral', params: { v0: 0, R: 1.8, unilateralMode: true } },
           },
@@ -281,8 +281,8 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
     ],
     formulaAnatomy: {
       title: '把符号还原成画面：虚功原理为什么能绕开内力',
-      fullLatex: '\\textcolor{#4F6D9A}{\\sum \\mathbf{N}_i \\cdot \\delta\\mathbf{r}_i \\equiv 0} \\quad\\Longrightarrow\\quad \\textcolor{#D99B26}{\\delta W} = \\sum \\textcolor{#0D9488}{\\mathbf{F}_i} \\cdot \\textcolor{#D99B26}{\\delta\\mathbf{r}_i} = \\sum \\textcolor{#0D9488}{Q_\\alpha} \\,\\textcolor{#D99B26}{\\delta q_\\alpha} = 0',
-      oneLineSummary: '先确认黑箱无摩擦（约束反力虚功全为 0），那么平衡就等价于：往任何允许方向试探挪一毫米，所有已知主动力做的总功刚好扯平。',
+      fullLatex: '\\textcolor{#4F6D9A}{\\sum \\mathbf{N}_i \\cdot \\delta\\mathbf{r}_i \\equiv 0} \\;\\xrightarrow{\\text{静平衡}}\\; \\textcolor{#D99B26}{\\delta W} = \\sum \\textcolor{#0D9488}{\\mathbf{F}_i} \\cdot \\textcolor{#D99B26}{\\delta\\mathbf{r}_i} = \\sum \\textcolor{#0D9488}{Q_\\alpha} \\,\\textcolor{#D99B26}{\\delta q_\\alpha} = 0',
+      oneLineSummary: '先确认黑箱无摩擦（约束反力虚功全为 0），那么静平衡就等价于：往任何允许方向试探挪一毫米，所有已知主动力做的总功刚好扯平。',
       parts: [
         {
           latex: '\\delta\\mathbf{r}_i',
@@ -350,11 +350,11 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
         steps: [
           {
             stepNumber: 1,
-            title: '故意拉歪菱形 (θ = 55°)：看看谁赢了',
-            predictPrompt: '把铰接菱形拉到非平衡角度，想象再轻轻压低一点 $\\delta\\theta$——如果向下压反而“赚到”了正功，它能停得住吗？',
+            title: '故意拉宽菱形 (θ = 55°)：偏离平衡会怎样？',
+            predictPrompt: '把铰接菱形故意拉宽到偏离平衡的 $\\theta = 55^\\circ$（平衡角约 $34.7^\\circ$），再试探微调张角 $\\delta\\theta$——猜猜此时重力与外拉力的总虚功还能归零吗？松手后机构能停住吗？',
             actionLabel: '动手验证：偏离平衡角 (θ=55°)',
-            whatToWatch: '拖一下 $\\delta\\theta$ 滑块，看右图最右边那根金色“总虚功”柱子有没有归零。',
-            takeaway: '总虚功 $\\delta W \\neq 0$ 说明系统往某个方向挪一毫米就会释放能量，大自然绝不会让它停在半山腰！',
+            whatToWatch: '拖一下 $\\delta\\theta$ 滑块（正负方向都试试），看右图最右边那根“总虚功”柱子有没有归零。',
+            takeaway: '总虚功 $\\delta W \\neq 0$（拉宽 $\\delta\\theta > 0$ 时 $\\delta W < 0$，反之收窄 $\\delta\\theta < 0$ 时 $\\delta W > 0$），说明机构往收窄方向挪一毫米就会释放能量，松手立刻向平衡角回缩，绝不会停在 $55^\\circ$！',
             preset: { modelId: 'model-5-2-2', tab: 'rhombus', params: { thetaDeg: 55, loadP: 18, pullF: 26, deltaQ: 0.1 } },
           },
           {
@@ -362,7 +362,7 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
             title: '锁定平衡构型：正负虚功严丝合缝抵消',
             predictPrompt: '回到精确平衡角时，重力和外拉力的虚功分别长什么样？',
             actionLabel: '动手验证：调至平衡构型',
-            whatToWatch: '看右图各个主动力的虚功正负如何刚好抵消，让金色总虚功归零（$\\delta W = 0.00\\,\\text{J}$）。',
+            whatToWatch: '看右图各个主动力的虚功正负如何刚好抵消，让最右边那根“总虚功”柱子归零变青（$\\delta W = 0.00\\,\\text{J}$）。',
             takeaway: '全过程我们连一根菱形杆内部的拉压力都没算，只写了一行高度变化就秒算出平衡！',
             preset: { modelId: 'model-5-2-2', tab: 'rhombus', params: { thetaDeg: 36, loadP: 18, deltaQ: 0.1 } },
           },
@@ -371,9 +371,9 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
             title: '偏想知道球面支持力多大？故意“拆掉约束”！',
             predictPrompt: '刚才我们千方百计把支持力消掉了；如果我反过来偏想知道小球对球面的压力多大，怎么把它请回来？',
             actionLabel: '动手验证：用未定乘数 λ 求支持力',
-            whatToWatch: '看左图故意允许沿径向挪开一小段 $\\delta r$，原本垂直的球面支持力突然做了功 $\\lambda\\,\\delta r$，右图顺手画出了支持力曲线！',
-            takeaway: '太机智了！不想求反力 → 用广义坐标自动消掉；偏想求反力 → 故意假想违反一下约束，挂个系数 $\\lambda$ 就是那个约束反力！',
-            preset: { modelId: 'model-5-2-2', tab: 'multiplier', params: { sphThetaDeg: 48, sphV0: 0, deltaR: 0.25 } },
+            whatToWatch: '看左图在 $\\theta = 30^\\circ$ 处故意允许沿径向挪开一小段 $\\delta r$，原本垂直的球面支持力红箭立刻做了功 $\\lambda\\,\\delta r$，右图同步标出该角度的支持力大小！',
+            takeaway: '太机智了！不想求反力 → 用广义坐标自动消掉；偏想求反力 → 故意假想违反一下约束，挂个系数 $\\lambda$ 就是那个约束反力（这里沿用 §5.1 例题 5.1 下滑工况将向心惯性力一并计入，下一节 §5.3 学完达朗贝尔-拉格朗日方程即可严谨导出 $3\\cos\\theta - 2$ 动力学公式）！',
+            preset: { modelId: 'model-5-2-2', tab: 'multiplier', params: { sphThetaDeg: 30, sphV0: 0, deltaR: 0.25 } },
           },
         ],
       },
@@ -410,8 +410,8 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
       },
     ],
     feynmanTeachBack: {
-      prompt: '试着向朋友解释：为什么斜面在水平移动时，支持力明明把滑块推快了（做了实功），我们却依然可以说它的“虚功为零”？',
-      keyInsight: '因为“实功”看的是时间流逝后物体真实飞向哪里（斜面跟着右移，支持力方向有位移分量，当然做功）；而“虚功”是先按下时间暂停键把斜面冻住，再想象把滑块沿斜面蹭一毫米——此时位移严格垂直于支持力，所以虚功永远是 0。',
+      prompt: '试着向朋友讲明白两件事：① 为什么斜面在水平移动时，支持力明明把滑块推快了（做了实功），我们却依然可以说它的“虚功为零”？② 为什么无摩擦连杆黑箱里藏着上百个内力，求平衡时却可以一根都不画？',
+      keyInsight: '① “实功”看的是时间流逝后物体真实飞向哪里（斜面跟着右移，支持力与实位移 $d\\mathbf{r}$ 不垂直，当然做实功）；而“虚位移 $\\delta\\mathbf{r}$”是先按下时间暂停键（$\\delta t = 0$）把斜面冻住再沿轨道试探挪动，支持力与 $\\delta\\mathbf{r}$ 严格垂直，所以虚功恒为 0。② 无摩擦铰链、刚性轻杆、不可伸长轻绳构成理想约束，内部反力成对抵消或垂直于虚位移，总虚功 $\\sum \\mathbf{N}_i\\cdot\\delta\\mathbf{r}_i \\equiv 0$，因此方程里只留下已知主动力！',
     },
   },
 
@@ -550,8 +550,8 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
       },
     ],
     feynmanTeachBack: {
-      prompt: '合上公式，试着给朋友讲清楚：为什么“拉格朗日量里缺了一个坐标字母”就意味着“有一个物理量永远守恒”？背后的物理直觉是什么？',
-      keyInsight: '$L$ 里没出现某个坐标（比如水平位置 $X$ 或转角 $\\phi$），物理上就是说“整个宇宙往那个方向挪一米或转一圈，物理规律完全一样（对称性）”。既然这个方向上没有任何偏心拉力（$\\partial L/\\partial q = 0$），对应的广义动量自然没有任何理由改变——这就是对称性生出守恒律！',
+      prompt: '合上公式，试着给朋友讲清楚两件事：① 为什么“拉格朗日量里缺了一个坐标字母”就意味着对应广义动量守恒？② 匀速旋转的光滑圆环里，为什么机械能 $E = T + V$ 忽大忽小，而广义能量 $h$ 却纹丝不动？',
+      keyInsight: '① $L$ 里没出现某个坐标（比如水平位置 $X$ 或转角 $\\phi$），物理上代表系统沿该方向具有平移或旋转对称性，没有偏心驱动力（$\\partial L/\\partial q = 0$），所以对应的广义动量自然守恒。② 旋转圆环属于非定常约束，电机通过光滑支持力持续对小珠做正负实功导致机械能 $E$ 波动；但因 $L$ 不显含时间 $t$（$\\partial L/\\partial t = 0$），扣除旋转离心项后的广义能量（雅可比积分）$h = T_2 - T_0 + V$ 严格守恒！',
     },
   },
 
@@ -680,7 +680,7 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
     },
     feynmanDeepDive: {
       question: '我们凭什么把势能泰勒展开时，理直气壮地把三次、四次高阶项全扔掉？如果某个谷底二阶导刚好等于 0 怎么办？',
-      answer: '只要偏离 $\\eta$ 足够小（比如 $0.01$），它的平方 $\\eta^2 = 10^{-4}$ 比立方 $\\eta^3 = 10^{-6}$ 大整整 100 倍，所以几乎所有光滑谷底放大看都像一个二次抛物碗！但费曼永远提醒你检查特例：如果势能是 $V(x) = x^4$，在 $x=0$ 处一阶导、二阶导全是 0，此时二次近似完全失效——物体虽然依然稳定，但振动频率会随振幅变化，不再是等周期的简谐波，甚至会出现非线性混沌。',
+      answer: '只要偏离 $\\eta$ 足够小（比如 $0.01$），它的平方 $\\eta^2 = 10^{-4}$ 比立方 $\\eta^3 = 10^{-6}$ 大整整 100 倍，所以几乎所有光滑谷底放大看都像一个二次抛物碗！但费曼永远提醒你检查特例：如果势能是 $V(x) = x^4$，在 $x=0$ 处一阶导、二阶导全是 0，此时二次近似完全失效——物体虽然依然稳定且作周期振荡，但振动频率会随振幅变化，不再是等周期的简谐波（而在多自由度耦合或受周期外力驱动的强非线性系统中，还可能进一步出现混沌）。',
     },
     quizzes: [
       {
@@ -751,7 +751,7 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
           latex: '(\\dot{q}, \\dot{p})',
           color: '#4F6D9A',
           label: '相空间流速矢量',
-          plainMeaning: '这一正一负刚好保证流速矢量永远垂直于梯度 $\\nabla H$——所以粒子永远沿着等高线 $H = E$ 流动，能量自然守恒！',
+          plainMeaning: '这一正一负刚好保证流速矢量永远垂直于梯度 $\\nabla H$——当 $H$ 不显含时间 $t$（自治系统）时，粒子永远沿着等高线 $H = E$ 流动，哈密顿量自然守恒！',
         },
       ],
     },
@@ -825,8 +825,8 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
       pitfallWarning: '唯一容易踩的坑是求偏导前忘了把 $\\dot{q}$ 换干净：哈密顿量 $H$ 的独立旋钮是 $(q, p)$，如果表达式里还混着 $\\dot{q}$，偏导 $\\partial H/\\partial q$ 就会漏掉隐藏依赖！',
     },
     feynmanDeepDive: {
-      question: '说实话，做经典力学题时拉格朗日方程已经够好用了，哈密顿方程反而多拆成了一倍数量的一阶方程——它到底牛在哪里？',
-      answer: '在解普通机械题时，你完全说对了——拉格朗日通常算得更快！哈密顿体系真正炸裂的威力在三个更深的地方：① **几何与数值保真**：相空间水流像不可压缩的液体（面积守恒），所以模拟太阳系几亿年必须用哈密顿辛积分，普通数值方法早就能量漂飞了；② **统计力学**：气体里 $10^{23}$ 个分子没法追踪单条轨道，但刘维尔定理说相空间概率云密度沿流守恒，这才有了玻尔兹曼分布；③ **量子力学**：海森堡和薛定谔正是直接把哈密顿量 $H(q, p)$ 里的 $q, p$ 升级成算符，才推开了微观量子世界的大门！',
+      question: '是不是任意拉格朗日量 $L(q,\\dot{q})$ 都能顺利做勒让德变换换成 $H(q,p)$？以及哈密顿量 $H$ 永远等于总机械能 $E = T + V$ 吗？',
+      answer: '两个极其关键的底层边界！① **并非总能直接反解**：把 $\\dot{q}$ 反解为 $(q, p)$ 要求海森矩阵 $\\det\\!\\left(\\frac{\\partial^2 L}{\\partial\\dot{q}_\\alpha\\partial\\dot{q}_\\beta}\\right) \\neq 0$（几何上要求曲线严格凸，没有笔直段）；一旦行列式为 0（比如电磁场标势 $A_0$ 的时间导数压根不出现在 $L$ 里），就会得到**奇异拉氏量**，需要用到近代场论中著名的“狄拉克约束哈密顿理论”。② **$H$ 并非永远等于 $E = T + V$**：只有定常理想约束且势能不含速度时，$H = T + V$；像 §5.3 的匀速旋转圆环，约束非定常，$H = h = T_2 - T_0 + V$ 严格守恒（因为 $\\partial H/\\partial t = 0$），但它与剧烈波动的机械能 $E = T_2 + T_0 + V$ 并不相等！',
     },
     quizzes: [
       {
@@ -845,8 +845,8 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
       },
     ],
     feynmanTeachBack: {
-      prompt: '试着用两句话向朋友解释：为什么在相空间水流图里，一条单摆轨迹绝不会自己和自己交叉（或者两条轨迹相交）？',
-      keyInsight: '因为相空间里的每一个点 $(q, p)$ 同时定死了单摆“现在在哪儿”和“现在多快”，下一步往哪流是哈密顿方程唯一确定的。如果两条轨迹在某一点相交，就等于同一个初始状态能分裂出两种不同未来，违背了经典力学的决定论！',
+      prompt: '试着用两句话向朋友解释：为什么在自治系统（$H$ 不显含时间）的相空间水流图里，一条单摆轨迹绝不会自己和自己交叉（或者两条轨迹相交）？',
+      keyInsight: '因为相空间里的每一个点 $(q, p)$ 同时定死了单摆“现在在哪儿”和“现在多快”，自治系统的哈密顿正则方程唯一决定了每一点的演化方向。如果两条轨迹在某一点相交，就等于同一个初始状态能分裂出两种不同未来，违背了经典力学的决定论！',
     },
   },
 
@@ -868,7 +868,7 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
       ],
       bridgeToSection: '这套把“解微分方程”升级成“算代数括号”的工具，就是本节的**泊松括号与泊松定理**——下面先用平行四边形面积看穿公式，再在 3D 中心力场里亲眼验证 $\\{L_x, L_y\\} = L_z$ 如何把三维轨道锁死在同一平面；它也是狄拉克把经典力学翻译成量子对易子 $[\\hat{q}, \\hat{p}] = i\\hbar$ 的直接桥梁。',
     },
-    plainOneLiner: '泊松括号是一台“守恒量探测器”：把任意物理量 $f$ 和能量 $H$ 丢进去算一下面积 $\\{f, H\\}$——面积压扁成 0，就说明 $f$ 的等值线和相流处处贴合，$f$ 永远守恒！',
+    plainOneLiner: '泊松括号是一台“守恒量探测器”：把任意不显含时间的物理量 $f$ 和能量 $H$ 丢进去算一下面积 $\\{f, H\\}$——面积压扁成 0，就说明 $f$ 的等值线和相流处处贴合，$f$ 永远守恒！',
     everydayAnalogy: '想象你在山腰沿着一条“海拔不变”的小路（$H = E$）散步。如果另一套等温线（$f = C$）和你脚下的小路**处处相切重合**，你走一辈子体温计读数都不会变（$\\{f, H\\} = 0$）；如果两套线**斜着交叉穿过**，你每走一步温度就在变，交叉张成的平行四边形面积越大，变化越剧烈！',
     whyLearnThis: '泊松括号把繁琐的微分方程变成了一套优雅的代数法则，直接揭示了力学系统的对称性群结构。最令人震撼的是，后来狄拉克发现：只要把经典泊松括号 $\\{f, g\\}$ 替换成量子对易子 $\\frac{1}{i\\hbar}[\\hat{f}, \\hat{g}]$，整个经典力学就瞬间跃迁成了量子力学！',
     learningGoals: [
@@ -885,13 +885,13 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
           latex: '\\nabla f \\times \\nabla H',
           color: '#D99B26',
           label: '有向平行四边形面积',
-          plainMeaning: '若 $\\nabla f \\parallel \\nabla H$（两条等值线处处相切），平行四边形彻底压扁面积归零 → $\\{f,H\\}=0$ → $f$ 严格守恒！',
+          plainMeaning: '若 $\\nabla f \\parallel \\nabla H$（两条等值线处处相切），平行四边形彻底压扁面积归零 → $\\{f,H\\}=0$；对不显含时间的物理量 $f$，这就意味着 $df/dt = 0$ 严格守恒！',
         },
         {
           latex: '\\{f, g\\} = -\\{g, f\\}',
           color: '#4F6D9A',
           label: '反对称性（有向面积翻面）',
-          plainMeaning: '交换两个矢量顺序，有向面积立刻变负号！所以任何量和自己的括号永远是 0（$\\{H, H\\} \\equiv 0$ → 保守系能量自然守恒）。',
+          plainMeaning: '交换两个矢量顺序，有向面积立刻变负号！所以任何量和自己的括号永远是 0（$\\{H, H\\} \\equiv 0$ → 当 $\\partial H/\\partial t = 0$ 时自治保守系哈密顿量自然守恒）。',
         },
         {
           latex: '\\{L_x, L_y\\} = L_z',
@@ -967,8 +967,8 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
       },
     ],
     feynmanTeachBack: {
-      prompt: '试着不写偏导公式，只用“地形等高线”的比喻，用两句话向朋友讲明白：为什么 $\\{f, H\\} = 0$ 就代表 $f$ 永远守恒？',
-      keyInsight: '粒子在相空间里永远沿着能量等高线 $H = E$ 流动。$\\{f, H\\}$ 衡量的是 $f$ 的等值线和 $H$ 的等高线交叉得有多斜；当 $\\{f, H\\} = 0$ 时，两套线处处相切重合，粒子顺着 $H$ 走一辈子也跨不出 $f$ 的那条线，所以 $f$ 永远不变！',
+      prompt: '试着不写偏导公式，只用“地形等高线”的比喻，用两句话向朋友讲明白：在自治系统里，为什么不显含时间的物理量 $f$ 只要满足 $\\{f, H\\} = 0$ 就永远守恒？',
+      keyInsight: '自治系统中粒子在相空间里永远沿着等能线 $H = E$ 流动。$\\{f, H\\}$ 衡量的是 $f$ 的等值线和 $H$ 的等能线交叉得有多斜（二维相平面中即梯度张成的有向面积）；当不显含时间的 $f$ 满足 $\\{f, H\\} = 0$ 时，两套线处处相切重合，粒子顺着 $H$ 相流走一辈子也跨不出同一条 $f$ 等值面，所以 $f$ 永远不变！',
     },
   },
 
@@ -1019,7 +1019,7 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
           latex: '\\delta S = 0',
           color: '#0D9488',
           label: '平稳极值条件（一阶变化为零）',
-          plainMeaning: '就像碗底切线是平的：如果拨歪 $+\\varepsilon$ 让 $S$ 变大、拨歪 $-\\varepsilon$ 就会让 $S$ 变小，唯一可能是谷底处一阶斜率为 0！',
+          plainMeaning: '就像碗底切线是平的：如果一阶斜率不为 0，那么拨歪 $+\\varepsilon$ 让 $S$ 变大、反方向拨歪 $-\\varepsilon$ 就会让 $S$ 变小，就绝不可能是极值谷底——因此平稳点处一阶斜率必严格为 0！',
         },
       ],
     },
@@ -1040,7 +1040,7 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
           {
             stepNumber: 2,
             title: '重力场拉锯：动手拖动蓝点挑战抛物线！',
-            predictPrompt: '加上重力后，爬得越高赚到的负势能折扣 $-\\int V dt$ 越多！那球干嘛不贴着地面偷懒，或者直接一飞冲天赚翻折扣？',
+            predictPrompt: '加上重力后，爬得越高赚到的负势能折扣 $-\\int V dt$ 越多！那把路径故意拖高赚更多折扣，或者压平贴地省动能，你猜能不能捏出比真实抛物线更低的总作用量 $S$？',
             actionLabel: '动手验证：手拖路径挑战大自然',
             whatToWatch: '试试在左图拖高蓝色控制点（看 $\\int V dt$ 变大但 $\\int T dt$ 暴涨得更快），再拖平贴地（省了动能却亏了势能折扣），看右图 $\\Delta S$ 能不能变负！',
             takeaway: '无论你怎么手动捏造型，总分 $S$ 永远高于金色真实抛物线！大自然找到的正是“多赚负势能”和“少花动能”两头拉锯后的精确折中！',
@@ -1099,8 +1099,8 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
       },
     ],
     feynmanTeachBack: {
-      prompt: '通关第五章的最后一道费曼考验：请用 30 秒向朋友讲明白——把球竖直扔上天再接住，为什么自然界挑出的抛物线既不是“贴着地面偷懒不动”，也不是“冲到云霄”，而是那条精确的抛物线？',
-      keyInsight: '因为大自然要让整段时间的“平均动能减去平均势能”尽可能小。贴地不动虽然省了动能，却完全没赚到高处带来的负势能优惠（$-V$）；冲得太高虽然赚了很多负势能，但要在 2 秒内冲上去再落回来必须猛加速，付出的动能账单（$+T$）暴涨得更狠！真实抛物线正好卡在两者的最佳平衡点上。',
+      prompt: '通关第五章的最后一道费曼考验：请用 30 秒向朋友讲明白两件事——① 把球竖直扔上天再接住，为什么自然界挑出的抛物线既不是“贴地偷懒”也不是“冲上云霄”？② 球又没长眼睛，微观上它到底怎么“嗅出”这条路径的？',
+      keyInsight: '① 自然界挑出的路径让作用量 $S = \\int(T - V)\\,dt$ 取平稳极值（$\\delta S = 0$）：贴地不动虽然省了动能，却完全没赚到高处的负势能折扣（$-V$）；冲得太高虽然赚了很多负势能，但要在规定时间内折返必须猛加速，动能账单（$+T$）暴涨得更狠，真实抛物线正好卡在两者的折中谷底。② 微观上粒子用量子相位箭头 $e^{iS/\\hbar}$ 走遍所有路径：远离谷底处箭头乱转互相抵消，唯有在 $\\delta S = 0$ 谷底附近相邻路径同向相长干涉，选出了经典轨道！',
     },
   },
 };

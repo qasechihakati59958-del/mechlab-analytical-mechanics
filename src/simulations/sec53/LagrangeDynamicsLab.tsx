@@ -14,6 +14,10 @@ import {
 import {
   ThreeViewport,
   addAcademicAxes3D,
+  addStudioFloor,
+  createBadgeSprite,
+  createCurvedSpinArrow,
+  createVectorArrow3D,
 } from '../../components/interactive/ThreeViewport';
 import { rk4Substep } from '../../physics/rk4';
 import { fmt } from '../../physics/analytical';
@@ -29,6 +33,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
   const [tab, setTab] = useState<TabKey>('hoop');
   const [highlighted, setHighlighted] = useState(false);
   const [animSpeed, setAnimSpeed] = useState(1);
+  const [showForces3D, setShowForces3D] = useState(true);
 
   // Tab 1: 可动光滑斜面
   const [massRatio, setMassRatio] = useState(2.0); // M / m
@@ -47,11 +52,11 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
   const [hoopTheta0, setHoopTheta0] = useState(0.42);
   const [hoopRightMode, setHoopRightMode] = useState<'veff' | 'energy'>('veff');
   const [hPlaying, setHPlaying] = useState(true);
-  const hoopParamsRef = useRef({ omega: 4.2, playing: true, speed: 1 });
-  hoopParamsRef.current = { omega: hoopOmega, playing: hPlaying, speed: animSpeed };
+  const hoopParamsRef = useRef({ omega: 4.2, playing: true, speed: 1, showForces: true });
+  hoopParamsRef.current = { omega: hoopOmega, playing: hPlaying, speed: animSpeed, showForces: showForces3D };
   const hoopRef = useRef({
     t: 0,
-    ringPhi: 0,
+    ringPhi: 0.58,
     y: [0.42, 0.25], // [theta, dtheta]
     hist: [] as { t: number; h: number; E: number }[],
     trail3D: [] as { x: number; y: number; z: number }[],
@@ -62,11 +67,11 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
   const [sphPphi, setSphPphi] = useState(1.15);
   const [sphTh0, setSphTh0] = useState(1.05);
   const [sPlaying, setSPlaying] = useState(true);
-  const sphParamsRef = useRef({ pPhi: 1.15, playing: true, speed: 1 });
-  sphParamsRef.current = { pPhi: sphPphi, playing: sPlaying, speed: animSpeed };
+  const sphParamsRef = useRef({ pPhi: 1.15, playing: true, speed: 1, showForces: true });
+  sphParamsRef.current = { pPhi: sphPphi, playing: sPlaying, speed: animSpeed, showForces: showForces3D };
   const sphRef = useRef({
     t: 0,
-    y: [1.05, 0, 0], // [theta, dtheta, phi]
+    y: [1.05, 0, 0.45], // [theta, dtheta, phi]
     trail: [] as { x: number; y: number; z: number }[],
   });
   const [, setSTick] = useState(0);
@@ -93,12 +98,12 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
   };
 
   const resetHoop = (th0 = hoopTheta0) => {
-    hoopRef.current = { t: 0, ringPhi: 0, y: [th0, 0.2], hist: [], trail3D: [] };
+    hoopRef.current = { t: 0, ringPhi: 0.58, y: [th0, 0.2], hist: [], trail3D: [] };
     setHTick((n) => n + 1);
   };
 
   const resetSph = (th0 = sphTh0) => {
-    sphRef.current = { t: 0, y: [th0, 0, 0], trail: [] };
+    sphRef.current = { t: 0, y: [th0, 0, 0.45], trail: [] };
     setSTick((n) => n + 1);
   };
 
@@ -399,6 +404,12 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               accent="red"
               onClick={() => setHoopRightMode('energy')}
             />
+            <ToggleChip
+              active={showForces3D}
+              label="受力矢量 (mg, N)"
+              accent="blue"
+              onClick={() => setShowForces3D((v) => !v)}
+            />
             <PlayControls
               playing={hPlaying}
               onTogglePlay={() => setHPlaying((p) => !p)}
@@ -437,6 +448,12 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                 setSphTh0(v);
                 resetSph(v);
               }}
+            />
+            <ToggleChip
+              active={showForces3D}
+              label="受力矢量 (mg, T)"
+              accent="blue"
+              onClick={() => setShowForces3D((v) => !v)}
             />
             <PlayControls
               playing={sPlaying}
@@ -626,48 +643,149 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
       {tab === 'hoop' && (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <ThreeViewport
-            height={290}
-            title="3D 匀速旋转竖直圆环（ω 绕竖直轴转动）"
-            cameraPosition={[3.2, 1.6, 3.6]}
-            cameraTarget={[0, -0.05, 0]}
+            height={295}
+            title="3D 匀速旋转竖直圆环（ω 绕竖直轴）"
+            cameraPosition={[3.85, 2.25, 4.15]}
+            cameraTarget={[0, -0.02, 0]}
+            legend={[
+              { color: '#E11D48', label: '红箭 mg 重力' },
+              { color: '#2563EB', label: '蓝箭 N 圆环支持力' },
+              { color: '#D99B26', label: '黄弧 ω 旋转与轨迹' },
+              { color: '#0D9488', label: '绿环 稳定平衡角 θ₀' },
+            ]}
             setup={({ scene }) => {
-              addAcademicAxes3D(scene, 1.85, ['x', 'z', 'y']);
+              addAcademicAxes3D(scene, 1.9, ['x', 'z', 'y']);
+              const floorY = -1.42;
+              addStudioFloor(scene, floorY, 1.85);
 
               const R = 1.15;
               const spinGroup = new THREE.Group();
               scene.add(spinGroup);
 
-              // 竖直旋转轴
-              const axisLine = new THREE.Line(
-                new THREE.BufferGeometry().setFromPoints([
-                  new THREE.Vector3(0, -1.6, 0),
-                  new THREE.Vector3(0, 1.6, 0),
-                ]),
-                new THREE.LineDashedMaterial({ color: 0x94a3b8, dashSize: 0.08, gapSize: 0.06 })
+              // 竖直金属转轴 + 底部驱动电机底座（一眼看出绕竖直轴转动）
+              const spindleMat = new THREE.MeshStandardMaterial({
+                color: 0x64748b,
+                roughness: 0.36,
+                metalness: 0.14,
+              });
+              const spindle = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.022, 0.022, 2.86, 16),
+                spindleMat
               );
-              axisLine.computeLineDistances();
-              scene.add(axisLine);
+              spindle.position.y = 0.02;
+              spindle.castShadow = true;
+              scene.add(spindle);
 
-              // 板岩蓝金属圆环
-              const hoopMesh = new THREE.Mesh(
-                new THREE.TorusGeometry(R, 0.032, 20, 64),
-                new THREE.MeshStandardMaterial({ color: 0x4f6d9a, roughness: 0.35, metalness: 0.15 })
+              const motorBase = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.14, 0.21, 0.14, 24),
+                new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.42, metalness: 0.15 })
               );
+              motorBase.position.y = floorY + 0.07;
+              motorBase.castShadow = true;
+              motorBase.receiveShadow = true;
+              scene.add(motorBase);
+
+              // 顶部 ω 旋转方向弧形箭头与标签
+              const spinArrow = createCurvedSpinArrow(0.32, 0xd99b26);
+              spinArrow.position.y = 1.32;
+              scene.add(spinArrow);
+              const omegaLabel = createBadgeSprite('ω', '#B45309', '#F59E0B', 0.24);
+              omegaLabel.position.set(0.48, 1.34, 0);
+              scene.add(omegaLabel);
+
+              // 明亮柔和立体的板岩蓝圆环（低金属度避免黑化，凸显圆柱立体高光）
+              const hoopMesh = new THREE.Mesh(
+                new THREE.TorusGeometry(R, 0.044, 24, 72),
+                new THREE.MeshStandardMaterial({ color: 0x4b74ab, roughness: 0.32, metalness: 0.12 })
+              );
+              hoopMesh.castShadow = true;
               spinGroup.add(hoopMesh);
 
-              // 琥珀金小珠
-              const bead = new THREE.Mesh(
-                new THREE.SphereGeometry(0.105, 24, 24),
-                new THREE.MeshStandardMaterial({ color: 0xd99b26, roughness: 0.25 })
+              // 极淡半透明圆环面片，让肉眼在任何角度都立刻辨认圆环所在 3D 平面
+              const hoopPlaneDisc = new THREE.Mesh(
+                new THREE.CircleGeometry(R - 0.04, 48),
+                new THREE.MeshBasicMaterial({
+                  color: 0x4f6d9a,
+                  transparent: true,
+                  opacity: 0.06,
+                  side: THREE.DoubleSide,
+                  depthWrite: false,
+                })
               );
+              spinGroup.add(hoopPlaneDisc);
+
+              // 底部投影直径线（紧贴圆台随圆环旋转，强化立体方位感）
+              const floorProjLine = new THREE.Line(
+                new THREE.BufferGeometry().setFromPoints([
+                  new THREE.Vector3(-R, floorY + 0.008, 0),
+                  new THREE.Vector3(R, floorY + 0.008, 0),
+                ]),
+                new THREE.LineBasicMaterial({ color: 0x4f6d9a, transparent: true, opacity: 0.35 })
+              );
+              spinGroup.add(floorProjLine);
+
+              // 琥珀金质感小珠（明亮高光层次）
+              const bead = new THREE.Mesh(
+                new THREE.SphereGeometry(0.12, 28, 28),
+                new THREE.MeshStandardMaterial({ color: 0xe2a225, roughness: 0.24, metalness: 0.12 })
+              );
+              bead.castShadow = true;
               spinGroup.add(bead);
 
-              // 分岔新稳定平衡位置水平虚线圆（当 ω > ω_c 时显示）
-              const eqCircleGeo = new THREE.TorusGeometry(1, 0.008, 8, 64);
+              // 小珠到圆心的半径虚线 + 极角 θ 扇形参考弧
+              const radialLineGeo = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(0, 0, 0),
+                new THREE.Vector3(0, -R, 0),
+              ]);
+              const radialLine = new THREE.Line(
+                radialLineGeo,
+                new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.5 })
+              );
+              spinGroup.add(radialLine);
+
+              const arcMaxSegs = 28;
+              const thetaArcPts = new Float32Array((arcMaxSegs + 1) * 3);
+              const thetaArcGeo = new THREE.BufferGeometry();
+              thetaArcGeo.setAttribute('position', new THREE.BufferAttribute(thetaArcPts, 3));
+              const thetaArc = new THREE.Line(
+                thetaArcGeo,
+                new THREE.LineBasicMaterial({ color: 0x0d9488 })
+              );
+              spinGroup.add(thetaArc);
+              const thetaLabel = createBadgeSprite('θ', '#0F766E', '#14B8A6', 0.22);
+              spinGroup.add(thetaLabel);
+
+              // 小珠垂直投影线与台面影点
+              const dropGeo = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(0, 0, 0),
+                new THREE.Vector3(0, floorY, 0),
+              ]);
+              const dropLine = new THREE.Line(
+                dropGeo,
+                new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.4 })
+              );
+              spinGroup.add(dropLine);
+
+              // 实体 3D 受力箭头：重力 mg（珊瑚红）+ 精确 3D 圆环支持力 N（皇家蓝）
+              const mgArrow = createVectorArrow3D(0xe11d48, { shaftRadius: 0.022, headRadius: 0.058, headLength: 0.15 });
+              const nArrow = createVectorArrow3D(0x2563eb, { shaftRadius: 0.022, headRadius: 0.058, headLength: 0.15 });
+              spinGroup.add(mgArrow.group, nArrow.group);
+
+              const mgLabel = createBadgeSprite('mg', '#BE123C', '#FB7185', 0.24);
+              const nLabel = createBadgeSprite('N', '#1D4ED8', '#60A5FA', 0.24);
+              spinGroup.add(mgLabel, nLabel);
+
+              // 分岔新稳定平衡位置水平光环（当 ω > ω_c 时显示）
+              const eqCircleGeo = new THREE.TorusGeometry(1, 0.015, 12, 64);
               eqCircleGeo.rotateX(Math.PI / 2);
               const eqCircle = new THREE.Mesh(
                 eqCircleGeo,
-                new THREE.MeshBasicMaterial({ color: 0x0d9488, transparent: true, opacity: 0.55 })
+                new THREE.MeshStandardMaterial({
+                  color: 0x0d9488,
+                  roughness: 0.35,
+                  transparent: true,
+                  opacity: 0.72,
+                })
               );
               scene.add(eqCircle);
 
@@ -683,10 +801,14 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               );
               scene.add(trailLine);
 
+              const localOrigin = new THREE.Vector3();
+              const downDir = new THREE.Vector3(0, -1, 0);
+              const nVecLocal = new THREE.Vector3();
+
               let frameCnt = 0;
               return {
                 onFrame: (rawDt) => {
-                  const { omega, playing, speed } = hoopParamsRef.current;
+                  const { omega, playing, speed, showForces } = hoopParamsRef.current;
                   const dt = rawDt * speed;
                   const s = hoopRef.current;
                   const physR = 1.0;
@@ -709,12 +831,78 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                     if (s.hist.length > 260) s.hist.shift();
                   }
 
-                  const th = s.y[0];
+                  const [th, dth] = s.y;
                   spinGroup.rotation.y = s.ringPhi;
-                  bead.position.set(R * Math.sin(th), -R * Math.cos(th), 0);
+                  const bx = R * Math.sin(th);
+                  const by = -R * Math.cos(th);
+                  bead.position.set(bx, by, 0);
+                  spinArrow.visible = omega > 0.05;
+                  omegaLabel.visible = omega > 0.05;
+
+                  // 更新半径参考线、垂线与 θ 夹角弧
+                  const radArr = radialLineGeo.attributes.position.array as Float32Array;
+                  radArr[3] = bx;
+                  radArr[4] = by;
+                  radialLineGeo.attributes.position.needsUpdate = true;
+
+                  const dArr = dropGeo.attributes.position.array as Float32Array;
+                  dArr[0] = bx;
+                  dArr[1] = by;
+                  dArr[3] = bx;
+                  dArr[4] = floorY + 0.008;
+                  dropGeo.attributes.position.needsUpdate = true;
+
+                  const arcR = 0.42;
+                  const showArc = Math.abs(th) > 0.14;
+                  thetaArc.visible = showArc;
+                  thetaLabel.visible = showArc;
+                  if (showArc) {
+                    const tArr = thetaArcGeo.attributes.position.array as Float32Array;
+                    for (let i = 0; i <= arcMaxSegs; i++) {
+                      const a = (th * i) / arcMaxSegs;
+                      tArr[i * 3] = arcR * Math.sin(a);
+                      tArr[i * 3 + 1] = -arcR * Math.cos(a);
+                      tArr[i * 3 + 2] = 0;
+                    }
+                    thetaArcGeo.attributes.position.needsUpdate = true;
+                    thetaLabel.position.set((arcR + 0.17) * Math.sin(th * 0.5), -(arcR + 0.17) * Math.cos(th * 0.5), 0);
+                  }
+
+                  // 更新精确 3D 受力矢量：重力 mg 与圆环约束支持力 N（含垂直圆环平面的切向推力 N_φ）
+                  localOrigin.set(bx, by, 0);
+                  if (showForces) {
+                    const mgLen = 0.56;
+                    mgArrow.setVector(localOrigin, downDir, mgLen);
+                    mgLabel.visible = true;
+                    mgLabel.position.set(bx + 0.14, by - mgLen - 0.12, 0);
+
+                    const sinTh = Math.sin(th);
+                    const cosTh = Math.cos(th);
+                    const nRadialOut = -(G * cosTh + physR * dth * dth + physR * omega * omega * sinTh * sinTh);
+                    const nPhi = 2 * physR * omega * dth * cosTh;
+                    // spinGroup 局部坐标中 +ê_φ 沿 -Z，故 N_local = (N_r sinθ, -N_r cosθ, -N_φ)
+                    nVecLocal.set(nRadialOut * sinTh, -nRadialOut * cosTh, -nPhi);
+                    const nMag = nVecLocal.length();
+                    const nLen = Math.min(1.02, Math.max(0.24, (nMag / G) * 0.52));
+                    nArrow.setVector(localOrigin, nVecLocal, nLen);
+                    nLabel.visible = nMag > 0.25;
+                    if (nLabel.visible) {
+                      const nUnit = nVecLocal.clone().normalize();
+                      nLabel.position.set(
+                        bx + nUnit.x * (nLen + 0.18),
+                        by + nUnit.y * (nLen + 0.18),
+                        nUnit.z * (nLen + 0.18)
+                      );
+                    }
+                  } else {
+                    mgArrow.setVisible(false);
+                    nArrow.setVisible(false);
+                    mgLabel.visible = false;
+                    nLabel.visible = false;
+                  }
 
                   // 世界坐标轨迹（挂在 hoopRef.current.trail3D 上，重置或暂停均可立即同步清空）
-                  const worldBead = new THREE.Vector3(R * Math.sin(th), -R * Math.cos(th), 0).applyAxisAngle(
+                  const worldBead = new THREE.Vector3(bx, by, 0).applyAxisAngle(
                     new THREE.Vector3(0, 1, 0),
                     s.ringPhi
                   );
@@ -919,43 +1107,88 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
       {tab === 'spherical' && (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <ThreeViewport
-            height={290}
+            height={295}
             title="3D 球面摆空间轨迹（被锁定在上下两纬圆之间）"
-            cameraPosition={[3.3, 2.0, 3.6]}
-            cameraTarget={[0, -0.2, 0]}
+            cameraPosition={[3.35, 2.05, 3.55]}
+            cameraTarget={[0, -0.25, 0]}
+            legend={[
+              { color: '#E11D48', label: '红箭 mg 重力' },
+              { color: '#2563EB', label: '蓝箭 T 摆杆张力' },
+              { color: '#0D9488', label: '青环 极角转折纬圆' },
+              { color: '#4F6D9A', label: '蓝线 空间轨迹' },
+            ]}
             setup={({ scene }) => {
               addAcademicAxes3D(scene, 1.9, ['x', 'z', 'y']);
+              const floorY = -1.62;
+              addStudioFloor(scene, floorY, 1.85);
               const R = 1.4;
 
-              // 半透明参考球面线框
+              // 半透明球面轮廓 + 顶部悬挂枢轴
               const sphereMesh = new THREE.Mesh(
-                new THREE.SphereGeometry(R, 24, 18),
+                new THREE.SphereGeometry(R, 28, 20),
                 new THREE.MeshBasicMaterial({
                   color: 0x4f6d9a,
                   wireframe: true,
                   transparent: true,
-                  opacity: 0.14,
+                  opacity: 0.11,
                 })
               );
               scene.add(sphereMesh);
 
-              // 摆杆
-              const rodGeo = new THREE.BufferGeometry().setFromPoints([
-                new THREE.Vector3(0, 0, 0),
-                new THREE.Vector3(0, -R, 0),
-              ]);
-              const rodLine = new THREE.Line(
-                rodGeo,
-                new THREE.LineBasicMaterial({ color: 0x0f172a })
+              const pivotHub = new THREE.Mesh(
+                new THREE.SphereGeometry(0.072, 20, 20),
+                new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.5 })
               );
-              scene.add(rodLine);
+              scene.add(pivotHub);
 
-              // 摆锤
-              const bob = new THREE.Mesh(
-                new THREE.SphereGeometry(0.095, 20, 20),
-                new THREE.MeshStandardMaterial({ color: 0xd99b26, roughness: 0.25 })
+              // 实体拉丝钢摆杆（取代 1px 细线，立体感明显）
+              const rodGeo = new THREE.CylinderGeometry(0.017, 0.017, R, 12);
+              rodGeo.translate(0, R * 0.5, 0);
+              const rodMesh = new THREE.Mesh(
+                rodGeo,
+                new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.36, metalness: 0.14 })
               );
+              rodMesh.castShadow = true;
+              scene.add(rodMesh);
+
+              // 摆锤（琥珀金金属球）
+              const bob = new THREE.Mesh(
+                new THREE.SphereGeometry(0.115, 26, 26),
+                new THREE.MeshStandardMaterial({ color: 0xe2a225, roughness: 0.24, metalness: 0.12 })
+              );
+              bob.castShadow = true;
               scene.add(bob);
+
+              // 摆锤投影垂线
+              const dropGeo = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(0, -R, 0),
+                new THREE.Vector3(0, floorY + 0.008, 0),
+              ]);
+              const dropLine = new THREE.Line(
+                dropGeo,
+                new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.42 })
+              );
+              scene.add(dropLine);
+
+              // 上下极角转折纬圆（直观展示球面摆被锁在两圆环带之间）
+              const makeBandRing = () => {
+                const g = new THREE.TorusGeometry(1, 0.012, 10, 64);
+                g.rotateX(Math.PI / 2);
+                return new THREE.Mesh(
+                  g,
+                  new THREE.MeshBasicMaterial({ color: 0x0d9488, transparent: true, opacity: 0.58 })
+                );
+              };
+              const minRing = makeBandRing();
+              const maxRing = makeBandRing();
+              scene.add(minRing, maxRing);
+
+              // 实体 3D 受力箭头：重力 mg（红）与摆杆张力 T（蓝）
+              const mgArrow = createVectorArrow3D(0xe11d48, { shaftRadius: 0.02, headRadius: 0.055, headLength: 0.14 });
+              const tArrow = createVectorArrow3D(0x2563eb, { shaftRadius: 0.02, headRadius: 0.055, headLength: 0.14 });
+              const mgLabel = createBadgeSprite('mg', '#BE123C', '#FB7185', 0.24);
+              const tLabel = createBadgeSprite('T', '#1D4ED8', '#60A5FA', 0.24);
+              scene.add(mgArrow.group, tArrow.group, mgLabel, tLabel);
 
               // 3D 尾迹
               const maxPts = 360;
@@ -965,14 +1198,19 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               tGeo.setDrawRange(0, 0);
               const tLine = new THREE.Line(
                 tGeo,
-                new THREE.LineBasicMaterial({ color: 0x4f6d9a })
+                new THREE.LineBasicMaterial({ color: 0x3b5984 })
               );
               scene.add(tLine);
+
+              const upAxis = new THREE.Vector3(0, 1, 0);
+              const downDir = new THREE.Vector3(0, -1, 0);
+              const bobPos = new THREE.Vector3();
+              const rodDir = new THREE.Vector3();
 
               let fCnt = 0;
               return {
                 onFrame: (rawDt) => {
-                  const { pPhi, playing, speed } = sphParamsRef.current;
+                  const { pPhi, playing, speed, showForces } = sphParamsRef.current;
                   const dt = rawDt * speed;
                   const s = sphRef.current;
                   if (playing) {
@@ -997,17 +1235,76 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                     ];
                   }
 
-                  const [th, , phi] = s.y;
-                  const x = R * Math.sin(th) * Math.cos(phi);
-                  const y = -R * Math.cos(th);
-                  const z = R * Math.sin(th) * Math.sin(phi);
+                  const [th, dth, phi] = s.y;
+                  const sinTh = Math.sin(th);
+                  const cosTh = Math.cos(th);
+                  const x = R * sinTh * Math.cos(phi);
+                  const y = -R * cosTh;
+                  const z = R * sinTh * Math.sin(phi);
 
-                  bob.position.set(x, y, z);
-                  const rodArr = rodGeo.attributes.position.array as Float32Array;
-                  rodArr[3] = x;
-                  rodArr[4] = y;
-                  rodArr[5] = z;
-                  rodGeo.attributes.position.needsUpdate = true;
+                  bobPos.set(x, y, z);
+                  bob.position.copy(bobPos);
+
+                  rodDir.copy(bobPos).normalize();
+                  if (rodDir.y < -0.9999) {
+                    rodMesh.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI);
+                  } else {
+                    rodMesh.quaternion.setFromUnitVectors(upAxis, rodDir);
+                  }
+
+                  const dArr = dropGeo.attributes.position.array as Float32Array;
+                  dArr[0] = x;
+                  dArr[1] = y;
+                  dArr[2] = z;
+                  dArr[3] = x;
+                  dArr[4] = floorY + 0.008;
+                  dArr[5] = z;
+                  dropGeo.attributes.position.needsUpdate = true;
+
+                  // 实时更新总能 E 对应的转折极角纬圆
+                  const safeSin = Math.max(1e-3, sinTh);
+                  const curE =
+                    0.5 * R * R * dth * dth +
+                    (pPhi * pPhi) / (2 * R * R * safeSin * safeSin) -
+                    G * R * cosTh;
+                  let thLo = th;
+                  let thHi = th;
+                  for (let k = 1; k <= 120; k++) {
+                    const tk = (k / 121) * Math.PI;
+                    const sk = Math.max(1e-3, Math.sin(tk));
+                    const vk = (pPhi * pPhi) / (2 * R * R * sk * sk) - G * R * Math.cos(tk);
+                    if (vk <= curE + 0.05) {
+                      thLo = Math.min(thLo, tk);
+                      thHi = Math.max(thHi, tk);
+                    }
+                  }
+                  minRing.scale.set(R * Math.sin(thLo), 1, R * Math.sin(thLo));
+                  minRing.position.y = -R * Math.cos(thLo);
+                  maxRing.scale.set(R * Math.sin(thHi), 1, R * Math.sin(thHi));
+                  maxRing.position.y = -R * Math.cos(thHi);
+
+                  // 更新受力矢量：重力 mg（红）+ 精确径向张力 T（蓝，沿摆杆指向原点；若 T<0 则沿外推）
+                  if (showForces) {
+                    const mgLen = 0.54;
+                    mgArrow.setVector(bobPos, downDir, mgLen);
+                    mgLabel.visible = true;
+                    mgLabel.position.set(x + 0.14, y - mgLen - 0.12, z);
+
+                    const tension =
+                      G * cosTh + R * dth * dth + (pPhi * pPhi) / (R * R * R * safeSin * safeSin);
+                    const tDir = rodDir.clone().multiplyScalar(tension >= 0 ? -1 : 1);
+                    const tLen = Math.min(0.95, Math.max(0.24, (Math.abs(tension) / G) * 0.48));
+                    tArrow.setVector(bobPos, tDir, tLen);
+                    tLabel.visible = Math.abs(tension) > 0.3;
+                    if (tLabel.visible) {
+                      tLabel.position.copy(bobPos).addScaledVector(tDir, tLen + 0.17);
+                    }
+                  } else {
+                    mgArrow.setVisible(false);
+                    tArrow.setVisible(false);
+                    mgLabel.visible = false;
+                    tLabel.visible = false;
+                  }
 
                   if (playing) {
                     s.trail.push({ x, y, z });

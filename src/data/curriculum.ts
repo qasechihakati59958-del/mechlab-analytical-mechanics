@@ -31,7 +31,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
           ],
         },
         keyFormula:
-          '\\text{完整约束：}f_\\alpha(\\mathbf{r}_1,\\dots,\\mathbf{r}_N, t) = 0 \\qquad \\text{微分约束：}\\sum_{i=1}^{3N} a_{\\beta i}dx_i + a_{\\beta 0}dt = 0',
+          '\\text{完整约束：}f_\\beta(\\mathbf{r}_1,\\dots,\\mathbf{r}_N, t) = 0 \\qquad \\text{微分约束：}\\sum_{i=1}^{3N} a_{\\beta i}dx_i + a_{\\beta 0}dt = 0',
         derivation: {
           title: '如何判定一条微分约束是不是“完整约束”？（可积性判别）',
           steps: [
@@ -658,7 +658,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
         subsectionId: '5.6.1',
         heading: '(1) 泊松括号的定义、正则形式与五大性质',
         paragraphs: [
-          '对相空间中任意两个光滑力学量 $f(q,p,t)$ 与 $g(q,p,t)$，定义**泊松括号 $\\{f, g\\}$**。利用正则方程，任意力学量沿真实运动的全时间导数可极简表示为 $\\frac{df}{dt} = \\frac{\\partial f}{\\partial t} + \\{f, H\\}$。直观上，$\\{f, g\\}$ 度量 $f$ 沿着由 $g$ 生成的相流的变化率（二维相平面中恰为梯度 $\\nabla f$ 与 $\\nabla g$ 张成的有向平行四边形面积）；而在近代物理中，狄拉克正是将经典泊松括号 $\\{f, g\\}$ 直接映射为量子对易子 $\\frac{1}{i\\hbar}[\\hat{f}, \\hat{g}]$，一举架起了经典力学通往量子力学的桥梁：',
+          '对相空间中任意两个光滑力学量 $f(q,p,t)$ 与 $g(q,p,t)$，定义**泊松括号 $\\{f, g\\}$**（部分教材与课后作业中也记作方括号 $[f, g]$，注意与量子对易子区分）。利用正则方程，任意力学量沿真实运动的全时间导数可极简表示为 $\\frac{df}{dt} = \\frac{\\partial f}{\\partial t} + \\{f, H\\}$。直观上，$\\{f, g\\}$ 度量 $f$ 沿着由 $g$ 生成的相流的变化率（二维相平面中恰为梯度 $\\nabla f$ 与 $\\nabla g$ 张成的有向平行四边形面积）；而在近代物理中，狄拉克正是将经典泊松括号 $\\{f, g\\}$ 直接映射为量子对易子 $\\frac{1}{i\\hbar}[\\hat{f}, \\hat{g}]$，一举架起了经典力学通往量子力学的桥梁：',
         ],
         keyFormula:
           '\\{f, g\\} = \\sum_{\\alpha=1}^s\\!\\left(\\frac{\\partial f}{\\partial q_\\alpha}\\frac{\\partial g}{\\partial p_\\alpha} - \\frac{\\partial f}{\\partial p_\\alpha}\\frac{\\partial g}{\\partial q_\\alpha}\\right), \\qquad \\dot{q}_\\alpha = \\{q_\\alpha, H\\}, \\;\\; \\dot{p}_\\alpha = \\{p_\\alpha, H\\}',
@@ -814,7 +814,7 @@ export const CHAPTER_SECTIONS: ChapterSection[] = [
 export const SYMBOL_ENTRIES: SymbolEntry[] = [
   { symbol: 'q_\\alpha,\\; \\dot{q}_\\alpha', name: '广义坐标与广义速度', meaning: '消除完整约束后描述体系位形的 $s = 3N - k$ 个独立参量及其时间导数', sectionId: '5.1', sectionCode: '§5.1', category: '坐标与约束' },
   { symbol: 'f_\\beta(\\mathbf{r}_i, t) = 0', name: '完整约束方程', meaning: '对质点空间坐标与时间的有限等式限制；显含 $t$ 为非定常约束', sectionId: '5.1', sectionCode: '§5.1', category: '坐标与约束' },
-  { symbol: '\\sum_i a_i\\,dq_i + a_0\\,dt = 0', name: '微分约束（不完整）', meaning: '不可积分为有限坐标方程的速度约束，如无滑动纯滚动圆盘', sectionId: '5.1', sectionCode: '§5.1', category: '坐标与约束' },
+  { symbol: '\\sum_i a_i\\,dq_i + a_0\\,dt = 0', name: '不可积微分约束（不完整）', meaning: '无法积分为有限坐标等式的速度约束（如桌面转向纯滚动圆盘）；若可积则属完整约束', sectionId: '5.1', sectionCode: '§5.1', category: '坐标与约束' },
   { symbol: 'd\\mathbf{r}_i,\\; \\delta\\mathbf{r}_i', name: '实位移与虚位移', meaning: '实位移含真实时间演化 $dt$；虚位移冻结时间 ($\\delta t = 0$) 且沿瞬时约束允许方向', sectionId: '5.2', sectionCode: '§5.2', category: '变分与虚功' },
   { symbol: '\\delta W = \\sum \\mathbf{F}_i\\cdot\\delta\\mathbf{r}_i', name: '主动力虚功', meaning: '理想约束体系静平衡充要条件为任意虚位移下主动力虚功为零', sectionId: '5.2', sectionCode: '§5.2', category: '变分与虚功' },
   { symbol: 'Q_\\alpha = \\sum_i \\mathbf{F}_i\\cdot\\frac{\\partial\\mathbf{r}_i}{\\partial q_\\alpha}', name: '广义力', meaning: '主动力在广义坐标 $q_\\alpha$ 方向上的投影，量纲随 $q_\\alpha$ 而变（力或力矩）', sectionId: '5.2', sectionCode: '§5.2', category: '变分与虚功' },

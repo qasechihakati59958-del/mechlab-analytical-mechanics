@@ -24,7 +24,6 @@ const CHARGED_LD_RATIO = 0.65;
 /** 求解异号电荷双单摆静力平衡角方程：tan(α) * (1 - 2*(l/d)*sin(α))^2 = ε（弱库仑与有限偏角均精确） */
 function solveChargedEqAlpha(eps: number, ldRatio = CHARGED_LD_RATIO): number {
   if (eps <= 0) return 0;
-  // 临界失稳（saddle-node）角在 l/d=0.65 时约为 0.272 rad (15.6°)，eps_max ≈ 0.118
   let lo = 0;
   let hi = 0.265;
   for (let i = 0; i < 24; i++) {
@@ -36,19 +35,69 @@ function solveChargedEqAlpha(eps: number, ldRatio = CHARGED_LD_RATIO): number {
   return 0.5 * (lo + hi);
 }
 
+/** 高 DPI（最高 3x Retina）精准像素对齐，彻底消除窄屏与高分屏缩放模糊 */
 function setupCanvas(canvas: HTMLCanvasElement) {
   const rect = canvas.getBoundingClientRect();
-  const width = Math.max(240, Math.round(rect.width));
-  const height = Math.max(220, Math.round(rect.height));
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
+  const width = Math.max(220, rect.width);
+  const height = Math.max(200, rect.height);
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const targetW = Math.max(1, Math.round(width * dpr));
+  const targetH = Math.max(1, Math.round(height * dpr));
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
   }
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.setTransform(targetW / width, 0, 0, targetH / height, 0, 0);
   return { ctx, width, height };
+}
+
+/** 带白底描边光晕的锐利文字标注，避免与坐标轴/虚线重叠糊成一团 */
+function drawHaloText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  color: string,
+  font = '600 11px "Inter", "Noto Sans SC", ui-monospace, monospace',
+  align: CanvasTextAlign = 'left'
+) {
+  ctx.save();
+  ctx.font = font;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 3.8;
+  ctx.strokeStyle = 'rgba(250, 251, 253, 0.94)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+/** 绘制带 3D 高光渐变的小球 */
+function drawShadedSphere(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  baseHex: string,
+  highlightHex = '#FFFFFF'
+) {
+  ctx.save();
+  const grad = ctx.createRadialGradient(x - r * 0.32, y - r * 0.34, r * 0.1, x, y, r);
+  grad.addColorStop(0, highlightHex);
+  grad.addColorStop(0.32, baseHex);
+  grad.addColorStop(1, '#0F172A');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
 }
 
 export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
@@ -97,6 +146,8 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
 
   const leftCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const rightCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const leftReadoutRef = useRef<HTMLSpanElement | null>(null);
+  const rightReadoutRef = useRef<HTMLSpanElement | null>(null);
 
   const simRef = useRef({
     t: 0,
@@ -183,6 +234,7 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
       return {
         sx: cx + x1 * sc,
         sy: cy - (z * Math.cos(pitch) + y1 * Math.sin(pitch)) * sc,
+        depth: y1,
       };
     };
 
@@ -198,23 +250,26 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
       const dx = x2 - x1;
       const dy = y2 - y1;
       const len = Math.hypot(dx, dy);
-      if (len < 1) return;
+      if (len < 1.5) return;
       const ux = dx / len;
       const uy = dy / len;
+      ctx.save();
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
       ctx.lineWidth = width;
+      ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
+      ctx.lineTo(x2 - ux * 5, y2 - uy * 5);
       ctx.stroke();
-      const ah = 7;
+      const ah = Math.max(7, width * 3.1);
       ctx.beginPath();
       ctx.moveTo(x2, y2);
-      ctx.lineTo(x2 - ux * ah - uy * ah * 0.48, y2 - uy * ah + ux * ah * 0.48);
-      ctx.lineTo(x2 - ux * ah + uy * ah * 0.48, y2 - uy * ah - ux * ah * 0.48);
+      ctx.lineTo(x2 - ux * ah - uy * ah * 0.45, y2 - uy * ah + ux * ah * 0.45);
+      ctx.lineTo(x2 - ux * ah + uy * ah * 0.45, y2 - uy * ah - ux * ah * 0.45);
       ctx.closePath();
       ctx.fill();
+      ctx.restore();
     };
 
     const tick = (now: number) => {
@@ -226,7 +281,6 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
 
       if (p.playing) {
         s.t += h;
-        // 仅在旋转抛物面 Tab 处于激活状态时积分 RK4，避免后台空转漂移
         if (p.tab === 'paraboloid') {
           const g = 9.8;
           const wc = Math.sqrt(g);
@@ -277,8 +331,9 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
         const rw = R.width;
         const rh = R.height;
 
-        lctx.fillStyle = '#FFFFFF';
-        rctx.fillStyle = '#FFFFFF';
+        // 统一学术浅灰背景（与 Canvas2D 完全一致）
+        lctx.fillStyle = '#FAFBFD';
+        rctx.fillStyle = '#FAFBFD';
         lctx.fillRect(0, 0, lw, lh);
         rctx.fillRect(0, 0, rw, rh);
 
@@ -289,36 +344,74 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           const axisRad = (p.axisAngleDeg * Math.PI) / 180;
           const IuCoeff = 18 + 5 * Math.sin(2 * axisRad);
 
+          // ---- LEFT: HW1-2 本体系角速度矢量 ω(t) ----
           const cx = lw * 0.5;
-          const cy = lh * 0.56;
-          const maxExtent = Math.max(4.5, Math.hypot(wPerp, wz) + 0.8);
-          const sc = Math.min((lw - 56) / (2.3 * maxExtent), (lh - 96) / (2.15 * maxExtent));
-
-          lctx.fillStyle = '#0F172A';
-          lctx.font = '600 12px system-ui, sans-serif';
-          lctx.fillText('作业 1·第 2 题：本体系角速度矢量 ω(t)', 12, 20, lw - 24);
-          lctx.fillStyle = '#64748B';
-          lctx.font = '11px system-ui, sans-serif';
-          lctx.fillText('φ̇=4, θ=60°, ψ̇=-2 时 ωz ≡ 0，矢量紧贴本体 xy 平面画圆', 12, 36, lw - 24);
+          const cy = lh * 0.54;
+          const maxExtent = Math.max(4.4, Math.hypot(wPerp, wz) + 0.65);
+          const sc = Math.min((lw - 48) / (2.15 * maxExtent), (lh - 40) / (1.95 * maxExtent));
 
           const axisLen = Math.max(3.8, wPerp + 0.6);
           const axisZLen = Math.max(3.2, Math.abs(wz) + 0.8);
+
+          // 本体 xy 参考平面圆盘（增加空间立体感）
+          lctx.save();
+          lctx.fillStyle = 'rgba(79, 109, 154, 0.055)';
+          lctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          lctx.lineWidth = 1;
+          lctx.beginPath();
+          for (let i = 0; i <= 72; i++) {
+            const a = (i / 72) * Math.PI * 2;
+            const pt = proj3D(axisLen * 0.92 * Math.cos(a), axisLen * 0.92 * Math.sin(a), 0, cx, cy, sc);
+            if (i === 0) lctx.moveTo(pt.sx, pt.sy);
+            else lctx.lineTo(pt.sx, pt.sy);
+          }
+          lctx.closePath();
+          lctx.fill();
+          lctx.stroke();
+          lctx.restore();
+
+          // 坐标轴与锐利标签
           const pO = proj3D(0, 0, 0, cx, cy, sc);
           const pX = proj3D(axisLen, 0, 0, cx, cy, sc);
           const pY = proj3D(0, axisLen, 0, cx, cy, sc);
           const pZ = proj3D(0, 0, axisZLen, cx, cy, sc);
-          drawArrow(lctx, pO.sx, pO.sy, pX.sx, pX.sy, '#94A3B8', 1.4);
-          drawArrow(lctx, pO.sx, pO.sy, pY.sx, pY.sy, '#94A3B8', 1.4);
-          drawArrow(lctx, pO.sx, pO.sy, pZ.sx, pZ.sy, '#94A3B8', 1.4);
-          lctx.fillStyle = '#475569';
-          lctx.font = '600 11px ui-monospace, monospace';
-          lctx.fillText('ex', Math.min(lw - 22, pX.sx + 4), pX.sy + 3);
-          lctx.fillText('ey', Math.max(8, pY.sx - 16), pY.sy + 3);
-          lctx.fillText('ez', pZ.sx + 4, Math.max(48, pZ.sy - 2));
+          const pZNeg = proj3D(0, 0, -axisZLen * 0.45, cx, cy, sc);
+          lctx.save();
+          lctx.strokeStyle = '#CBD5E1';
+          lctx.setLineDash([3, 3]);
+          lctx.lineWidth = 1;
+          lctx.beginPath();
+          lctx.moveTo(pO.sx, pO.sy);
+          lctx.lineTo(pZNeg.sx, pZNeg.sy);
+          lctx.stroke();
+          lctx.restore();
 
+          drawArrow(lctx, pO.sx, pO.sy, pX.sx, pX.sy, '#94A3B8', 1.5);
+          drawArrow(lctx, pO.sx, pO.sy, pY.sx, pY.sy, '#94A3B8', 1.5);
+          drawArrow(lctx, pO.sx, pO.sy, pZ.sx, pZ.sy, '#64748B', 1.6);
+          drawHaloText(lctx, 'eₓ', Math.min(lw - 16, pX.sx + 9), pX.sy + 2, '#475569', 'italic 600 12px Georgia, serif', 'center');
+          drawHaloText(lctx, 'eᵧ', Math.max(16, pY.sx - 10), pY.sy + 2, '#475569', 'italic 600 12px Georgia, serif', 'center');
+          drawHaloText(lctx, 'e_z', pZ.sx + 10, Math.max(14, pZ.sy - 2), '#334155', 'italic 600 12px Georgia, serif', 'left');
+
+          // ω 轨迹圆（若 ωz≠0 则连出本体圆锥母线轮廓）
+          if (Math.abs(wz) > 0.08 && wPerp > 0.1) {
+            lctx.save();
+            lctx.strokeStyle = 'rgba(217, 155, 38, 0.25)';
+            lctx.lineWidth = 1;
+            for (const ang of [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5]) {
+              const rim = proj3D(wPerp * Math.cos(ang), wPerp * Math.sin(ang), wz, cx, cy, sc);
+              lctx.beginPath();
+              lctx.moveTo(pO.sx, pO.sy);
+              lctx.lineTo(rim.sx, rim.sy);
+              lctx.stroke();
+            }
+            lctx.restore();
+          }
+
+          lctx.save();
           lctx.strokeStyle = Math.abs(wz) < 0.05 ? '#0D9488' : '#D99B26';
-          lctx.lineWidth = 1.6;
-          lctx.setLineDash([4, 3]);
+          lctx.lineWidth = 1.9;
+          lctx.setLineDash([5, 3.5]);
           lctx.beginPath();
           for (let i = 0; i <= 72; i++) {
             const a = (i / 72) * Math.PI * 2;
@@ -327,86 +420,197 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
             else lctx.lineTo(pt.sx, pt.sy);
           }
           lctx.stroke();
-          lctx.setLineDash([]);
+          lctx.restore();
 
           const psi = Math.PI / 2 + p.psiDot * s.t;
           const wx = p.phiDot * Math.sin(eulerTheta) * Math.sin(psi);
           const wy = p.phiDot * Math.sin(eulerTheta) * Math.cos(psi);
           const pW = proj3D(wx, wy, wz, cx, cy, sc);
           const pWxy = proj3D(wx, wy, 0, cx, cy, sc);
+
+          // xy 平面投影阴影线
+          lctx.save();
+          lctx.strokeStyle = 'rgba(30, 58, 95, 0.24)';
+          lctx.lineWidth = 1.5;
+          lctx.beginPath();
+          lctx.moveTo(pO.sx, pO.sy);
+          lctx.lineTo(pWxy.sx, pWxy.sy);
+          lctx.stroke();
           if (Math.abs(wz) > 0.04) {
             lctx.strokeStyle = '#E11D48';
-            lctx.lineWidth = 1.2;
+            lctx.lineWidth = 1.3;
             lctx.setLineDash([3, 3]);
             lctx.beginPath();
             lctx.moveTo(pW.sx, pW.sy);
             lctx.lineTo(pWxy.sx, pWxy.sy);
             lctx.stroke();
-            lctx.setLineDash([]);
           }
-          drawArrow(lctx, pO.sx, pO.sy, pW.sx, pW.sy, '#1E3A5F', 2.8);
-          lctx.fillStyle = '#1E3A5F';
-          lctx.font = '600 11.5px ui-monospace, monospace';
-          lctx.fillText(`ω=(${wx.toFixed(2)}, ${wy.toFixed(2)}, ${wz.toFixed(2)})`, 12, lh - 12, lw - 24);
+          lctx.restore();
 
-          // RIGHT: HW1-3
+          drawArrow(lctx, pO.sx, pO.sy, pW.sx, pW.sy, '#1E3A5F', 2.8);
+          const wDirX = pW.sx >= pO.sx ? 1 : -1;
+          drawHaloText(
+            lctx,
+            'ω(t)',
+            Math.max(22, Math.min(lw - 26, pW.sx + wDirX * 16)),
+            Math.max(16, Math.min(lh - 16, pW.sy - 8)),
+            '#1E3A5F',
+            '700 12px "Inter", ui-monospace, monospace',
+            'center'
+          );
+
+          if (leftReadoutRef.current) {
+            leftReadoutRef.current.textContent = `ω = (${wx.toFixed(2)}, ${wy.toFixed(2)}, ${wz.toFixed(2)}) rad/s${Math.abs(wz) < 0.05 ? ' · 贴合 xy 平面' : ''}`;
+          }
+
+          // ---- RIGHT: HW1-3 三质点惯量张量与绕轴转动惯量 Iu ----
           const rcx = rw * 0.5;
-          const rcy = rh * 0.6;
-          const rsc = Math.min(rw, rh) * 0.21;
-          const rYaw = 0.72 + s.t * 0.14;
-          const drawR3 = (x: number, y: number, z: number) => proj3D(x, y, z, rcx, rcy, rsc, rYaw, 0.42);
+          const rcy = rh * 0.62;
+          const rsc = Math.min(rw, rh) * 0.24;
+          const rYaw = 0.66 + s.t * 0.12;
+          const drawR3 = (x: number, y: number, z: number) => proj3D(x, y, z, rcx, rcy, rsc, rYaw, 0.43);
           const rO = drawR3(0, 0, 0);
 
-          rctx.fillStyle = '#0F172A';
-          rctx.font = '600 12px system-ui, sans-serif';
-          rctx.fillText('作业 1·第 3 题：三质点惯量张量与绕轴转动惯量 Iu', 12, 20, rw - 24);
-          rctx.fillStyle = '#64748B';
-          rctx.font = '11px system-ui, sans-serif';
-          rctx.fillText('α=45° 即题目 (1,1,0) 轴：Iu 达峰值 23 ma²', 12, 36, rw - 24);
+          // xy 参考网格底座（让三个质点的空间立体位置一眼看清）
+          rctx.save();
+          rctx.strokeStyle = 'rgba(203, 213, 225, 0.55)';
+          rctx.lineWidth = 0.9;
+          for (let g = -1; g <= 1; g++) {
+            const a1 = drawR3(-1.3, g, 0);
+            const a2 = drawR3(1.3, g, 0);
+            rctx.beginPath();
+            rctx.moveTo(a1.sx, a1.sy);
+            rctx.lineTo(a2.sx, a2.sy);
+            rctx.stroke();
 
-          drawArrow(rctx, rO.sx, rO.sy, drawR3(1.6, 0, 0).sx, drawR3(1.6, 0, 0).sy, '#CBD5E1', 1.3);
-          drawArrow(rctx, rO.sx, rO.sy, drawR3(0, 1.6, 0).sx, drawR3(0, 1.6, 0).sy, '#CBD5E1', 1.3);
-          drawArrow(rctx, rO.sx, rO.sy, drawR3(0, 0, 1.5).sx, drawR3(0, 0, 1.5).sy, '#CBD5E1', 1.3);
+            const b1 = drawR3(g, -1.3, 0);
+            const b2 = drawR3(g, 1.3, 0);
+            rctx.beginPath();
+            rctx.moveTo(b1.sx, b1.sy);
+            rctx.lineTo(b2.sx, b2.sy);
+            rctx.stroke();
+          }
+          rctx.restore();
 
+          // 坐标三轴
+          const rX = drawR3(1.68, 0, 0);
+          const rY = drawR3(0, 1.68, 0);
+          const rZ = drawR3(0, 0, 1.55);
+          drawArrow(rctx, rO.sx, rO.sy, rX.sx, rX.sy, '#94A3B8', 1.3);
+          drawArrow(rctx, rO.sx, rO.sy, rY.sx, rY.sy, '#94A3B8', 1.3);
+          drawArrow(rctx, rO.sx, rO.sy, rZ.sx, rZ.sy, '#94A3B8', 1.3);
+          drawHaloText(rctx, 'x', rX.sx + 6, rX.sy, '#64748B', 'italic 600 11px Georgia, serif', 'center');
+          drawHaloText(rctx, 'y', rY.sx - 6, rY.sy, '#64748B', 'italic 600 11px Georgia, serif', 'center');
+          drawHaloText(rctx, 'z', rZ.sx + 7, Math.max(12, rZ.sy - 2), '#64748B', 'italic 600 11px Georgia, serif', 'left');
+
+          // 旋转轴 e_u(α)
           const ux = Math.cos(axisRad);
           const uy = Math.sin(axisRad);
-          const pU1 = drawR3(-1.5 * ux, -1.5 * uy, 0);
-          const pU2 = drawR3(1.6 * ux, 1.6 * uy, 0);
-          drawArrow(rctx, pU1.sx, pU1.sy, pU2.sx, pU2.sy, '#D99B26', 2.4);
-          rctx.fillStyle = '#B45309';
-          rctx.font = '600 11px ui-monospace, monospace';
-          rctx.fillText(`eu(${p.axisAngleDeg}°)`, Math.max(8, Math.min(rw - 56, pU2.sx + 4)), Math.max(50, Math.min(rh - 26, pU2.sy)));
+          const pU1 = drawR3(-1.55 * ux, -1.55 * uy, 0);
+          const pU2 = drawR3(1.72 * ux, 1.72 * uy, 0);
+          drawArrow(rctx, pU1.sx, pU1.sy, pU2.sx, pU2.sy, '#D99B26', 2.6);
 
-          const masses = [
-            { x: 1, y: -1, z: 1, m: 4, label: '4m(a,-a,a)', col: '#4F6D9A' },
-            { x: -1, y: 1, z: 1, m: 3, label: '3m(-a,a,a)', col: '#0D9488' },
-            { x: 1, y: 1, z: 1, m: 2, label: '2m(a,a,a)', col: '#E11D48' },
-          ];
-          masses.forEach((pt) => {
+          // 三质点：按深度排序绘制（后方先画、前方后画，立即可见前后遮挡关系）
+          const massesRaw = [
+            { x: 1, y: -1, z: 1, m: 4, label: '4m(a,-a,a)', col: '#4F6D9A', hi: '#BFDBFE' },
+            { x: -1, y: 1, z: 1, m: 3, label: '3m(-a,a,a)', col: '#0D9488', hi: '#99F6E4' },
+            { x: 1, y: 1, z: 1, m: 2, label: '2m(a,a,a)', col: '#E11D48', hi: '#FECDD3' },
+          ].map((pt) => {
             const dot = pt.x * ux + pt.y * uy;
-            const foot = drawR3(dot * ux, dot * uy, 0);
-            const pos = drawR3(pt.x, pt.y, pt.z);
-            rctx.strokeStyle = pt.col;
-            rctx.lineWidth = 1.2;
-            rctx.setLineDash([3, 3]);
+            return {
+              ...pt,
+              pos: drawR3(pt.x, pt.y, pt.z),
+              shadow: drawR3(pt.x, pt.y, 0),
+              foot: drawR3(dot * ux, dot * uy, 0),
+            };
+          });
+          massesRaw.sort((a, b) => b.pos.depth - a.pos.depth);
+
+          massesRaw.forEach((pt) => {
+            // xy 平面垂直投影点（增强 3D 高度空间感）
+            rctx.save();
+            rctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+            rctx.lineWidth = 1;
+            rctx.setLineDash([2, 2.5]);
             rctx.beginPath();
-            rctx.moveTo(foot.sx, foot.sy);
-            rctx.lineTo(pos.sx, pos.sy);
+            rctx.moveTo(pt.pos.sx, pt.pos.sy);
+            rctx.lineTo(pt.shadow.sx, pt.shadow.sy);
             rctx.stroke();
             rctx.setLineDash([]);
-            rctx.fillStyle = pt.col;
+            rctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
             rctx.beginPath();
-            rctx.arc(pos.sx, pos.sy, 4.5 + pt.m * 1.1, 0, Math.PI * 2);
+            rctx.ellipse(pt.shadow.sx, pt.shadow.sy, 5, 2.3, 0, 0, Math.PI * 2);
             rctx.fill();
-            rctx.font = '600 10.5px ui-monospace, monospace';
-            const lblX = Math.max(8, Math.min(rw - 74, pos.sx + 9));
-            const lblY = Math.max(50, Math.min(rh - 26, pos.sy + 3));
-            rctx.fillText(pt.label, lblX, lblY, 70);
+
+            // 到转轴 e_u 的垂直距离线 d_i
+            rctx.strokeStyle = pt.col;
+            rctx.lineWidth = 1.45;
+            rctx.setLineDash([3.5, 3]);
+            rctx.beginPath();
+            rctx.moveTo(pt.foot.sx, pt.foot.sy);
+            rctx.lineTo(pt.pos.sx, pt.pos.sy);
+            rctx.stroke();
+            rctx.setLineDash([]);
+            rctx.fillStyle = '#D99B26';
+            rctx.beginPath();
+            rctx.arc(pt.foot.sx, pt.foot.sy, 2.6, 0, Math.PI * 2);
+            rctx.fill();
+            rctx.restore();
+
+            drawShadedSphere(rctx, pt.pos.sx, pt.pos.sy, 5.2 + pt.m * 1.15, pt.col, pt.hi);
           });
 
-          rctx.fillStyle = '#0F172A';
-          rctx.font = '600 11.5px ui-monospace, monospace';
-          rctx.fillText(`Iu = (18 + 5·sin2α)ma² = ${IuCoeff.toFixed(2)} ma²`, 12, rh - 12, rw - 24);
+          // 防重叠标签布局：3 质点 + 1 转轴标签做纵向排斥避让，杜绝遮挡
+          type LabelBox = { text: string; x: number; y: number; col: string; align: CanvasTextAlign; anchorX: number; anchorY: number };
+          const labelBoxes: LabelBox[] = massesRaw.map((pt) => {
+            const onRight = pt.pos.sx >= rcx;
+            const rawX = onRight ? Math.min(rw - 8, pt.pos.sx + 13) : Math.max(8, pt.pos.sx - 13);
+            const rawY = Math.max(16, Math.min(rh - 16, pt.pos.sy - 9));
+            return {
+              text: pt.label,
+              x: rawX,
+              y: rawY,
+              col: pt.col,
+              align: onRight ? 'left' : 'right',
+              anchorX: pt.pos.sx,
+              anchorY: pt.pos.sy,
+            };
+          });
+          const uOnRight = pU2.sx >= rcx;
+          labelBoxes.push({
+            text: `转轴 e_u(${p.axisAngleDeg}°)`,
+            x: uOnRight ? Math.min(rw - 8, pU2.sx + 8) : Math.max(8, pU2.sx - 8),
+            y: Math.max(16, Math.min(rh - 16, pU2.sy + 12)),
+            col: '#B45309',
+            align: uOnRight ? 'left' : 'right',
+            anchorX: pU2.sx,
+            anchorY: pU2.sy,
+          });
+
+          // 简单两轮纵向排斥，确保任意旋转角下标签零重叠
+          for (let iter = 0; iter < 3; iter++) {
+            for (let i = 0; i < labelBoxes.length; i++) {
+              for (let j = i + 1; j < labelBoxes.length; j++) {
+                const a = labelBoxes[i];
+                const b = labelBoxes[j];
+                const closeX = Math.abs(a.x - b.x) < 86;
+                const dy = b.y - a.y;
+                if (closeX && Math.abs(dy) < 16) {
+                  const push = (16 - Math.abs(dy)) * 0.55;
+                  const dir = dy >= 0 ? 1 : -1;
+                  a.y = Math.max(14, Math.min(rh - 14, a.y - dir * push));
+                  b.y = Math.max(14, Math.min(rh - 14, b.y + dir * push));
+                }
+              }
+            }
+          }
+          labelBoxes.forEach((lb) => {
+            drawHaloText(rctx, lb.text, lb.x, lb.y, lb.col, '600 10.5px "Inter", "Noto Sans SC", ui-monospace, monospace', lb.align);
+          });
+
+          if (rightReadoutRef.current) {
+            rightReadoutRef.current.textContent = `I_u(${p.axisAngleDeg}°) = (18 + 5·sin2α) ma² = ${IuCoeff.toFixed(2)} ma²`;
+          }
         } else if (p.tab === 'rod') {
           const coneTheta = (p.coneThetaDeg * Math.PI) / 180;
           const coneOmega = Math.sqrt((3 * 9.8) / (2 * 1.2 * Math.cos(coneTheta)));
@@ -414,135 +618,174 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           const sin3Target = p.rodCase === 'uniform' ? Math.min(0.98, 2 * p.rodRatio) : Math.min(0.98, p.rodRatio);
           const rodEqThetaDeg = (Math.asin(Math.cbrt(sin3Target)) * 180) / Math.PI;
 
-          lctx.fillStyle = '#0F172A';
-          lctx.font = '600 12px system-ui, sans-serif';
-          lctx.fillText('作业 2·1.8 / 1.13：均匀细直棒匀速圆锥转动', 12, 20, lw - 24);
-          lctx.fillStyle = '#64748B';
-          lctx.font = '11px system-ui, sans-serif';
-          lctx.fillText('重力虚功 (−mgl/2·sinθ) 与离心惯性力虚功 (+ml²ω²/3·sinθcosθ) 抵消', 12, 36, lw - 24);
-
+          // ---- LEFT: HW2-1.8/1.13 均匀细直棒圆锥摆 ----
           const ox = lw * 0.5;
-          const oy = lh * 0.24;
-          const rodPx = Math.min(lw, lh) * 0.52;
+          const oy = lh * 0.14;
+          const rodPx = Math.min(lw * 0.52, lh * 0.68);
           const phi = coneOmega * s.t;
-          const tipX = ox + rodPx * Math.sin(coneTheta) * Math.cos(phi);
-          const tipY = oy + rodPx * Math.cos(coneTheta) + rodPx * Math.sin(coneTheta) * Math.sin(phi) * 0.22;
+          const ellRx = rodPx * Math.sin(coneTheta);
+          const ellRy = ellRx * 0.24;
+          const baseY = oy + rodPx * Math.cos(coneTheta);
+          const tipX = ox + ellRx * Math.cos(phi);
+          const tipY = baseY + ellRy * Math.sin(phi);
 
-          lctx.strokeStyle = '#CBD5E1';
-          lctx.setLineDash([4, 4]);
+          // 半透明圆锥扫掠体阴影
+          lctx.save();
+          const coneGrad = lctx.createLinearGradient(ox - ellRx, oy, ox + ellRx, baseY);
+          coneGrad.addColorStop(0, 'rgba(79, 109, 154, 0.04)');
+          coneGrad.addColorStop(0.5, 'rgba(79, 109, 154, 0.09)');
+          coneGrad.addColorStop(1, 'rgba(79, 109, 154, 0.04)');
+          lctx.fillStyle = coneGrad;
           lctx.beginPath();
           lctx.moveTo(ox, oy);
-          lctx.lineTo(ox, oy + rodPx * 1.05);
+          lctx.lineTo(ox - ellRx, baseY);
+          lctx.ellipse(ox, baseY, ellRx, ellRy, 0, Math.PI, 0, true);
+          lctx.closePath();
+          lctx.fill();
+
+          // 竖直轴线与 θ 夹角弧
+          lctx.strokeStyle = '#CBD5E1';
+          lctx.lineWidth = 1.2;
+          lctx.setLineDash([4, 3]);
+          lctx.beginPath();
+          lctx.moveTo(ox, oy);
+          lctx.lineTo(ox, Math.min(lh - 14, oy + rodPx * 1.04));
           lctx.stroke();
           lctx.setLineDash([]);
 
-          const ellRx = rodPx * Math.sin(coneTheta);
-          lctx.strokeStyle = '#93C5FD';
-          lctx.lineWidth = 1.4;
+          // 底部椭圆轨道
+          lctx.strokeStyle = '#60A5FA';
+          lctx.lineWidth = 1.6;
           lctx.beginPath();
-          lctx.ellipse(ox, oy + rodPx * Math.cos(coneTheta), ellRx, ellRx * 0.22, 0, 0, Math.PI * 2);
+          lctx.ellipse(ox, baseY, ellRx, ellRy, 0, 0, Math.PI * 2);
           lctx.stroke();
 
-          lctx.strokeStyle = '#1E3A5F';
-          lctx.lineWidth = 4.2;
+          // 顶部的 ω 旋转小弧
+          lctx.strokeStyle = '#D99B26';
+          lctx.lineWidth = 1.6;
+          lctx.beginPath();
+          lctx.ellipse(ox, oy + 14, 16, 5.5, 0, 0.2, Math.PI * 1.45);
+          lctx.stroke();
+          lctx.restore();
+          drawHaloText(lctx, 'ω', ox + 22, oy + 14, '#B45309', 'italic 700 11.5px Georgia, serif', 'left');
+
+          // 细直棒本体（带立体双层描边）
+          lctx.save();
+          lctx.strokeStyle = '#0F172A';
+          lctx.lineWidth = 5.4;
           lctx.lineCap = 'round';
           lctx.beginPath();
           lctx.moveTo(ox, oy);
           lctx.lineTo(tipX, tipY);
           lctx.stroke();
-
-          lctx.fillStyle = '#0F172A';
+          lctx.strokeStyle = '#4F6D9A';
+          lctx.lineWidth = 2.6;
           lctx.beginPath();
-          lctx.arc(ox, oy, 4.5, 0, Math.PI * 2);
-          lctx.fill();
+          lctx.moveTo(ox, oy);
+          lctx.lineTo(tipX, tipY);
+          lctx.stroke();
+          lctx.restore();
+
+          drawShadedSphere(lctx, ox, oy, 5, '#334155', '#CBD5E1');
           const comX = (ox + tipX) / 2;
           const comY = (oy + tipY) / 2;
-          lctx.fillStyle = '#D99B26';
-          lctx.beginPath();
-          lctx.arc(comX, comY, 4.5, 0, Math.PI * 2);
-          lctx.fill();
-          drawArrow(lctx, comX, comY, comX, comY + 34, '#E11D48', 2.0);
+          drawShadedSphere(lctx, comX, comY, 4.8, '#D99B26', '#FEF3C7');
+          drawArrow(lctx, comX, comY, comX, comY + 36, '#E11D48', 2.2);
           const radDir = tipX >= ox ? 1 : -1;
           const fX = ox + (tipX - ox) * 0.67;
           const fY = oy + (tipY - oy) * 0.67;
-          drawArrow(lctx, fX, fY, fX + radDir * 36, fY, '#0D9488', 2.0);
+          drawArrow(lctx, fX, fY, fX + radDir * 38, fY, '#0D9488', 2.2);
 
-          lctx.fillStyle = '#E11D48';
-          lctx.font = '600 10.5px ui-monospace, monospace';
-          lctx.fillText('mg', comX + 6, comY + 30);
-          lctx.fillStyle = '#0D9488';
-          lctx.fillText('−dm·r̈', Math.max(12, Math.min(lw - 65, fX + radDir * 14)), fY - 8);
-
-          lctx.fillStyle = '#0F172A';
-          lctx.font = '600 11.5px ui-monospace, monospace';
-          lctx.fillText(`l=1.2m  θ=${p.coneThetaDeg}°  ω=${coneOmega.toFixed(2)} rad/s  T=${conePeriod.toFixed(2)} s`, 12, lh - 12, lw - 24);
-
-          // RIGHT: HW2-1.9
-          rctx.fillStyle = '#0F172A';
-          rctx.font = '600 12px system-ui, sans-serif';
-          rctx.fillText(
-            `作业 2·1.9：钉墙光滑直棒（${p.rodCase === 'uniform' ? '均匀棒 sin³θ=2d/l' : '端挂 Q sin³θ=d/l'}）`,
-            12,
-            20,
-            rw - 24
+          drawHaloText(lctx, 'mg', comX + 10, comY + 30, '#E11D48', '700 11px ui-monospace, monospace', 'left');
+          drawHaloText(
+            lctx,
+            '离心惯性力 −dm·r̈',
+            Math.max(48, Math.min(lw - 52, fX + radDir * 24)),
+            fY - 12,
+            '#0F766E',
+            '600 10.5px "Inter", "Noto Sans SC", sans-serif',
+            'center'
           );
-          rctx.fillStyle = '#64748B';
-          rctx.font = '11px system-ui, sans-serif';
-          rctx.fillText(`y 向上为正 · 平衡角 θ*=${rodEqThetaDeg.toFixed(1)}° 处势能取极大峰`, 12, 36, rw - 24);
 
+          if (leftReadoutRef.current) {
+            leftReadoutRef.current.textContent = `l = 1.2 m · θ = ${p.coneThetaDeg}° · ω = ${coneOmega.toFixed(2)} rad/s · T = ${conePeriod.toFixed(2)} s`;
+          }
+
+          // ---- RIGHT: HW2-1.9 钉墙光滑直棒 ----
           const degMin = p.rodDegMin;
           const degMax = 84;
           const clampedDeg = Math.max(degMin, Math.min(degMax, p.rodViewThetaDeg));
           const thRad = (clampedDeg * Math.PI) / 180;
 
-          const wallX = rw * 0.13;
-          const lPx = Math.min(rw * 0.35, rh * 0.48);
+          const wallX = rw * 0.12;
+          const lPx = Math.min(rw * 0.36, rh * 0.56);
           const dPx = p.rodRatio * lPx;
-          // 依据最大 d/tan(θ) 动态留出下端空间，确保直棒始终完整落在画布内且紧贴光滑钉
           const dropPx = dPx / Math.tan(thRad);
-          const nailY = Math.min(rh * 0.56, Math.max(rh * 0.4, rh - 28 - dropPx));
+          const nailY = Math.min(rh * 0.58, Math.max(rh * 0.38, rh - 22 - dropPx));
           const nailX = wallX + dPx;
 
+          // 光滑竖直墙面 + 剖面斜线
+          rctx.save();
           rctx.strokeStyle = '#334155';
           rctx.lineWidth = 2.6;
           rctx.beginPath();
-          rctx.moveTo(wallX, 50);
-          rctx.lineTo(wallX, rh - 20);
+          rctx.moveTo(wallX, 14);
+          rctx.lineTo(wallX, rh - 14);
           rctx.stroke();
+          rctx.strokeStyle = '#CBD5E1';
+          rctx.lineWidth = 1;
+          for (let hy = 18; hy < rh - 18; hy += 12) {
+            rctx.beginPath();
+            rctx.moveTo(wallX - 7, hy + 5);
+            rctx.lineTo(wallX, hy);
+            rctx.stroke();
+          }
+          rctx.restore();
 
           const aY = nailY + dropPx;
           const bX = wallX + lPx * Math.sin(thRad);
           const bY = aY - lPx * Math.cos(thRad);
 
-          rctx.strokeStyle = '#1E3A5F';
-          rctx.lineWidth = 3.8;
+          // 直棒本体
+          rctx.save();
+          rctx.strokeStyle = '#0F172A';
+          rctx.lineWidth = 5;
           rctx.lineCap = 'round';
           rctx.beginPath();
           rctx.moveTo(wallX, aY);
           rctx.lineTo(bX, bY);
           rctx.stroke();
-
-          rctx.fillStyle = '#D99B26';
+          rctx.strokeStyle = '#4F6D9A';
+          rctx.lineWidth = 2.4;
           rctx.beginPath();
-          rctx.arc(nailX, nailY, 4.8, 0, Math.PI * 2);
-          rctx.fill();
-          rctx.fillStyle = '#B45309';
-          rctx.font = '10.5px ui-monospace, monospace';
-          rctx.fillText('钉(d,0)', nailX + 6, nailY + 12);
+          rctx.moveTo(wallX, aY);
+          rctx.lineTo(bX, bY);
+          rctx.stroke();
+          rctx.restore();
+
+          // 钉子与重心 + 重力箭头
+          drawShadedSphere(rctx, nailX, nailY, 5, '#D99B26', '#FEF3C7');
+          drawHaloText(rctx, '钉(d,0)', nailX + 8, nailY + 11, '#B45309', '600 10.5px ui-monospace, monospace', 'left');
 
           const wFrac = p.rodCase === 'uniform' ? 0.5 : 1.0;
-          rctx.fillStyle = '#E11D48';
-          rctx.beginPath();
-          rctx.arc(wallX + wFrac * (bX - wallX), aY + wFrac * (bY - aY), p.rodCase === 'tip' ? 6 : 4.5, 0, Math.PI * 2);
-          rctx.fill();
+          const wxPos = wallX + wFrac * (bX - wallX);
+          const wyPos = aY + wFrac * (bY - aY);
+          drawArrow(rctx, wxPos, wyPos, wxPos, wyPos + 30, '#E11D48', 2.0);
+          drawShadedSphere(rctx, wxPos, wyPos, p.rodCase === 'tip' ? 6 : 4.8, '#E11D48', '#FECDD3');
+          drawHaloText(rctx, p.rodCase === 'tip' ? 'Q' : 'mg', wxPos + 8, wyPos + 24, '#E11D48', '700 10.5px ui-monospace, monospace', 'left');
 
-          const gx0 = rw * 0.56;
+          // 右侧势能曲线子图
+          const gx0 = rw * 0.54;
           const gx1 = rw - 14;
-          const gy0 = 54;
-          const gy1 = rh - 32;
+          const gy0 = 22;
+          const gy1 = rh - 24;
+          rctx.save();
+          rctx.fillStyle = '#FFFFFF';
           rctx.strokeStyle = '#E2E8F0';
           rctx.lineWidth = 1;
+          rctx.fillRect(gx0, gy0, gx1 - gx0, gy1 - gy0);
           rctx.strokeRect(gx0, gy0, gx1 - gx0, gy1 - gy0);
+          rctx.restore();
 
           const sEff = p.rodCase === 'uniform' ? 0.5 : 1.0;
           const yFn = (deg: number) => {
@@ -558,11 +801,12 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
             if (yv < yMin) yMin = yv;
             if (yv > yMax) yMax = yv;
           }
-          const mapGX = (d: number) => gx0 + ((d - degMin) / Math.max(1, degMax - degMin)) * (gx1 - gx0);
-          const mapGY = (yv: number) => gy1 - ((yv - yMin) / Math.max(0.05, yMax - yMin)) * (gy1 - gy0 - 16) - 8;
+          const mapGX = (d: number) => gx0 + 6 + ((d - degMin) / Math.max(1, degMax - degMin)) * (gx1 - gx0 - 12);
+          const mapGY = (yv: number) => gy1 - 10 - ((yv - yMin) / Math.max(0.05, yMax - yMin)) * (gy1 - gy0 - 26);
 
+          rctx.save();
           rctx.strokeStyle = '#4F6D9A';
-          rctx.lineWidth = 2;
+          rctx.lineWidth = 2.2;
           rctx.beginPath();
           samples.forEach((pt, idx) => {
             const px = mapGX(pt.d);
@@ -571,112 +815,139 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
             else rctx.lineTo(px, py);
           });
           rctx.stroke();
+          rctx.restore();
 
           if (rodEqThetaDeg >= degMin && rodEqThetaDeg <= degMax) {
             const ex = mapGX(rodEqThetaDeg);
             const ey = mapGY(yFn(rodEqThetaDeg));
-            rctx.fillStyle = '#0D9488';
+            rctx.save();
+            rctx.strokeStyle = 'rgba(13, 148, 136, 0.45)';
+            rctx.setLineDash([3, 3]);
             rctx.beginPath();
-            rctx.arc(ex, ey, 4.5, 0, Math.PI * 2);
-            rctx.fill();
-            rctx.font = '600 10px ui-monospace, monospace';
-            rctx.fillText(`θ*=${rodEqThetaDeg.toFixed(1)}°`, Math.min(gx1 - 54, Math.max(gx0 + 4, ex - 18)), Math.max(gy0 + 22, ey - 8));
+            rctx.moveTo(ex, gy1);
+            rctx.lineTo(ex, ey);
+            rctx.stroke();
+            rctx.restore();
+            drawShadedSphere(rctx, ex, ey, 4.8, '#0D9488', '#CCFBF1');
+            drawHaloText(rctx, `θ*=${rodEqThetaDeg.toFixed(1)}°`, Math.min(gx1 - 28, Math.max(gx0 + 28, ex)), Math.max(gy0 + 18, ey - 12), '#0F766E', '600 10px ui-monospace, monospace', 'center');
           }
 
-          rctx.fillStyle = '#E11D48';
-          rctx.beginPath();
-          rctx.arc(mapGX(clampedDeg), mapGY(yFn(clampedDeg)), 4.5, 0, Math.PI * 2);
-          rctx.fill();
-          rctx.fillStyle = '#64748B';
-          rctx.font = '10px ui-monospace, monospace';
-          rctx.fillText('y(θ)/l 势能峰', gx0 + 5, gy0 + 13);
-          rctx.fillText(`当前 θ=${clampedDeg}°`, gx0 + 5, rh - 12);
+          drawShadedSphere(rctx, mapGX(clampedDeg), mapGY(yFn(clampedDeg)), 4.8, '#E11D48', '#FFE4E6');
+          drawHaloText(rctx, 'y(θ)/l 势能峰', gx0 + 8, gy0 + 11, '#64748B', '500 10px "Inter", "Noto Sans SC", sans-serif', 'left');
+
+          if (rightReadoutRef.current) {
+            rightReadoutRef.current.textContent = `当前 θ = ${clampedDeg}° · 平衡峰 θ* = ${rodEqThetaDeg.toFixed(1)}°（y 向上，不稳定平衡）`;
+          }
         } else {
-          // TAB 3: HW3-1.25 Paraboloid & HW4-2.8 Charged Pendulums
-          lctx.fillStyle = '#0F172A';
-          lctx.font = '600 12px system-ui, sans-serif';
-          lctx.fillText(
-            `作业 3·1.25：${p.parabMode === 'surface' ? '光滑抛物面（2D Lz守恒·稳定）' : '强迫抛物线细丝（1D 随遇/失稳）'}`,
-            12,
-            20,
-            lw - 24
-          );
-          lctx.fillStyle = '#64748B';
-          lctx.font = '11px system-ui, sans-serif';
-          lctx.fillText('R² = 2pz（p=1），平衡转速 ωc = √(g/p) 与半径 R₀ 无关', 12, 36, lw - 24);
-
+          // ---- TAB 3: HW3-1.25 旋转抛物面 & HW4-2.8 带电双摆 ----
           const cx = lw * 0.5;
-          const baseY = lh * 0.86;
-          const scR = Math.min(lw * 0.22, lh * 0.34);
-          const scZ = scR * 0.92;
+          const baseY = lh * 0.88;
+          const scR = Math.min(lw * 0.23, lh * 0.4);
+          const scZ = scR * 0.94;
 
-          lctx.strokeStyle = '#94A3B8';
-          lctx.lineWidth = 2;
+          // 抛物面碗底竖直轴 + 多条纬圈增强 3D 碗面立体感
+          lctx.save();
+          lctx.strokeStyle = '#CBD5E1';
+          lctx.setLineDash([4, 3]);
+          lctx.lineWidth = 1.1;
+          lctx.beginPath();
+          lctx.moveTo(cx, baseY + 4);
+          lctx.lineTo(cx, baseY - 1.85 * 1.85 * 0.5 * scZ - 12);
+          lctx.stroke();
+          lctx.setLineDash([]);
+
+          for (const rv of [0.6, 1.4, 1.8]) {
+            lctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+            lctx.lineWidth = 1;
+            lctx.beginPath();
+            lctx.ellipse(cx, baseY - rv * rv * 0.5 * scZ, rv * scR, rv * scR * 0.18, 0, 0, Math.PI * 2);
+            lctx.stroke();
+          }
+
+          // 抛物面轮廓母线
+          lctx.strokeStyle = '#475569';
+          lctx.lineWidth = 2.2;
           lctx.beginPath();
           for (let i = -40; i <= 40; i++) {
-            const rv = (i / 40) * 1.85;
+            const rv = (i / 40) * 1.82;
             const px = cx + rv * scR;
-            const py = baseY - (rv * rv * 0.5) * scZ;
+            const py = baseY - rv * rv * 0.5 * scZ;
             if (i === -40) lctx.moveTo(px, py);
             else lctx.lineTo(px, py);
           }
           lctx.stroke();
 
-          lctx.strokeStyle = '#99F6E4';
-          lctx.lineWidth = 1.6;
+          // 参考平衡圆 R₀ = 1.00
+          lctx.strokeStyle = '#0D9488';
+          lctx.lineWidth = 1.7;
           lctx.beginPath();
           lctx.ellipse(cx, baseY - 0.5 * scZ, scR, scR * 0.18, 0, 0, Math.PI * 2);
           lctx.stroke();
+          lctx.restore();
+          drawHaloText(lctx, '参考圆 R₀=1', cx + scR + 6, baseY - 0.5 * scZ, '#0F766E', '600 10px "Inter", "Noto Sans SC", sans-serif', 'left');
 
           const bx = cx + s.R * Math.cos(s.phi) * scR;
-          const by = baseY - (s.R * s.R * 0.5) * scZ + s.R * Math.sin(s.phi) * scR * 0.18;
+          const by = baseY - s.R * s.R * 0.5 * scZ + s.R * Math.sin(s.phi) * scR * 0.18;
 
           if (p.parabMode === 'wire') {
+            lctx.save();
             lctx.strokeStyle = '#D99B26';
-            lctx.lineWidth = 1.8;
+            lctx.lineWidth = 2;
             lctx.setLineDash([4, 3]);
             lctx.beginPath();
             for (let i = 0; i <= 30; i++) {
               const rv = (i / 30) * 1.8;
               const px = cx + rv * Math.cos(s.phi) * scR;
-              const py = baseY - (rv * rv * 0.5) * scZ + rv * Math.sin(s.phi) * scR * 0.18;
+              const py = baseY - rv * rv * 0.5 * scZ + rv * Math.sin(s.phi) * scR * 0.18;
               if (i === 0) lctx.moveTo(px, py);
               else lctx.lineTo(px, py);
             }
             lctx.stroke();
-            lctx.setLineDash([]);
+            lctx.restore();
           }
 
-          lctx.fillStyle = p.parabMode === 'surface' ? '#0D9488' : '#E11D48';
-          lctx.beginPath();
-          lctx.arc(bx, by, 6, 0, Math.PI * 2);
-          lctx.fill();
-          lctx.fillStyle = '#0F172A';
-          lctx.font = '600 11px ui-monospace, monospace';
-          lctx.fillText(`当前 R = ${s.R.toFixed(2)}  (初值 1.18, 参考 R₀=1.00)`, 12, lh - 12, lw - 24);
+          drawShadedSphere(
+            lctx,
+            bx,
+            by,
+            6.8,
+            p.parabMode === 'surface' ? '#0D9488' : '#E11D48',
+            p.parabMode === 'surface' ? '#CCFBF1' : '#FFE4E6'
+          );
 
-          // RIGHT: HW4-2.8 (l/d = 0.65，弱库仑近似与静平衡方程一致)
+          if (leftReadoutRef.current) {
+            leftReadoutRef.current.textContent = `当前 R = ${s.R.toFixed(2)}（初值 1.18，参考 R₀ = 1.00）· ${p.parabMode === 'surface' ? '2D 稳定振荡' : '1D 强迫细丝'}`;
+          }
+
+          // ---- RIGHT: HW4-2.8 异号电荷双单摆 ----
           const w2Ratio = Math.sqrt(Math.max(0.05, 1 - 4 * CHARGED_LD_RATIO * p.coulombEps));
           const alphaEq = solveChargedEqAlpha(p.coulombEps, CHARGED_LD_RATIO);
-          rctx.fillStyle = '#0F172A';
-          rctx.font = '600 12px system-ui, sans-serif';
-          rctx.fillText('作业 4·2.8：异号电荷 (+q, −q) 双单摆小振动 (l/d=0.65)', 12, 20, rw - 24);
-          rctx.fillStyle = '#64748B';
-          rctx.font = '11px system-ui, sans-serif';
-          rctx.fillText('同相 ω₁ ≈ ω₀；反相因异号相吸变软 ω₂ ≃ √(ω₀² − q²/(πε₀md³))', 12, 36, rw - 24);
-
-          const topY = 58;
-          const dPx = Math.min(rw * 0.48, (rh - 96) / CHARGED_LD_RATIO);
+          const topY = 26;
+          const dPx = Math.min(rw * 0.5, (rh - 54) / CHARGED_LD_RATIO);
           const lPx = dPx * CHARGED_LD_RATIO;
           const p1x = rw * 0.5 - dPx * 0.5;
           const p2x = rw * 0.5 + dPx * 0.5;
 
+          rctx.save();
           rctx.strokeStyle = '#334155';
-          rctx.lineWidth = 2.5;
+          rctx.lineWidth = 2.6;
           rctx.beginPath();
-          rctx.moveTo(p1x - 24, topY);
-          rctx.lineTo(p2x + 24, topY);
+          rctx.moveTo(p1x - 28, topY);
+          rctx.lineTo(p2x + 28, topY);
           rctx.stroke();
+
+          // 竖直参考虚线
+          rctx.strokeStyle = '#CBD5E1';
+          rctx.setLineDash([3, 3]);
+          rctx.lineWidth = 1.1;
+          rctx.beginPath();
+          rctx.moveTo(p1x, topY);
+          rctx.lineTo(p1x, topY + lPx * 0.92);
+          rctx.moveTo(p2x, topY);
+          rctx.lineTo(p2x, topY + lPx * 0.92);
+          rctx.stroke();
+          rctx.setLineDash([]);
+          rctx.restore();
 
           const w0 = 2.6;
           const w2 = w0 * w2Ratio;
@@ -699,7 +970,9 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           const b2x = p2x - lPx * Math.sin(alphaEq + e2);
           const b2y = topY + lPx * Math.cos(alphaEq + e2);
 
-          rctx.strokeStyle = '#F59E0B';
+          // 库仑吸引虚线 + 双向内拉小箭
+          rctx.save();
+          rctx.strokeStyle = '#D99B26';
           rctx.lineWidth = 1.6;
           rctx.setLineDash([4, 3]);
           rctx.beginPath();
@@ -707,39 +980,45 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           rctx.lineTo(b2x, b2y);
           rctx.stroke();
           rctx.setLineDash([]);
+          rctx.restore();
 
-          rctx.strokeStyle = '#475569';
-          rctx.lineWidth = 2;
+          if (p.coulombEps > 0.005) {
+            const dxC = b2x - b1x;
+            const dyC = b2y - b1y;
+            const distC = Math.max(1, Math.hypot(dxC, dyC));
+            const uxC = dxC / distC;
+            const uyC = dyC / distC;
+            drawArrow(rctx, b1x + uxC * 13, b1y + uyC * 13, b1x + uxC * 32, b1y + uyC * 32, '#D99B26', 1.8);
+            drawArrow(rctx, b2x - uxC * 13, b2y - uyC * 13, b2x - uxC * 32, b2y - uyC * 32, '#D99B26', 1.8);
+            drawHaloText(rctx, '库仑吸引', (b1x + b2x) * 0.5, (b1y + b2y) * 0.5 - 12, '#B45309', '600 10px "Inter", "Noto Sans SC", sans-serif', 'center');
+          }
+
+          rctx.save();
+          rctx.strokeStyle = '#334155';
+          rctx.lineWidth = 2.2;
           rctx.beginPath();
           rctx.moveTo(p1x, topY);
           rctx.lineTo(b1x, b1y);
           rctx.moveTo(p2x, topY);
           rctx.lineTo(b2x, b2y);
           rctx.stroke();
+          rctx.restore();
 
-          rctx.fillStyle = '#E11D48';
-          rctx.beginPath();
-          rctx.arc(b1x, b1y, 10, 0, Math.PI * 2);
-          rctx.fill();
+          drawShadedSphere(rctx, b1x, b1y, 11.5, '#E11D48', '#FECDD3');
+          drawShadedSphere(rctx, b2x, b2y, 11.5, '#2563EB', '#BFDBFE');
+
+          rctx.save();
           rctx.fillStyle = '#FFFFFF';
-          rctx.font = '700 10px ui-monospace, monospace';
-          rctx.fillText('+q', b1x - 6, b1y + 3.5);
+          rctx.font = '700 10.5px ui-monospace, monospace';
+          rctx.textAlign = 'center';
+          rctx.textBaseline = 'middle';
+          rctx.fillText('+q', b1x, b1y + 0.5);
+          rctx.fillText('-q', b2x, b2y + 0.5);
+          rctx.restore();
 
-          rctx.fillStyle = '#2563EB';
-          rctx.beginPath();
-          rctx.arc(b2x, b2y, 10, 0, Math.PI * 2);
-          rctx.fill();
-          rctx.fillStyle = '#FFFFFF';
-          rctx.fillText('-q', b2x - 6, b2y + 3.5);
-
-          rctx.fillStyle = '#0F172A';
-          rctx.font = '600 11px ui-monospace, monospace';
-          rctx.fillText(
-            `l/d=0.65  ω₁/ω₀=1.000  ω₂/ω₀≃${w2Ratio.toFixed(3)}  α=${((alphaEq * 180) / Math.PI).toFixed(1)}°`,
-            12,
-            rh - 12,
-            rw - 24
-          );
+          if (rightReadoutRef.current) {
+            rightReadoutRef.current.textContent = `l/d = 0.65 · ω₁/ω₀ = 1.000 · ω₂/ω₀ ≃ ${w2Ratio.toFixed(3)} · 平衡角 α = ${((alphaEq * 180) / Math.PI).toFixed(1)}°`;
+          }
         }
       }
 
@@ -766,6 +1045,28 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
       : tab === 'rod'
         ? `T = 2\\pi\\sqrt{\\frac{2l\\cos\\theta}{3g}} = ${conePeriod.toFixed(2)}\\,\\text{s}\\;(l=1.2\\,\\text{m}), \\qquad \\theta^* = \\arcsin\\sqrt[3]{${rodCase === 'uniform' ? '2d/l' : 'd/l'}} = ${rodEqThetaDeg.toFixed(1)}^\\circ`
         : `\\omega_c = \\sqrt{\\frac{g}{p}}, \\qquad \\frac{\\omega_2}{\\omega_0} \\simeq \\sqrt{1 - \\frac{q^2 l}{\\pi\\varepsilon_0 m g d^3}} = ${w2Ratio.toFixed(3)}\\;(l/d = 0.65)`;
+
+  const panelMeta =
+    tab === 'rigid'
+      ? {
+          leftTitle: '作业 1 · 第 2 题：本体系角速度矢量 ω(t)',
+          leftSub: 'φ̇=4, θ=60°, ψ̇=-2 时 ωz ≡ 0，矢量紧贴本体 xy 平面画圆',
+          rightTitle: '作业 1 · 第 3 题：三质点惯量张量与绕轴转动惯量 Iu',
+          rightSub: '虚线为各质点到转轴 eu 的垂距；α=45° 即 (1,1,0) 轴，Iu 达峰值 23 ma²',
+        }
+      : tab === 'rod'
+        ? {
+            leftTitle: '作业 2 · 1.8 / 1.13：均匀细直棒匀速圆锥转动',
+            leftSub: '重力虚功 (−mgl/2·sinθ) 与离心惯性力虚功 (+ml²ω²/3·sinθcosθ) 精确抵消',
+            rightTitle: `作业 2 · 1.9：钉墙光滑直棒（${rodCase === 'uniform' ? '均匀棒 sin³θ=2d/l' : '端挂 Q sin³θ=d/l'}）`,
+            rightSub: `y 向上为正 · 平衡角 θ* = ${rodEqThetaDeg.toFixed(1)}° 处势能取极大峰`,
+          }
+        : {
+            leftTitle: `作业 3 · 1.25：${parabMode === 'surface' ? '光滑旋转抛物面（2D Lz守恒·稳定）' : '强迫抛物线细丝（1D 随遇/失稳）'}`,
+            leftSub: 'R² = 2pz（p=1），平衡转速 ωc = √(g/p) 与初始半径 R₀ 无关',
+            rightTitle: '作业 4 · 2.8：异号电荷 (+q, −q) 双单摆小振动',
+            rightSub: '同相模 ω₁ ≈ ω₀；反相模因异号相吸恢复力变软 ω₂ < ω₀',
+          };
 
   const controls = (
     <>
@@ -829,14 +1130,33 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
       formulaLatex={formulaLatex}
     >
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <canvas
-          ref={leftCanvasRef}
-          className="h-[260px] w-full rounded-md border border-[#E2E8F0] bg-white sm:h-[290px]"
-        />
-        <canvas
-          ref={rightCanvasRef}
-          className="h-[260px] w-full rounded-md border border-[#E2E8F0] bg-white sm:h-[290px]"
-        />
+        {/* 左侧高分画布卡片（原生 DOM 标题 + 3x Retina Canvas + 原生实时读数条） */}
+        <div className="flex w-full flex-col overflow-hidden rounded-md border border-[#E2E8F0]/80 bg-[#FAFBFD]">
+          <div className="border-b border-[#E2E8F0]/60 bg-[#F8FAFC]/90 px-3 py-2">
+            <div className="text-[12px] font-semibold text-[#0F172A]">{panelMeta.leftTitle}</div>
+            <div className="mt-0.5 text-[11px] leading-snug text-[#64748B]">{panelMeta.leftSub}</div>
+          </div>
+          <div className="relative h-[230px] w-full sm:h-[255px]">
+            <canvas ref={leftCanvasRef} className="block h-full w-full" />
+          </div>
+          <div className="border-t border-[#E2E8F0]/60 bg-white px-3 py-1.5 font-mono text-[11px] font-medium text-[#1E3A5F]">
+            <span ref={leftReadoutRef}>实时数值加载中...</span>
+          </div>
+        </div>
+
+        {/* 右侧高分画布卡片 */}
+        <div className="flex w-full flex-col overflow-hidden rounded-md border border-[#E2E8F0]/80 bg-[#FAFBFD]">
+          <div className="border-b border-[#E2E8F0]/60 bg-[#F8FAFC]/90 px-3 py-2">
+            <div className="text-[12px] font-semibold text-[#0F172A]">{panelMeta.rightTitle}</div>
+            <div className="mt-0.5 text-[11px] leading-snug text-[#64748B]">{panelMeta.rightSub}</div>
+          </div>
+          <div className="relative h-[230px] w-full sm:h-[255px]">
+            <canvas ref={rightCanvasRef} className="block h-full w-full" />
+          </div>
+          <div className="border-t border-[#E2E8F0]/60 bg-white px-3 py-1.5 font-mono text-[11px] font-medium text-[#1E3A5F]">
+            <span ref={rightReadoutRef}>实时数值加载中...</span>
+          </div>
+        </div>
       </div>
     </InteractiveCard>
   );

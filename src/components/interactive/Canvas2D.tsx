@@ -69,8 +69,9 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
     const container = containerRef.current;
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
-    const width = Math.max(120, Math.floor(container.clientWidth));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const rect = container.getBoundingClientRect();
+    const width = Math.max(120, rect.width || container.clientWidth);
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
     const targetW = Math.round(width * dpr);
     const targetH = Math.round(effectiveHeight * dpr);
     if (canvas.width !== targetW || canvas.height !== targetH) {
@@ -80,7 +81,7 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.save();
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(targetW / width, 0, 0, targetH / effectiveHeight, 0, 0);
     ctx.clearRect(0, 0, width, effectiveHeight);
     drawRef.current(ctx, width, effectiveHeight);
     ctx.restore();
