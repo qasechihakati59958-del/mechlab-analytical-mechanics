@@ -1,5 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 
+/** 全局统一幼圆（YouYuan）字体栈（Windows 原生幼圆，macOS/iOS/Linux 自动回退至圆体） */
+export const YOUYUAN_FONT_FAMILY =
+  '"YouYuan", "幼圆", "Yuanti SC", "STYuanti", "Hiragino Maru Gothic ProN", "SF Pro Rounded", ui-rounded, "PingFang SC", "Microsoft YaHei", sans-serif';
+
 /** 统一学术物理配色常量 */
 export const PHYS_COLORS = {
   blue: '#4F6D9A',
@@ -47,6 +51,7 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const widthRef = useRef(0);
   const drawRef = useRef(draw);
   drawRef.current = draw;
 
@@ -69,8 +74,7 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
     const container = containerRef.current;
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
-    const rect = container.getBoundingClientRect();
-    const width = Math.max(120, rect.width || container.clientWidth);
+    const width = Math.max(120, widthRef.current || container.clientWidth);
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
     const targetW = Math.round(width * dpr);
     const targetH = Math.round(effectiveHeight * dpr);
@@ -95,7 +99,10 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    const observer = new ResizeObserver(() => {
+    widthRef.current = container.clientWidth;
+    const observer = new ResizeObserver((entries) => {
+      const entryW = entries[0]?.contentRect.width;
+      widthRef.current = entryW && entryW > 0 ? entryW : container.clientWidth;
       renderCanvas();
     });
     observer.observe(container);
@@ -192,7 +199,7 @@ export function createPlotTransform(
 ): PlotTransform {
   const padLeft = bounds.padLeft ?? 42;
   const padRight = bounds.padRight ?? 20;
-  const padTop = bounds.padTop ?? 26;
+  const padTop = bounds.padTop ?? 28;
   const padBottom = bounds.padBottom ?? 32;
 
   const plotLeft = padLeft;
@@ -297,7 +304,7 @@ export function drawAcademicAxes(
   // 刻度值
   ctx.save();
   ctx.fillStyle = '#64748B';
-  ctx.font = '10.5px "Inter", system-ui, sans-serif';
+  ctx.font = `10.5px ${YOUYUAN_FONT_FAMILY}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   for (const xt of xTicks) {
@@ -316,7 +323,7 @@ export function drawAcademicAxes(
 
   // 轴名称
   ctx.fillStyle = '#334155';
-  ctx.font = 'italic 12px "Georgia", serif';
+  ctx.font = `italic 600 12px ${YOUYUAN_FONT_FAMILY}`;
   if (options?.xLabel) {
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
@@ -325,7 +332,7 @@ export function drawAcademicAxes(
   if (options?.yLabel) {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.fillText(options.yLabel, yAxisX + 6, plotTop - 10);
+    ctx.fillText(options.yLabel, yAxisX + 6, Math.max(4, plotTop - 18));
   }
   ctx.restore();
 
@@ -385,19 +392,21 @@ export function drawVectorArrow(
 
   if (options?.label) {
     const [ox, oy] = options.labelOffset ?? [8, -8];
-    ctx.font = '600 12px "Inter", "Noto Sans SC", sans-serif';
+    ctx.font = `600 11.5px ${YOUYUAN_FONT_FAMILY}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     const tf = ctx.getTransform();
     const cssW = tf.a > 0 ? ctx.canvas.width / tf.a : ctx.canvas.width;
     const cssH = tf.d > 0 ? ctx.canvas.height / tf.d : ctx.canvas.height;
     const tw = ctx.measureText(options.label).width;
-    let lx = x2 + ox;
-    if (lx + tw > cssW - 6) {
-      lx = Math.max(6, Math.min(cssW - tw - 6, x2 - ox - tw));
-    }
-    lx = Math.max(6, Math.min(cssW - tw - 6, lx));
+    // 平滑连续夹紧，彻底消除靠近画布边缘时的左右瞬移跳变
+    const lx = Math.max(6, Math.min(cssW - tw - 6, x2 + ox));
     const ly = Math.max(10, Math.min(cssH - 10, y2 + oy));
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3.2;
+    ctx.strokeStyle = 'rgba(250, 251, 253, 0.92)';
+    ctx.strokeText(options.label, lx, ly);
+    ctx.fillStyle = color;
     ctx.fillText(options.label, lx, ly);
   }
 

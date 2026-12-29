@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Lock, Move3d } from 'lucide-react';
+import { YOUYUAN_FONT_FAMILY } from './Canvas2D';
+
+const X_AXIS = new THREE.Vector3(1, 0, 0);
 
 export interface ThreeSceneContext {
   scene: THREE.Scene;
@@ -52,7 +55,7 @@ export function createAxisLabelSprite(text: string, color = '#475569', scale = 0
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.clearRect(0, 0, 160, 160);
-    ctx.font = 'italic 68px Georgia, serif';
+    ctx.font = `italic 600 68px ${YOUYUAN_FONT_FAMILY}`;
     ctx.fillStyle = color;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -77,7 +80,7 @@ export function createBadgeSprite(
 ): THREE.Sprite {
   const measureCanvas = document.createElement('canvas');
   const mctx = measureCanvas.getContext('2d');
-  const font = '700 46px "Inter", "Noto Sans SC", system-ui, sans-serif';
+  const font = `700 46px ${YOUYUAN_FONT_FAMILY}`;
   let textW = 64;
   if (mctx) {
     mctx.font = font;
@@ -191,7 +194,7 @@ export function createVectorArrow3D(
     group.position.copy(origin);
     unitDir.copy(dir).normalize();
     if (unitDir.y < -0.9999) {
-      group.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI);
+      group.quaternion.setFromAxisAngle(X_AXIS, Math.PI);
     } else {
       group.quaternion.setFromUnitVectors(up, unitDir);
     }

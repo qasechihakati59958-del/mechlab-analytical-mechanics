@@ -34,8 +34,8 @@ const getPhaseSystem = (t: PhaseTab) => {
       dVdq: (q: number) => Math.sin(q),
       dTdp: (p: number) => p,
       H: (q: number, p: number) => 0.5 * p * p + (1 - Math.cos(q)),
-      qMin: -Math.PI * 1.45,
-      qMax: Math.PI * 1.45,
+      qMin: -Math.PI * 2,
+      qMax: Math.PI * 2,
       pMin: -3.2,
       pMax: 3.2,
       vMin: -0.2,
@@ -157,12 +157,10 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
           pt.p = next.p;
         }
         if (curTab === 'pendulum') {
-          if (pt.q > sys.qMax) {
-            pt.q -= 2 * Math.PI;
-            pt.trail = [];
-          } else if (pt.q < sys.qMin) {
-            pt.q += 2 * Math.PI;
-            pt.trail = [];
+          if (pt.q > Math.PI * 2) {
+            pt.q -= 4 * Math.PI;
+          } else if (pt.q < -Math.PI * 2) {
+            pt.q += 4 * Math.PI;
           }
         }
         pt.trail.push({ q: pt.q, p: pt.p });
@@ -314,7 +312,7 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
                 ctx.restore();
               } else {
                 const cy = h * 0.56;
-                const xScale = w * 0.16;
+                const xScale = Math.min(w * 0.14, (w * 0.5 - 30) / Math.max(2.2, system.qMax));
                 const px = Math.max(24, Math.min(w - 24, w * 0.5 + primary.q * xScale));
                 ctx.save();
                 ctx.strokeStyle = '#CBD5E1';
@@ -428,6 +426,17 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
                 { xLabel: 'q', yLabel: 'p' }
               );
 
+              // 裁剪矢量场、等能线和演化轨迹到绘图区
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(
+                tf.plotLeft,
+                tf.plotTop,
+                tf.plotRight - tf.plotLeft,
+                tf.plotBottom - tf.plotTop
+              );
+              ctx.clip();
+
               // 1. 浅灰相空间矢量场 (q̇, ṗ)
               const nx = 13;
               const ny = 9;
@@ -531,7 +540,7 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
                 ctx.restore();
               });
 
-              // 4. 全部实时演化相点与辛轨线
+              // 4. 全部实时演化相点与辛轨线（单摆跨周期边界时断笔防横线）
               for (const pt of particlesRef.current) {
                 if (pt.trail.length > 1) {
                   ctx.save();
@@ -541,8 +550,14 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
                   pt.trail.forEach((p, idx) => {
                     const px = tf.toX(p.q);
                     const py = tf.toY(p.p);
-                    if (idx === 0) ctx.moveTo(px, py);
-                    else ctx.lineTo(px, py);
+                    if (
+                      idx === 0 ||
+                      (tab === 'pendulum' && Math.abs(p.q - pt.trail[idx - 1].q) > Math.PI)
+                    ) {
+                      ctx.moveTo(px, py);
+                    } else {
+                      ctx.lineTo(px, py);
+                    }
                   });
                   ctx.stroke();
                   ctx.restore();
@@ -558,6 +573,7 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
                 ctx.stroke();
                 ctx.restore();
               }
+              ctx.restore();
             }}
           />
         </div>

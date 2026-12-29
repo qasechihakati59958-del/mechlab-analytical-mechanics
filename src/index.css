@@ -1,6 +1,14 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "YouYuan", "幼圆", "Yuanti SC", "STYuanti", "Hiragino Maru Gothic ProN", "SF Pro Rounded", ui-rounded, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-serif: "YouYuan", "幼圆", "Yuanti SC", "STYuanti", "Hiragino Maru Gothic ProN", "SF Pro Rounded", ui-rounded, "PingFang SC", "Microsoft YaHei", serif;
+  --font-mono: "YouYuan", "幼圆", "Yuanti SC", "STYuanti", ui-rounded, "PingFang SC", "Microsoft YaHei", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
 :root {
+  --font-youyuan: "YouYuan", "幼圆", "Yuanti SC", "STYuanti", "Hiragino Maru Gothic ProN", "SF Pro Rounded", ui-rounded, "PingFang SC", "Microsoft YaHei", sans-serif;
+
   --bg-page: #FFFFFF;
   --bg-subtle: #F8FAFC;
   --bg-canvas: #FAFBFD;
@@ -18,7 +26,7 @@
 
 @layer base {
   html {
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+    font-family: var(--font-youyuan);
     color: var(--text-primary);
     background-color: var(--bg-page);
     scroll-behavior: smooth;
@@ -27,6 +35,14 @@
     -webkit-tap-highlight-color: transparent;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  body,
+  button,
+  input,
+  select,
+  textarea {
+    font-family: var(--font-youyuan);
   }
 
   body {
@@ -39,7 +55,7 @@
 }
 
 .font-academic-serif {
-  font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
+  font-family: var(--font-youyuan);
 }
 
 .tabular-nums {
@@ -164,6 +180,15 @@ input[type="range"].mech-slider::-moz-range-track {
 
 .katex {
   font-size: 1.02em;
+}
+
+.katex .cjk_fallback {
+  font-family: var(--font-youyuan) !important;
+}
+
+.katex .text,
+.katex .textrm {
+  font-family: "KaTeX_Main", var(--font-youyuan);
 }
 
 @media (max-width: 640px) {

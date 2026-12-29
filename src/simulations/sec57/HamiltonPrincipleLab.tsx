@@ -7,6 +7,7 @@ import {
 import {
   Canvas2D,
   PHYS_COLORS,
+  YOUYUAN_FONT_FAMILY,
   createPlotTransform,
   drawAcademicAxes,
   drawVectorArrow,
@@ -483,6 +484,17 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
               { xLabel: 't (s)', yLabel: 'q(t)', xTicks: [0, 0.5, 1.0, 1.5, 2.0] }
             );
 
+            // 裁剪到绘图区防止大变分或拖拽手柄曲线越界
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(
+              tf.plotLeft,
+              tf.plotTop,
+              tf.plotRight - tf.plotLeft,
+              tf.plotBottom - tf.plotTop
+            );
+            ctx.clip();
+
             // 变分包络带
             if (showTVArea && Math.abs(model.curAlpha) > 0.02) {
               ctx.save();
@@ -535,6 +547,7 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
             ctx.stroke();
             ctx.setLineDash([]);
             ctx.restore();
+            ctx.restore();
 
             // 竖直等时变分微箭 δq(t)
             const arrowTimes =
@@ -551,13 +564,15 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
                   if (aIdx === (mode === 'blip' ? 0 : 1)) {
                     const lx = tf.toX(t) + 8;
                     const ly = (y0 + y1) * 0.5;
+                    const lbl = mode === 'blip' ? 'η(t₀)' : 'δq(t)';
                     ctx.save();
-                    ctx.fillStyle = 'rgba(250, 251, 253, 0.9)';
-                    ctx.fillRect(lx - 2, ly - 8, mode === 'blip' ? 48 : 36, 16);
+                    ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
+                    const lw = ctx.measureText(lbl).width;
+                    ctx.fillStyle = 'rgba(250, 251, 253, 0.92)';
+                    ctx.fillRect(lx - 2, ly - 8, lw + 6, 16);
                     ctx.fillStyle = PHYS_COLORS.red;
-                    ctx.font = '600 11px "Inter", sans-serif';
                     ctx.textBaseline = 'middle';
-                    ctx.fillText(mode === 'blip' ? 'η(t₀)' : 'δq(t)', lx, ly);
+                    ctx.fillText(lbl, lx, ly);
                     ctx.restore();
                   }
                 }
@@ -598,34 +613,51 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
               ctx.strokeStyle = '#FFFFFF';
               ctx.lineWidth = 1.6;
               ctx.stroke();
-              ctx.font = '600 10.5px "Inter", sans-serif';
-              ctx.fillText(
-                idx === 0 ? '(t₁, q₁)' : '(t₂, q₂)',
-                idx === 0 ? px + 8 : px - 54,
-                py + (idx === 1 && tab === 'free' ? -10 : tab === 'gravity' ? -16 : 15)
-              );
+              ctx.font = `600 10.5px ${YOUYUAN_FONT_FAMILY}`;
+              const label = idx === 0 ? '(t₁, q₁)' : '(t₂, q₂)';
+              const lw = ctx.measureText(label).width;
+              const lx = idx === 0 ? px + 8 : px - lw - 10;
+              const ly =
+                idx === 1 && tab === 'gravity'
+                  ? py - 24
+                  : idx === 0 && tab === 'free'
+                    ? py - 14
+                    : idx === 1 && tab === 'free'
+                      ? py - 12
+                      : tab === 'gravity'
+                        ? py - 16
+                        : py + 16;
+              ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+              ctx.fillRect(lx - 2, ly - 10, lw + 4, 13);
+              ctx.fillStyle = PHYS_COLORS.ink;
+              ctx.fillText(label, lx, ly);
               ctx.restore();
             });
 
-            // 动能账单 vs 势能优惠实时对照条
+            // 动能账单 vs 势能优惠实时对照条（按实测文字宽度自适应）
             if (showTVArea) {
               const compact = w < 360;
-              const boxW = compact ? 200 : 230;
+              const tText = `+∫T dt = ${fmt(model.curAction.intT, 1)}`;
+              const vText = `−∫V dt = ${fmt(-model.curAction.intV, 1)}`;
               ctx.save();
+              ctx.font = compact
+                ? `600 10.5px ${YOUYUAN_FONT_FAMILY}`
+                : `600 11px ${YOUYUAN_FONT_FAMILY}`;
+              const tW = ctx.measureText(tText).width;
+              const vW = ctx.measureText(vText).width;
+              const gap = compact ? 10 : 14;
+              const boxW = Math.min(tf.plotRight - tf.plotLeft - 12, tW + vW + gap + 14);
+              const bx = tf.plotLeft + 8;
+              const by = tf.plotBottom - 34;
               ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
               ctx.strokeStyle = '#E2E8F0';
               ctx.lineWidth = 1;
-              ctx.fillRect(tf.plotLeft + 8, tf.plotBottom - 34, boxW, 26);
-              ctx.strokeRect(tf.plotLeft + 8, tf.plotBottom - 34, boxW, 26);
-              ctx.font = compact ? '600 10.5px "Inter", monospace' : '600 11px "Inter", monospace';
+              ctx.fillRect(bx, by, boxW, 26);
+              ctx.strokeRect(bx, by, boxW, 26);
               ctx.fillStyle = PHYS_COLORS.teal;
-              ctx.fillText(`+∫T dt = ${fmt(model.curAction.intT, 1)}`, tf.plotLeft + 14, tf.plotBottom - 17);
+              ctx.fillText(tText, bx + 7, by + 17);
               ctx.fillStyle = PHYS_COLORS.blue;
-              ctx.fillText(
-                `−∫V dt = ${fmt(-model.curAction.intV, 1)}`,
-                tf.plotLeft + (compact ? 108 : 122),
-                tf.plotBottom - 17
-              );
+              ctx.fillText(vText, bx + 7 + tW + gap, by + 17);
               ctx.restore();
             }
           }}
@@ -685,7 +717,7 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
             ctx.beginPath();
             ctx.arc(minX, minY, 5, 0, Math.PI * 2);
             ctx.fill();
-            ctx.font = '600 10.5px "Inter", "Noto Sans SC", sans-serif';
+            ctx.font = `600 10.5px ${YOUYUAN_FONT_FAMILY}`;
             ctx.textAlign = 'center';
             ctx.fillText(`真实极小 S₀ = ${fmt(model.trueAction.S, 2)}`, minX, minY + 16);
             ctx.textAlign = 'left';
@@ -775,7 +807,7 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
               );
 
               ctx.fillStyle = PHYS_COLORS.slate;
-              ctx.font = '600 9.5px "Inter", "Noto Sans SC", sans-serif';
+              ctx.font = `600 9.5px ${YOUYUAN_FONT_FAMILY}`;
               ctx.fillText('Σ e^(iS/ℏ) 干涉和', bx + 6, by + 11);
             }
 
@@ -802,7 +834,7 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
 
             if (Math.abs(deltaS) >= 0.03) {
               ctx.fillStyle = PHYS_COLORS.red;
-              ctx.font = '600 11px "Inter", monospace';
+              ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
               const labelX = model.curAlpha > 0 ? Math.max(tf.plotLeft + 8, curX - 78) : curX + 10;
               ctx.fillText(`ΔS = +${fmt(deltaS, 2)}`, labelX, curY - 10);
             }

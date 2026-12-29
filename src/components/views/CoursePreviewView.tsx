@@ -17,6 +17,7 @@ import {
   SliderControl,
   ToggleChip,
 } from '../interactive/InteractiveCard';
+import { YOUYUAN_FONT_FAMILY } from '../interactive/Canvas2D';
 
 interface CoursePreviewViewProps {
   courseId: 'quantum' | 'thermo';
@@ -183,7 +184,7 @@ const QuantumWellMiniLab: React.FC = () => {
 
           // Labels
           ctx.fillStyle = '#0F172A';
-          ctx.font = '600 12px system-ui, sans-serif';
+          ctx.font = `600 12px ${YOUYUAN_FONT_FAMILY}`;
           ctx.fillText(
             p.superposition
               ? `叠加态 (ψ₁ + ψ${p.n})/√2：|Ψ(x,t)|² 随拍频 (E${p.n}−E₁)/ℏ ${
@@ -194,11 +195,15 @@ const QuantumWellMiniLab: React.FC = () => {
             20,
             w - 24
           );
+          ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
+          const densityLabel = '— |Ψ(x,t)|² 概率密度';
+          const densityW = ctx.measureText(densityLabel).width;
           ctx.fillStyle = '#2563EB';
-          ctx.font = '600 11px ui-monospace, monospace';
-          ctx.fillText('— |Ψ(x,t)|² 概率密度', padL + 6, h - 10);
+          ctx.fillText(densityLabel, padL + 6, h - 10);
           ctx.fillStyle = '#0D9488';
-          ctx.fillText('— Re Ψ(x,t)', Math.min(w - 95, padL + 148), h - 10);
+          const reLabel = '— Re Ψ(x,t)';
+          const reW = ctx.measureText(reLabel).width;
+          ctx.fillText(reLabel, Math.min(w - reW - 8, padL + 6 + densityW + 18), h - 10);
         }
       }
       rafId = window.requestAnimationFrame(tick);
@@ -406,7 +411,7 @@ const MaxwellSpeedMiniLab: React.FC = () => {
             { v: p.vMean, label: 'v̄', col: '#4F6D9A' },
             { v: p.vRms, label: 'vrms', col: '#B45309' },
           ];
-          const tightMarkers = ((p.vRms - p.vp) / vMax) * pw < 34;
+          const tightMarkers = ((p.vRms - p.vp) / vMax) * pw < 46;
           const anchorX = padL + (p.vRms / vMax) * pw + 6;
           markers.forEach((mk, idx) => {
             if (mk.v > vMax) return;
@@ -421,7 +426,7 @@ const MaxwellSpeedMiniLab: React.FC = () => {
             ctx.stroke();
             ctx.setLineDash([]);
             ctx.fillStyle = mk.col;
-            ctx.font = '600 10px ui-monospace, monospace';
+            ctx.font = `600 10px ${YOUYUAN_FONT_FAMILY}`;
             if (tightMarkers) {
               const lx = Math.min(padL + pw - 34, anchorX);
               const ly = padT + 12 + idx * 13;
@@ -434,10 +439,10 @@ const MaxwellSpeedMiniLab: React.FC = () => {
           });
 
           ctx.fillStyle = '#0F172A';
-          ctx.font = '600 12px system-ui, sans-serif';
+          ctx.font = `600 12px ${YOUYUAN_FONT_FAMILY}`;
           ctx.fillText('麦克斯韦-玻尔兹曼速率分布 f(v)（面积恒为 1）', 12, 20, splitX - 24);
           ctx.fillStyle = '#64748B';
-          ctx.font = '10.5px ui-monospace, monospace';
+          ctx.font = `10.5px ${YOUYUAN_FONT_FAMILY}`;
           ctx.fillText(
             `vp=${Math.round(p.vp)}  v̄=${Math.round(p.vMean)}  vrms=${Math.round(p.vRms)} m/s`,
             padL,
@@ -458,11 +463,12 @@ const MaxwellSpeedMiniLab: React.FC = () => {
             ctx.strokeRect(bx, by, bw, bh);
 
             ctx.fillStyle = '#0F172A';
-            ctx.font = '600 11.5px system-ui, sans-serif';
+            ctx.font = `600 11.5px ${YOUYUAN_FONT_FAMILY}`;
             ctx.fillText(`热平衡微粒箱 (T=${p.tempK} K)`, bx, 20, bw);
 
+            const physScale = Math.sqrt((p.tempK / 300) * (28 / p.molarMassG));
             for (const pt of particlesRef.current) {
-              const spd = Math.hypot(pt.vx, pt.vy);
+              const spd = Math.hypot(pt.vx, pt.vy) * physScale;
               ctx.fillStyle = spd > 1.05 ? '#C2410C' : spd > 0.72 ? '#D99B26' : '#4F6D9A';
               ctx.beginPath();
               ctx.arc(bx + pt.x * bw, by + pt.y * bh, 3.8, 0, Math.PI * 2);

@@ -8,6 +8,7 @@ import {
 import {
   Canvas2D,
   PHYS_COLORS,
+  YOUYUAN_FONT_FAMILY,
   drawVectorArrow,
 } from '../../components/interactive/Canvas2D';
 import { fmt, solveLinearSystem } from '../../physics/analytical';
@@ -291,21 +292,30 @@ export const ImpulsiveLagrangeLab: React.FC<{ activePreset: SimulationPresetProp
               ctx.stroke();
               ctx.restore();
 
-              // 端点 A 处的外加瞬时冲量箭头 I（珊瑚红）
-              const iScale = 14;
-              drawVectorArrow(
-                ctx,
-                ax - solution.Ix * iScale,
-                ay + solution.Iy * iScale,
-                ax,
-                ay,
-                PHYS_COLORS.red,
-                { label: '冲量 I', lineWidth: 2.6, labelOffset: [-44, -12] }
-              );
+              // 端点 A 处的外加瞬时冲量箭头 I（仅在冲击瞬间 t < 0.04 s 展示，体现瞬时性）
+              if (st.t < 0.04) {
+                const iLenRaw = Math.hypot(solution.Ix, solution.Iy) * 14;
+                const iScale = iLenRaw > 68 ? 68 / Math.max(1e-6, Math.hypot(solution.Ix, solution.Iy)) : 14;
+                drawVectorArrow(
+                  ctx,
+                  ax - solution.Ix * iScale,
+                  ay + solution.Iy * iScale,
+                  ax,
+                  ay,
+                  PHYS_COLORS.red,
+                  { label: '冲量 I', lineWidth: 2.6, labelOffset: [-42, -12] }
+                );
+              }
 
-              // 沿两杆分布的瞬时速度矢量场（金色细箭头）
+              // 沿两杆分布的瞬时速度矢量场（金色细箭头，统一按最大速度自适应缩放避免越界裁切）
               if (impacted) {
-                const vScale = 14;
+                const maxSpeed = Math.max(
+                  1,
+                  Math.hypot(solution.vxA, solution.vyA),
+                  Math.hypot(solution.vxC, solution.vyC),
+                  Math.hypot(solution.vxB, solution.vyB)
+                );
+                const vScale = Math.min(14, 72 / maxSpeed);
                 for (const frac of [0.25, 0.5, 0.75, 1.0]) {
                   // 杆 AB
                   const px1 = st.xB + frac * Math.cos(st.phi1);
@@ -340,16 +350,16 @@ export const ImpulsiveLagrangeLab: React.FC<{ activePreset: SimulationPresetProp
                   bx + solution.vxB * vScale,
                   by - solution.vyB * vScale,
                   PHYS_COLORS.ink,
-                  { lineWidth: 2, label: 'v_B⁺', labelOffset: [-28, 16] }
+                  { lineWidth: 2, label: 'v_B⁺', labelOffset: [8, 12] }
                 );
               }
 
-              // 标注 A, B, C 节点
+              // 标注 A, B, C 节点（错开杆身与速度箭头）
               [
-                { p: [ax, ay], name: 'A' },
-                { p: [bx, by], name: 'B' },
-                { p: [cx2, cy2], name: 'C' },
-              ].forEach(({ p, name }) => {
+                { p: [ax, ay], name: 'A', dx: -16, dy: -6 },
+                { p: [bx, by], name: 'B', dx: -16, dy: 14 },
+                { p: [cx2, cy2], name: 'C', dx: 12, dy: -6 },
+              ].forEach(({ p, name, dx, dy }) => {
                 ctx.save();
                 ctx.fillStyle = '#FFFFFF';
                 ctx.strokeStyle = PHYS_COLORS.ink;
@@ -358,9 +368,15 @@ export const ImpulsiveLagrangeLab: React.FC<{ activePreset: SimulationPresetProp
                 ctx.arc(p[0], p[1], 4.5, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.stroke();
+                ctx.font = `700 11.5px ${YOUYUAN_FONT_FAMILY}`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.lineJoin = 'round';
+                ctx.lineWidth = 3.2;
+                ctx.strokeStyle = 'rgba(250, 251, 253, 0.92)';
+                ctx.strokeText(name, p[0] + dx, p[1] + dy);
                 ctx.fillStyle = PHYS_COLORS.ink;
-                ctx.font = '700 11.5px "Inter", sans-serif';
-                ctx.fillText(name, p[0] - 14, p[1] + 15);
+                ctx.fillText(name, p[0] + dx, p[1] + dy);
                 ctx.restore();
               });
             }}
@@ -418,12 +434,12 @@ export const ImpulsiveLagrangeLab: React.FC<{ activePreset: SimulationPresetProp
                 ctx.strokeRect(cx - barW / 2, yTop, barW, rectH);
 
                 ctx.fillStyle = it.color;
-                ctx.font = '600 11px "Inter", monospace';
+                ctx.font = `700 11px ${YOUYUAN_FONT_FAMILY}`;
                 ctx.textAlign = 'center';
                 ctx.fillText(fmt(it.val, 2), cx, bh >= 0 ? yTop - 8 : yTop + rectH + 12);
 
                 ctx.fillStyle = PHYS_COLORS.ink;
-                ctx.font = '500 11px "Inter", sans-serif';
+                ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
                 ctx.fillText(it.label, cx, h - 18);
                 ctx.restore();
               });

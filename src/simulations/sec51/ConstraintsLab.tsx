@@ -9,6 +9,7 @@ import {
 import {
   Canvas2D,
   PHYS_COLORS,
+  YOUYUAN_FONT_FAMILY,
   drawAcademicAxes,
   drawVectorArrow,
 } from '../../components/interactive/Canvas2D';
@@ -243,7 +244,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
           if (s.nHistory.length > 320) s.nHistory.shift();
         }
         s.trail.push({ x: s.x, y: s.y, free: s.detached });
-        if (!unilateralMode && s.theta >= Math.PI * 0.52) {
+        if (!unilateralMode && s.theta >= Math.PI * 0.5) {
           resetT2(v0, radiusR);
         }
       } else {
@@ -550,6 +551,11 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
               const s = t1Ref.current;
               const X0 = ampA * Math.sin(driveW * s.t);
 
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(tf.plotLeft, tf.plotTop, tf.plotRight - tf.plotLeft, tf.plotBottom - tf.plotTop);
+              ctx.clip();
+
               // 轨迹尾迹（实验系真实路径）
               if (s.trail.length > 1) {
                 ctx.save();
@@ -604,6 +610,8 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
               ctx.lineWidth = 1.8;
               ctx.stroke();
               ctx.restore();
+
+              ctx.restore();
             }}
           />
 
@@ -621,6 +629,11 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
               );
               const k = 0.9;
               const s = t1Ref.current;
+
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(tf.plotLeft, tf.plotTop, tf.plotRight - tf.plotLeft, tf.plotBottom - tf.plotTop);
+              ctx.clip();
 
               // 绘制若干历史瞬时约束曲线残影
               const offsets = [-0.6, -0.3, 0];
@@ -657,9 +670,11 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
                 ctx.restore();
               }
 
+              ctx.restore();
+
               // 说明徽标
               ctx.save();
-              ctx.font = '500 11.5px "Inter", "Noto Sans SC", sans-serif';
+              ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
               ctx.fillStyle = ampA < 0.02 ? PHYS_COLORS.teal : PHYS_COLORS.red;
               ctx.fillText(
                 ampA < 0.02
@@ -722,7 +737,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
               ctx.stroke();
               ctx.setLineDash([]);
               ctx.fillStyle = PHYS_COLORS.amber;
-              ctx.font = '600 11px "Inter", sans-serif';
+              ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
               ctx.fillText(
                 `θc=${fmt(criticalAngleDeg, 1)}°`,
                 tf.toX(radiusR * 0.55 * Math.sin(tcRad)) + 4,
@@ -763,20 +778,21 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
                 ctx.restore();
               }
 
-              // 当前质点及支持力矢量 N
+              // 当前质点及支持力矢量 N（按屏幕椭圆真实外法向绘制，严格垂直于所绘球面）
               const px = tf.toX(s.x);
               const py = tf.toY(s.y);
               if (!s.detached) {
                 const nRatio = Math.cos(s.theta) - (radiusR * s.dtheta * s.dtheta) / G;
-                const nx = Math.sin(s.theta);
-                const ny = Math.cos(s.theta);
+                const rawNx = ry * Math.sin(s.theta);
+                const rawNy = -rx * Math.cos(s.theta);
+                const nNorm = Math.hypot(rawNx, rawNy) || 1;
                 const vecLen = nRatio * 48;
                 drawVectorArrow(
                   ctx,
                   px,
                   py,
-                  px + nx * vecLen,
-                  py - ny * vecLen,
+                  px + (rawNx / nNorm) * vecLen,
+                  py + (rawNy / nNorm) * vecLen,
                   nRatio >= 0 ? PHYS_COLORS.red : PHYS_COLORS.teal,
                   {
                     label: nRatio >= 0 ? 'N' : 'N<0 (向内拉)',
@@ -786,7 +802,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
               } else {
                 ctx.save();
                 ctx.fillStyle = PHYS_COLORS.red;
-                ctx.font = '600 11.5px "Inter", "Noto Sans SC", sans-serif';
+                ctx.font = `600 11.5px ${YOUYUAN_FONT_FAMILY}`;
                 const detachLabel = '已脱离：自由抛体 (N = 0)';
                 const dtw = ctx.measureText(detachLabel).width;
                 const dlx = Math.max(8, Math.min(w - dtw - 8, px + 8));
@@ -836,7 +852,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
                   tf.plotBottom - tf.toY(0)
                 );
                 ctx.fillStyle = PHYS_COLORS.red;
-                ctx.font = '500 11px "Inter", "Noto Sans SC", sans-serif';
+                ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
                 ctx.fillText('单面约束失效区 (N < 0 不可实现)', tf.plotLeft + 8, tf.plotBottom - 10);
                 ctx.restore();
               }
@@ -879,7 +895,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
               ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
               ctx.fill();
               ctx.fillStyle = PHYS_COLORS.ink;
-              ctx.font = '600 11px "Inter", sans-serif';
+              ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
               ctx.fillText(`θc=${fmt(criticalAngleDeg, 1)}°`, cx + 6, cy - 10);
               ctx.restore();
 
@@ -1050,7 +1066,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
                   trailGeo.attributes.position.needsUpdate = true;
 
                   frameCounter++;
-                  if (frameCounter % 3 === 0) {
+                  if (p.playing || frameCounter % 2 === 0) {
                     setT3Tick((n) => (n + 1) % 10000);
                   }
                 },
@@ -1114,7 +1130,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
                   cx + dirX * vScale,
                   cy - dirY * vScale,
                   PHYS_COLORS.amber,
-                  { label: 'v 允许滚动方向', lineWidth: 2.2 }
+                  { label: 'v (滚动)', lineWidth: 2.2, labelOffset: [8, -10] }
                 );
               }
 
@@ -1126,13 +1142,13 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
                 cx - dirY * 32,
                 cy - dirX * 32,
                 PHYS_COLORS.red,
-                { label: '禁止侧滑 (v⊥=0)', dashed: true, lineWidth: 1.6 }
+                { label: '禁止侧滑', dashed: true, lineWidth: 1.6, labelOffset: [8, 12] }
               );
 
               // 位形维数说明
               ctx.save();
               ctx.fillStyle = PHYS_COLORS.slate;
-              ctx.font = w < 380 ? '500 10.5px "Inter", "Noto Sans SC", sans-serif' : '500 11.5px "Inter", "Noto Sans SC", sans-serif';
+              ctx.font = w < 380 ? `600 10.5px ${YOUYUAN_FONT_FAMILY}` : `600 11px ${YOUYUAN_FONT_FAMILY}`;
               ctx.fillText(
                 w < 380
                   ? '位形 4 维 (x,y,θ,φ) | 速度自由度 = 2'
@@ -1158,14 +1174,21 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
                 ctx,
                 w,
                 h,
-                { xMin: -2.4, xMax: 2.4, yMin: -2.3, yMax: 0.6 },
+                { xMin: -2.4, xMax: 2.4, yMin: -2.3, yMax: 2.15 },
                 { xLabel: 'x', yLabel: 'y' }
               );
-              const [th1, , th2] = t4Ref.current.y;
-              const x1 = Math.sin(th1);
-              const y1 = -Math.cos(th1);
-              const x2 = x1 + Math.sin(th2);
-              const y2 = y1 - Math.cos(th2);
+              const wrapAngle = (a: number) => {
+                let r = ((a + Math.PI) % (2 * Math.PI)) - Math.PI;
+                if (r < -Math.PI) r += 2 * Math.PI;
+                return r;
+              };
+              const [th1Raw, , th2Raw] = t4Ref.current.y;
+              const th1 = wrapAngle(th1Raw);
+              const th2 = wrapAngle(th2Raw);
+              const x1 = Math.sin(th1Raw);
+              const y1 = -Math.cos(th1Raw);
+              const x2 = x1 + Math.sin(th2Raw);
+              const y2 = y1 - Math.cos(th2Raw);
 
               const ox = tf.toX(0);
               const oy = tf.toY(0);
@@ -1173,6 +1196,11 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
               const p1y = tf.toY(y1);
               const p2x = tf.toX(x2);
               const p2y = tf.toY(y2);
+
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(tf.plotLeft, tf.plotTop, tf.plotRight - tf.plotLeft, tf.plotBottom - tf.plotTop);
+              ctx.clip();
 
               // 冗余笛卡尔投影虚线
               ctx.save();
@@ -1186,15 +1214,15 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
               ctx.stroke();
               ctx.restore();
 
-              // 竖直参考虚线与广义角弧 θ₁, θ₂
+              // 竖直参考虚线与广义角弧 θ₁, θ₂（包裹至 [-π, π]，永不变成死圆圈）
               ctx.save();
               ctx.strokeStyle = '#94A3B8';
               ctx.setLineDash([3, 3]);
               ctx.beginPath();
               ctx.moveTo(ox, oy);
-              ctx.lineTo(ox, oy + 52);
+              ctx.lineTo(ox, oy + 46);
               ctx.moveTo(p1x, p1y);
-              ctx.lineTo(p1x, p1y + 44);
+              ctx.lineTo(p1x, p1y + 40);
               ctx.stroke();
               ctx.setLineDash([]);
 
@@ -1202,13 +1230,13 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
               ctx.strokeStyle = PHYS_COLORS.blue;
               ctx.lineWidth = 1.8;
               ctx.beginPath();
-              ctx.arc(ox, oy, 26, Math.PI / 2 - Math.max(0, th1), Math.PI / 2 - Math.min(0, th1));
+              ctx.arc(ox, oy, 22, Math.PI / 2 - Math.max(0, th1), Math.PI / 2 - Math.min(0, th1));
               ctx.stroke();
 
               // θ2 扇弧
               ctx.strokeStyle = PHYS_COLORS.amber;
               ctx.beginPath();
-              ctx.arc(p1x, p1y, 22, Math.PI / 2 - Math.max(0, th2), Math.PI / 2 - Math.min(0, th2));
+              ctx.arc(p1x, p1y, 18, Math.PI / 2 - Math.max(0, th2), Math.PI / 2 - Math.min(0, th2));
               ctx.stroke();
               ctx.restore();
 
@@ -1251,9 +1279,12 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
               ctx.fill();
 
               ctx.fillStyle = PHYS_COLORS.ink;
-              ctx.font = '600 11px "Inter", sans-serif';
-              ctx.fillText('θ₁', ox + 12, oy + 36);
-              ctx.fillText('θ₂', p1x + 12, p1y + 32);
+              ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
+              ctx.textAlign = 'center';
+              ctx.fillText('θ₁', ox + (th1 >= 0 ? 16 : -16), oy + 32);
+              ctx.fillText('θ₂', p1x + (th2 >= 0 ? 15 : -15), p1y + 28);
+              ctx.restore();
+
               ctx.restore();
             }}
           />
@@ -1322,7 +1353,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
 
               // 右下角自由度对照小注释
               ctx.fillStyle = PHYS_COLORS.slate;
-              ctx.font = w < 380 ? '500 10.5px "Inter", "Noto Sans SC", sans-serif' : '500 11px "Inter", "Noto Sans SC", sans-serif';
+              ctx.font = w < 380 ? `600 10.5px ${YOUYUAN_FONT_FAMILY}` : `600 11px ${YOUYUAN_FONT_FAMILY}`;
               ctx.fillText(
                 w < 380
                   ? '笛卡尔 4 维 → 广义 (θ₁,θ₂) 2 维'

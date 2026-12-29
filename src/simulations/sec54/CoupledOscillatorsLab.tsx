@@ -8,6 +8,7 @@ import {
 import {
   Canvas2D,
   PHYS_COLORS,
+  YOUYUAN_FONT_FAMILY,
   drawAcademicAxes,
 } from '../../components/interactive/Canvas2D';
 import { fmt, solve2DNormalModes } from '../../physics/analytical';
@@ -352,7 +353,7 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
                   ctx.arc(b.x, b.y, 11, 0, Math.PI * 2);
                   ctx.fill();
                   ctx.fillStyle = '#FFFFFF';
-                  ctx.font = '600 11px "Inter", sans-serif';
+                  ctx.font = `700 11px ${YOUYUAN_FONT_FAMILY}`;
                   ctx.textAlign = 'center';
                   ctx.textBaseline = 'middle';
                   ctx.fillText(b.t, b.x, b.y);
@@ -360,20 +361,24 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
                 });
               } else if (tab === 'co2') {
                 const cy = h * 0.56;
-                const amp = Math.min(18, w * 0.045);
-                const xO1 = w * 0.24 + x1 * amp;
-                const xO2 = w * 0.76 + x2 * amp;
+                const rO = 14;
+                const rC = 17;
+                const restHalf = w * 0.28;
+                // 按屏宽动态限制位移缩放，确保窄屏反相模态下 O-C 原子绝不重叠穿模
+                const safeAmp = Math.max(4, Math.min(18, (restHalf - rO - rC - 12) / 3.7));
+                const xO1 = w * 0.5 - restHalf + x1 * safeAmp;
+                const xO2 = w * 0.5 + restHalf + x2 * safeAmp;
                 // 碳原子严格保持质心静止：m_C u_C + m_O (u_O1 + u_O2) = 0 => u_C = -(m_O / m_C)(x1 + x2)
                 const uC = -(1.0 / 0.75) * (x1 + x2);
-                const xC = w * 0.5 + uC * amp;
+                const xC = w * 0.5 + uC * safeAmp;
 
                 drawSpring(xO1, cy, xC, cy, 8);
                 drawSpring(xC, cy, xO2, cy, 8);
 
                 [
-                  { x: xO1, r: 14, c: PHYS_COLORS.blue, label: 'O' },
-                  { x: xC, r: 17, c: PHYS_COLORS.ink, label: 'C' },
-                  { x: xO2, r: 14, c: PHYS_COLORS.teal, label: 'O' },
+                  { x: xO1, r: rO, c: PHYS_COLORS.blue, label: 'O' },
+                  { x: xC, r: rC, c: PHYS_COLORS.ink, label: 'C' },
+                  { x: xO2, r: rO, c: PHYS_COLORS.teal, label: 'O' },
                 ].forEach((a) => {
                   ctx.save();
                   ctx.fillStyle = a.c;
@@ -381,7 +386,7 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
                   ctx.arc(a.x, cy, a.r, 0, Math.PI * 2);
                   ctx.fill();
                   ctx.fillStyle = '#FFFFFF';
-                  ctx.font = '700 12px "Inter", sans-serif';
+                  ctx.font = `700 12px ${YOUYUAN_FONT_FAMILY}`;
                   ctx.textAlign = 'center';
                   ctx.textBaseline = 'middle';
                   ctx.fillText(a.label, a.x, cy);
@@ -418,7 +423,7 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
                   ctx.fillStyle = m.c;
                   ctx.fillRect(m.x - 14, cy - 14, 28, 28);
                   ctx.fillStyle = '#FFFFFF';
-                  ctx.font = '600 11px "Inter", sans-serif';
+                  ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
                   ctx.textAlign = 'center';
                   ctx.textBaseline = 'middle';
                   ctx.fillText(m.label, m.x, cy);
@@ -480,7 +485,7 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
           />
         </div>
 
-        {/* 右栏：上方简正坐标纯正弦波形 Q₁(t), Q₂(t) + 下方本征频谱柱状图（呼应参考截图 2） */}
+        {/* 右栏：上方简正坐标纯正弦波形 Q₁(t), Q₂(t) + 下方本征频谱柱状图 */}
         <div className="space-y-3">
           <Canvas2D
             height={165}
@@ -520,11 +525,11 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
               drawQ((r) => r.Q2, PHYS_COLORS.red);
 
               ctx.save();
-              ctx.font = '600 11px "Inter", sans-serif';
+              ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
               ctx.fillStyle = PHYS_COLORS.amber;
-              ctx.fillText('— Q₁(t)', tf.plotRight - 102, tf.plotTop + 14);
+              ctx.fillText('— Q₁(t)', tf.plotRight - 108, tf.plotTop + 14);
               ctx.fillStyle = PHYS_COLORS.red;
-              ctx.fillText('— Q₂(t)', tf.plotRight - 50, tf.plotTop + 14);
+              ctx.fillText('— Q₂(t)', tf.plotRight - 52, tf.plotTop + 14);
               ctx.restore();
             }}
           />
@@ -535,7 +540,7 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
             deps={[modal]}
             draw={(ctx, w, h) => {
               const wMax = Math.max(5.5, modal.omega2 * 1.28);
-              const aMax = Math.max(1.6, Math.abs(modal.A1), Math.abs(modal.A2)) * 1.15;
+              const aMax = Math.max(1.6, Math.abs(modal.A1), Math.abs(modal.A2)) * 1.32;
               const tf = drawAcademicAxes(
                 ctx,
                 w,
@@ -551,7 +556,8 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
                 label: string,
                 align: CanvasTextAlign = 'center',
                 dx = 0,
-                customText?: string
+                customText?: string,
+                dy = -10
               ) => {
                 const px = tf.toX(omegaVal);
                 const py0 = tf.toY(0);
@@ -569,24 +575,26 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
                 ctx.arc(px, py1, 4.5, 0, Math.PI * 2);
                 ctx.fill();
 
-                ctx.font = '600 11px "Inter", sans-serif';
+                ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
                 ctx.textAlign = align;
-                ctx.fillText(customText ?? `${label}=${fmt(omegaVal, 2)}`, px + dx, py1 - 10);
+                ctx.fillText(customText ?? `${label}=${fmt(omegaVal, 2)}`, px + dx, Math.max(tf.plotTop + 12, py1 + dy));
                 ctx.restore();
               };
 
               if (modal.hasZeroMode) {
-                drawStem(0.06, 0.14, '#94A3B8', 'ω₀', 'left', 6, 'ω₀=0.00 (平动)');
+                drawStem(0.06, 0.14, '#94A3B8', 'ω₀', 'left', 6, 'ω₀=0.00 (平动)', -14);
               }
               const stemGap = tf.toX(modal.omega2) - tf.toX(modal.omega1);
-              const closeStems = stemGap < 74;
+              const closeStems = stemGap < 82;
               drawStem(
                 modal.omega1,
                 Math.abs(modal.A1),
                 PHYS_COLORS.amber,
                 'ω₁',
                 closeStems ? 'right' : 'center',
-                closeStems ? -6 : 0
+                closeStems ? -6 : 0,
+                undefined,
+                modal.hasZeroMode && modal.A1 < 0.35 ? -28 : -10
               );
               drawStem(
                 modal.omega2,

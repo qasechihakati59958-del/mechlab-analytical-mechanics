@@ -7,6 +7,7 @@ import {
 import {
   Canvas2D,
   PHYS_COLORS,
+  YOUYUAN_FONT_FAMILY,
   drawVectorArrow,
 } from '../../components/interactive/Canvas2D';
 import { fmt } from '../../physics/analytical';
@@ -69,15 +70,15 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
       st.t += dt;
       if (tab === 'wedge') {
         const aRad = (alphaDeg * Math.PI) / 180;
-        st.s += (0.85 + 0.55 * G * Math.sin(aRad) * (st.t % 1.6)) * dt * 0.65;
+        st.s += (0.85 + 0.55 * G * Math.sin(aRad) * Math.min(st.t, 1.6)) * dt * 0.65;
         if (st.s > 2.2) {
           st.s = 0.35;
           st.t = 0;
         }
       } else {
         st.rodAngle += omega * dt;
-        // 光滑旋转直杆上小珠 r(t) 离心滑出：r̈ = ω² r
-        st.rBead += 0.55 * omega * st.rBead * dt;
+        // 与 physics.vRad 系数严格一致
+        st.rBead += 0.65 * Math.abs(omega) * st.rBead * dt;
         if (st.rBead > 2.05) {
           st.rBead = 0.65;
         }
@@ -244,11 +245,14 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
               if (tab === 'wedge') {
                 const a = (alphaDeg * Math.PI) / 180;
                 const groundY = h - 42;
-                const wedgeW = Math.min(w * 0.44, 195);
-                const wedgeH = wedgeW * Math.tan(a);
-                const baseShift = ((stateRef.current.t * uVel * 28) % 60) - 18;
-                const wx0 = w * 0.24 + baseShift;
-                const dtShiftPx = uVel * 26; // t + dt 时刻斜面虚影位移
+                const rawWedgeW = Math.min(w * 0.44, 195);
+                const maxWedgeH = Math.max(80, groundY - 58);
+                const wedgeH = Math.min(rawWedgeW * Math.tan(a), maxWedgeH);
+                const wedgeW = wedgeH / Math.tan(a);
+                const cycleFrac = Math.max(0, Math.min(1, (stateRef.current.s - 0.35) / (2.2 - 0.35)));
+                const baseShift = (cycleFrac - 0.35) * Math.min(36, uVel * 16);
+                const wx0 = Math.max(24, Math.min(w - wedgeW - 44, w * 0.24 + baseShift));
+                const dtShiftPx = uVel * 22; // t + dt 时刻斜面虚影位移
 
                 // 地面基线
                 ctx.save();
@@ -273,8 +277,14 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
                   ctx.closePath();
                   ctx.stroke();
                   ctx.fillStyle = '#94A3B8';
-                  ctx.font = '10.5px "Inter", "Noto Sans SC", sans-serif';
-                  ctx.fillText('t + dt 时刻斜面位置', wx0 + dtShiftPx + wedgeW - 92, groundY + 16);
+                  ctx.font = `10.5px ${YOUYUAN_FONT_FAMILY}`;
+                  const ghostLabel = 't + dt 时刻斜面位置';
+                  const gtw = ctx.measureText(ghostLabel).width;
+                  ctx.fillText(
+                    ghostLabel,
+                    Math.max(12, Math.min(w - gtw - 12, wx0 + dtShiftPx + wedgeW - gtw * 0.7)),
+                    groundY + 16
+                  );
                   ctx.restore();
                 }
 
@@ -292,8 +302,8 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
                 ctx.stroke();
                 ctx.restore();
 
-                // 滑块位置
-                const frac = Math.min(0.75, Math.max(0.22, stateRef.current.s / 2.6));
+                // 滑块位置（随 cycleFrac 连续滑动，重置后绝不卡住）
+                const frac = 0.22 + cycleFrac * 0.56;
                 const bx = wx0 + frac * wedgeW;
                 const by = groundY - wedgeH + frac * wedgeH;
 
@@ -313,7 +323,7 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
                 const cy = by - Math.cos(a) * 7;
 
                 // 1. 理想约束反力 N（珊瑚红，严格垂直于斜面）
-                const nPx = 74;
+                const nPx = 66;
                 drawVectorArrow(
                   ctx,
                   cx,
@@ -325,7 +335,7 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
                 );
 
                 // 2. 虚位移 δr（琥珀金，严格沿冻结斜面切向）
-                const vScale = 82;
+                const vScale = 76;
                 drawVectorArrow(
                   ctx,
                   cx,
@@ -337,7 +347,7 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
                 );
 
                 // 3. 实位移 dr（板岩蓝，斜向指向 t+dt 斜面！）
-                const rScale = 95;
+                const rScale = 88;
                 drawVectorArrow(
                   ctx,
                   cx,
@@ -348,27 +358,30 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
                   { label: 'dr (实位移)', lineWidth: 2.4, labelOffset: [8, -6] }
                 );
 
-                // 直角符号标出 N ⊥ δr
-                const sign = deltaS >= 0 ? 1 : -1;
-                const sz = 10;
-                const tx = Math.cos(a) * sign;
-                const ty = Math.sin(a) * sign;
-                const nx = Math.sin(a);
-                const ny = -Math.cos(a);
-                ctx.save();
-                ctx.strokeStyle = PHYS_COLORS.amber;
-                ctx.lineWidth = 1.3;
-                ctx.beginPath();
-                ctx.moveTo(cx + tx * sz, cy + ty * sz);
-                ctx.lineTo(cx + (tx + nx) * sz, cy + (ty + ny) * sz);
-                ctx.lineTo(cx + nx * sz, cy + ny * sz);
-                ctx.stroke();
-                ctx.restore();
+                // 直角符号标出 N ⊥ δr（δs = 0 时隐藏）
+                if (Math.abs(deltaS) > 0.02) {
+                  const sign = deltaS >= 0 ? 1 : -1;
+                  const sz = 10;
+                  const tx = Math.cos(a) * sign;
+                  const ty = Math.sin(a) * sign;
+                  const nx = Math.sin(a);
+                  const ny = -Math.cos(a);
+                  ctx.save();
+                  ctx.strokeStyle = PHYS_COLORS.amber;
+                  ctx.lineWidth = 1.3;
+                  ctx.beginPath();
+                  ctx.moveTo(cx + tx * sz, cy + ty * sz);
+                  ctx.lineTo(cx + (tx + nx) * sz, cy + (ty + ny) * sz);
+                  ctx.lineTo(cx + nx * sz, cy + ny * sz);
+                  ctx.stroke();
+                  ctx.restore();
+                }
               } else {
-                // Tab 2: 匀速转动光滑直杆上的小珠
-                const ox = w * 0.42;
-                const oy = h * 0.56;
-                const scale = 68;
+                // Tab 2: 匀速转动光滑直杆上的小珠（半径按宽高自适应，360° 永不越界裁切）
+                const ox = w * 0.48;
+                const oy = h * 0.5;
+                const rodMaxPx = Math.min(w * 0.34, h * 0.36);
+                const scale = rodMaxPx / 2.25;
                 const th = stateRef.current.rodAngle;
                 const r = stateRef.current.rBead;
                 const thNext = th + omega * 0.25;
@@ -381,7 +394,7 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
                   ctx.lineWidth = 1.4;
                   ctx.beginPath();
                   ctx.moveTo(ox, oy);
-                  ctx.lineTo(ox + Math.cos(thNext) * 2.35 * scale, oy - Math.sin(thNext) * 2.35 * scale);
+                  ctx.lineTo(ox + Math.cos(thNext) * 2.25 * scale, oy - Math.sin(thNext) * 2.25 * scale);
                   ctx.stroke();
                   ctx.restore();
                 }
@@ -392,7 +405,7 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
                 ctx.lineWidth = 3;
                 ctx.beginPath();
                 ctx.moveTo(ox, oy);
-                ctx.lineTo(ox + Math.cos(th) * 2.35 * scale, oy - Math.sin(th) * 2.35 * scale);
+                ctx.lineTo(ox + Math.cos(th) * 2.25 * scale, oy - Math.sin(th) * 2.25 * scale);
                 ctx.stroke();
 
                 ctx.fillStyle = PHYS_COLORS.blue;
@@ -406,7 +419,7 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
 
                 // 约束反力 N（垂直于杆，沿 e_θ 方向；ω = 0 时法向反力为零，不画幽灵箭头）
                 if (Math.abs(physics.Nmag) > 1e-3) {
-                  const nScale = Math.min(82, Math.max(24, Math.abs(physics.Nmag) * 22));
+                  const nScale = Math.min(72, Math.max(22, Math.abs(physics.Nmag) * 20));
                   drawVectorArrow(
                     ctx,
                     bx,
@@ -423,8 +436,8 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
                   ctx,
                   bx,
                   by,
-                  bx + physics.dRxVirt * 74,
-                  by - physics.dRyVirt * 74,
+                  bx + physics.dRxVirt * 62,
+                  by - physics.dRyVirt * 62,
                   PHYS_COLORS.amber,
                   { label: 'δr', lineWidth: 2.5 }
                 );
@@ -434,8 +447,8 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
                   ctx,
                   bx,
                   by,
-                  bx + physics.drx * 86,
-                  by - physics.dry * 86,
+                  bx + physics.drx * 70,
+                  by - physics.dry * 70,
                   PHYS_COLORS.blue,
                   { label: 'dr', lineWidth: 2.4 }
                 );
@@ -470,25 +483,30 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
               const padB = 52;
               const plotH = h - padT - padB;
               const zeroY = padT + plotH * 0.72;
-              const maxVal = Math.max(4.5, Math.abs(physics.realWork) * 1.25);
+              const rawMax = Math.max(4, Math.abs(physics.realWork) * 1.25);
+              const rawStep = rawMax / 4;
+              const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+              const norm = rawStep / mag;
+              const tickStep = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * mag;
+              const maxVal = tickStep * 4;
               const pxPerUnit = (zeroY - padT - 12) / maxVal;
 
-              // 虚线水平参考网格
+              // 均匀等分参考网格（避免高转速下 0..4 刻度挤成一团）
               ctx.save();
               ctx.strokeStyle = '#E8EEF5';
               ctx.setLineDash([3, 3]);
-              for (const v of [0, 1, 2, 3, 4]) {
-                if (v > maxVal) continue;
+              for (let i = 0; i <= 4; i++) {
+                const v = i * tickStep;
                 const y = zeroY - v * pxPerUnit;
                 ctx.beginPath();
                 ctx.moveTo(padL, y);
                 ctx.lineTo(w - padR, y);
                 ctx.stroke();
                 ctx.fillStyle = '#94A3B8';
-                ctx.font = '10.5px "Inter", sans-serif';
+                ctx.font = `10.5px ${YOUYUAN_FONT_FAMILY}`;
                 ctx.textAlign = 'right';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(v.toFixed(0), padL - 8, y);
+                ctx.fillText(Number(v.toFixed(1)).toString(), padL - 8, y);
               }
               ctx.restore();
 
@@ -516,15 +534,15 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
               ctx.strokeRect(col1X - barW / 2, zeroY - realH, barW, Math.max(realH, 2));
 
               ctx.fillStyle = Math.abs(physics.realWork) > 0.01 ? PHYS_COLORS.red : PHYS_COLORS.teal;
-              ctx.font = '600 12.5px "Inter", monospace';
+              ctx.font = `700 12px ${YOUYUAN_FONT_FAMILY}`;
               ctx.textAlign = 'center';
               ctx.fillText(`${fmt(physics.realWork, 2)} J`, col1X, zeroY - realH - 12);
 
               ctx.fillStyle = PHYS_COLORS.ink;
-              ctx.font = '600 12px "Inter", "Noto Sans SC", sans-serif';
+              ctx.font = `600 12px ${YOUYUAN_FONT_FAMILY}`;
               ctx.fillText('约束力实功', col1X, zeroY + 18);
               ctx.fillStyle = '#64748B';
-              ctx.font = 'italic 11.5px Georgia, serif';
+              ctx.font = `italic 600 11.5px ${YOUYUAN_FONT_FAMILY}`;
               ctx.fillText('N · dr', col1X, zeroY + 34);
               ctx.restore();
 
@@ -538,15 +556,15 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
               ctx.stroke();
 
               ctx.fillStyle = PHYS_COLORS.teal;
-              ctx.font = '600 12.5px "Inter", monospace';
+              ctx.font = `700 12px ${YOUYUAN_FONT_FAMILY}`;
               ctx.textAlign = 'center';
               ctx.fillText('0.000 J (恒为零)', col2X, zeroY - 14);
 
               ctx.fillStyle = PHYS_COLORS.ink;
-              ctx.font = '600 12px "Inter", "Noto Sans SC", sans-serif';
+              ctx.font = `600 12px ${YOUYUAN_FONT_FAMILY}`;
               ctx.fillText('约束力虚功', col2X, zeroY + 18);
               ctx.fillStyle = '#64748B';
-              ctx.font = 'italic 11.5px Georgia, serif';
+              ctx.font = `italic 600 11.5px ${YOUYUAN_FONT_FAMILY}`;
               ctx.fillText('N · δr ≡ 0', col2X, zeroY + 34);
               ctx.restore();
             }}

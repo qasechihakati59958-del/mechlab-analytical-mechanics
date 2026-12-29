@@ -9,6 +9,7 @@ import {
 import {
   Canvas2D,
   PHYS_COLORS,
+  YOUYUAN_FONT_FAMILY,
   drawAcademicAxes,
   drawVectorArrow,
 } from '../../components/interactive/Canvas2D';
@@ -335,7 +336,7 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
             title="相空间 (q, p)：∇f 与 ∇H 张成的有向平行四边形面积 = {f, H}"
             deps={[obs, omega, phaseAngle]}
             draw={(ctx, w, h) => {
-              const lim = 3.0;
+              const lim = Math.max(3.2, Math.sqrt((2 * geo.E0) / (omega * omega)) * 1.18);
               const tf = drawAcademicAxes(
                 ctx,
                 w,
@@ -417,7 +418,7 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
                     ctx.beginPath();
                     let started = false;
                     for (let i = 1; i <= 60; i++) {
-                      const qq = sgn * (0.15 + (2.8 * i) / 60);
+                      const qq = sgn * (0.15 + (lim * i) / 60);
                       const pp = lv / qq;
                       if (Math.abs(pp) > lim) continue;
                       if (!started) {
@@ -459,23 +460,33 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
               ctx.fill();
               ctx.restore();
 
-              // 矢量箭头：∇H、∇f、相流速度 v_H（obs === 'H' 时 ∇f ≡ ∇H，错开标签避免重叠）
+              // 矢量箭头：∇H、∇f、相流速度 v_H（共线或近共线时错开标签避免重叠）
+              const hNorm = Math.hypot(geo.dHdq, geo.dHdp) || 1;
+              const fNorm = Math.hypot(geo.dfdq, geo.dfdp) || 1;
+              const nearCollinear = (geo.dHdq * geo.dfdq + geo.dHdp * geo.dfdp) / (hNorm * fNorm) > 0.96;
+
               drawVectorArrow(ctx, ox, oy, ox + hdx, oy + hdy, PHYS_COLORS.blue, {
                 label: '∇H',
-                labelOffset: obs === 'H' ? [8, -14] : [8, -8],
+                labelOffset: nearCollinear ? [8, -14] : [8, -8],
                 lineWidth: 2,
               });
               drawVectorArrow(ctx, ox, oy, ox + fdx, oy + fdy, PHYS_COLORS.teal, {
                 label: '∇f',
-                labelOffset: obs === 'H' ? [8, 12] : [8, -8],
+                labelOffset: nearCollinear ? [8, 12] : [8, -8],
                 lineWidth: 2,
               });
+
+              // 相流速度 v_H 通过数据坐标变换绘制，确保严格与各向异性椭圆切向一致
+              const rawDx = tf.toX(geo.q + geo.vHq) - ox;
+              const rawDy = tf.toY(geo.p + geo.vHp) - oy;
+              const rawLen = Math.hypot(rawDx, rawDy) || 1;
+              const vStep = Math.min(0.45, 50 / rawLen);
               drawVectorArrow(
                 ctx,
                 ox,
                 oy,
-                ox + geo.vHq * vecScale,
-                oy - geo.vHp * vecScale,
+                tf.toX(geo.q + geo.vHq * vStep),
+                tf.toY(geo.p + geo.vHp * vStep),
                 PHYS_COLORS.amber,
                 { label: 'v_H', lineWidth: 2.3 }
               );
@@ -497,20 +508,6 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
             title="力学量 f(t) 与泊松变化率 df/dt = {f, H} 随相位演化"
             deps={[obs, omega, phaseAngle]}
             draw={(ctx, w, h) => {
-              const tf = drawAcademicAxes(
-                ctx,
-                w,
-                h,
-                { xMin: 0, xMax: 2 * Math.PI, yMin: -3.2, yMax: 3.2 },
-                {
-                  xLabel: 'φ',
-                  yLabel: 'f, {f,H}',
-                  xTicks: [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2, 2 * Math.PI],
-                  xTickFormat: (v) =>
-                    v < 0.05 ? '0' : `${Math.round((v / Math.PI) * 2) / 2}π`,
-                }
-              );
-
               const sampleAt = (phi: number) => {
                 const A = Math.sqrt((2 * geo.E0) / (omega * omega));
                 const qq = A * Math.cos(phi);
@@ -525,6 +522,37 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
                 return { f, br };
               };
 
+              let maxSample = 0;
+              for (let i = 0; i <= 140; i++) {
+                const s = sampleAt((2 * Math.PI * i) / 140);
+                maxSample = Math.max(maxSample, Math.abs(s.f), Math.abs(s.br));
+              }
+              const yLim = Math.max(3.2, maxSample * 1.16);
+
+              const tf = drawAcademicAxes(
+                ctx,
+                w,
+                h,
+                { xMin: 0, xMax: 2 * Math.PI, yMin: -yLim, yMax: yLim },
+                {
+                  xLabel: 'φ',
+                  yLabel: 'f, {f,H}',
+                  xTicks: [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2, 2 * Math.PI],
+                  xTickFormat: (v) =>
+                    v < 0.05 ? '0' : `${Math.round((v / Math.PI) * 2) / 2}π`,
+                }
+              );
+
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(
+                tf.plotLeft,
+                tf.plotTop,
+                tf.plotRight - tf.plotLeft,
+                tf.plotBottom - tf.plotTop
+              );
+              ctx.clip();
+
               // f(φ) 曲线（青绿）
               ctx.save();
               ctx.strokeStyle = PHYS_COLORS.teal;
@@ -534,7 +562,7 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
                 const phi = (2 * Math.PI * i) / 140;
                 const { f } = sampleAt(phi);
                 const px = tf.toX(phi);
-                const py = tf.toY(Math.max(-3.1, Math.min(3.1, f)));
+                const py = tf.toY(f);
                 if (i === 0) ctx.moveTo(px, py);
                 else ctx.lineTo(px, py);
               }
@@ -549,7 +577,7 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
                 const phi = (2 * Math.PI * i) / 140;
                 const { br } = sampleAt(phi);
                 const px = tf.toX(phi);
-                const py = tf.toY(Math.max(-3.1, Math.min(3.1, br)));
+                const py = tf.toY(br);
                 if (i === 0) ctx.moveTo(px, py);
                 else ctx.lineTo(px, py);
               }
@@ -567,19 +595,31 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
 
               ctx.fillStyle = PHYS_COLORS.teal;
               ctx.beginPath();
-              ctx.arc(cx, tf.toY(Math.max(-3.1, Math.min(3.1, geo.fVal))), 5, 0, Math.PI * 2);
+              ctx.arc(cx, tf.toY(geo.fVal), 5, 0, Math.PI * 2);
               ctx.fill();
 
               ctx.fillStyle = PHYS_COLORS.amber;
               ctx.beginPath();
-              ctx.arc(cx, tf.toY(Math.max(-3.1, Math.min(3.1, geo.bracket))), 5, 0, Math.PI * 2);
+              ctx.arc(cx, tf.toY(geo.bracket), 5, 0, Math.PI * 2);
               ctx.fill();
+              ctx.restore();
+              ctx.restore();
 
-              ctx.font = '600 11px "Inter", "Noto Sans SC", sans-serif';
+              ctx.save();
+              ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
+              const fLeg = '— 力学量 f(t)';
+              const brLeg = '-- 泊松变化率 {f, H}';
+              const fLegW = ctx.measureText(fLeg).width;
+              const brLegW = ctx.measureText(brLeg).width;
+              const x0 = tf.plotLeft + 8;
               ctx.fillStyle = PHYS_COLORS.teal;
-              ctx.fillText('— 力学量 f(t)', tf.plotLeft + 8, tf.plotTop + 16);
+              ctx.fillText(fLeg, x0, tf.plotTop + 15);
               ctx.fillStyle = PHYS_COLORS.amber;
-              ctx.fillText('-- 泊松变化率 {f, H}', tf.plotLeft + 106, tf.plotTop + 16);
+              if (x0 + fLegW + 14 + brLegW <= tf.plotRight - 4) {
+                ctx.fillText(brLeg, x0 + fLegW + 14, tf.plotTop + 15);
+              } else {
+                ctx.fillText(brLeg, x0, tf.plotTop + 31);
+              }
               ctx.restore();
             }}
           />
@@ -627,7 +667,7 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
               // 轨道平面半透明圆盘 + 细收边环（动态朝向角动量矢量 L）
               const planeGroup = new THREE.Group();
               const planeDisc = new THREE.Mesh(
-                new THREE.CircleGeometry(2.25, 56),
+                new THREE.CircleGeometry(2.85, 56),
                 new THREE.MeshStandardMaterial({
                   color: 0x4f6d9a,
                   transparent: true,
@@ -638,7 +678,7 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
                 })
               );
               const planeRim = new THREE.Mesh(
-                new THREE.TorusGeometry(2.25, 0.012, 10, 64),
+                new THREE.TorusGeometry(2.85, 0.012, 10, 64),
                 new THREE.MeshBasicMaterial({ color: 0x4f6d9a, transparent: true, opacity: 0.35 })
               );
               planeGroup.add(planeDisc, planeRim);
@@ -768,7 +808,7 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
                 ctx,
                 w,
                 h,
-                { xMin: t0, xMax: t1, yMin: -2.2, yMax: 3.4 },
+                { xMin: t0, xMax: t1, yMin: -2.2, yMax: 4.2 },
                 { xLabel: 't (s)', yLabel: 'L_i, r' }
               );
 
@@ -794,34 +834,55 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
                 ctx.restore();
               };
 
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(
+                tf.plotLeft,
+                tf.plotTop,
+                tf.plotRight - tf.plotLeft,
+                tf.plotBottom - tf.plotTop
+              );
+              ctx.clip();
+
               // 径向距离 r(t) 周期振荡（作非守恒对照）
               drawLine((d) => d.rMag, '#CBD5E1', 1.4, true);
               if (showLx) drawLine((d) => d.Lx, PHYS_COLORS.blue, 2.2);
               if (showLy) drawLine((d) => d.Ly, PHYS_COLORS.teal, 2.2);
               drawLine((d) => d.Lz, PHYS_COLORS.amber, 2.8);
+              ctx.restore();
 
               ctx.save();
               const compact = w < 400;
               ctx.font = compact
-                ? '600 10.5px "Inter", "Noto Sans SC", sans-serif'
-                : '600 11px "Inter", "Noto Sans SC", sans-serif';
+                ? `600 10.5px ${YOUYUAN_FONT_FAMILY}`
+                : `600 11px ${YOUYUAN_FONT_FAMILY}`;
+              const x0 = tf.plotLeft + 8;
               ctx.fillStyle = PHYS_COLORS.amber;
               ctx.fillText(
                 compact
                   ? `— Lz = {Lx,Ly} = ${fmt(curL.Lz, 2)}（守恒）`
                   : `— L_z = {Lₓ, Lᵧ} = ${fmt(curL.Lz, 3)}（守恒）`,
-                tf.plotLeft + 8,
+                x0,
                 tf.plotTop + 15
               );
+
+              const lxText = `— Lₓ = ${fmt(curL.Lx, 2)}`;
+              const lyText = `— Lᵧ = ${fmt(curL.Ly, 2)}`;
+              const rText = compact ? '-- r(t) 非守恒' : '-- 径距 r(t)（非守恒）';
+              const lxW = ctx.measureText(lxText).width;
+              const lyW = ctx.measureText(lyText).width;
+              const rW = ctx.measureText(rText).width;
+              const gap = compact ? 10 : 14;
+
               ctx.fillStyle = PHYS_COLORS.blue;
-              ctx.fillText(`— Lₓ = ${fmt(curL.Lx, 2)}`, tf.plotLeft + 8, tf.plotTop + 31);
+              ctx.fillText(lxText, x0, tf.plotTop + 31);
               ctx.fillStyle = PHYS_COLORS.teal;
-              ctx.fillText(`— Lᵧ = ${fmt(curL.Ly, 2)}`, tf.plotLeft + (compact ? 82 : 92), tf.plotTop + 31);
+              ctx.fillText(lyText, x0 + lxW + gap, tf.plotTop + 31);
               ctx.fillStyle = '#94A3B8';
-              if (compact) {
-                ctx.fillText('-- r(t) 非守恒', tf.plotLeft + 158, tf.plotTop + 31);
+              if (x0 + lxW + gap + lyW + gap + rW <= tf.plotRight - 4) {
+                ctx.fillText(rText, x0 + lxW + gap + lyW + gap, tf.plotTop + 31);
               } else {
-                ctx.fillText('-- 径距 r(t)（非守恒）', tf.plotLeft + 178, tf.plotTop + 31);
+                ctx.fillText(rText, x0, tf.plotTop + 47);
               }
               ctx.restore();
             }}

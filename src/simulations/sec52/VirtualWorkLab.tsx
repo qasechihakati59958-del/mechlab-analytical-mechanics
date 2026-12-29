@@ -6,6 +6,7 @@ import {
 import {
   Canvas2D,
   PHYS_COLORS,
+  YOUYUAN_FONT_FAMILY,
   drawAcademicAxes,
   drawVectorArrow,
 } from '../../components/interactive/Canvas2D';
@@ -440,11 +441,16 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
               const peakX = w * 0.5;
               const peakY = 66;
               const baseY = h - 42;
-              const H = baseY - peakY;
+              const rawH = baseY - peakY;
               const a1 = (a1Deg * Math.PI) / 180;
               const a2 = (a2Deg * Math.PI) / 180;
-              const leftBaseX = Math.max(24, peakX - H / Math.tan(a1));
-              const rightBaseX = Math.min(w - 24, peakX + H / Math.tan(a2));
+              const leftSpan = rawH / Math.tan(a1);
+              const rightSpan = rawH / Math.tan(a2);
+              const fitScale = Math.min(1, (peakX - 24) / Math.max(1, leftSpan), (w - 24 - peakX) / Math.max(1, rightSpan));
+              const H = rawH * fitScale;
+              const triPeakY = baseY - H;
+              const leftBaseX = peakX - leftSpan * fitScale;
+              const rightBaseX = peakX + rightSpan * fitScale;
 
               // 三角形双斜面
               ctx.save();
@@ -453,7 +459,7 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
               ctx.lineWidth = 1.6;
               ctx.beginPath();
               ctx.moveTo(leftBaseX, baseY);
-              ctx.lineTo(peakX, peakY);
+              ctx.lineTo(peakX, triPeakY);
               ctx.lineTo(rightBaseX, baseY);
               ctx.closePath();
               ctx.fill();
@@ -474,9 +480,9 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
               const dsPx = deltaS2 * 45;
 
               const b1x = peakX + u1x * d1;
-              const b1y = peakY + u1y * d1;
+              const b1y = triPeakY + u1y * d1;
               const b2x = peakX + u2x * d2;
-              const b2y = peakY + u2y * d2;
+              const b2y = triPeakY + u2y * d2;
 
               // 轻绳
               ctx.save();
@@ -484,7 +490,7 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
               ctx.lineWidth = 1.6;
               ctx.beginPath();
               ctx.moveTo(b1x, b1y - 6);
-              ctx.lineTo(peakX, peakY - 8);
+              ctx.lineTo(peakX, triPeakY - 8);
               ctx.lineTo(b2x, b2y - 6);
               ctx.stroke();
 
@@ -493,7 +499,7 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
               ctx.strokeStyle = PHYS_COLORS.ink;
               ctx.lineWidth = 1.8;
               ctx.beginPath();
-              ctx.arc(peakX, peakY - 8, 8, 0, Math.PI * 2);
+              ctx.arc(peakX, triPeakY - 8, 8, 0, Math.PI * 2);
               ctx.fill();
               ctx.stroke();
               ctx.restore();
@@ -511,7 +517,7 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
                 ctx.strokeRect(-14, -20, 28, 20);
                 if (label) {
                   ctx.fillStyle = color;
-                  ctx.font = '600 11px "Inter", sans-serif';
+                  ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
                   ctx.textAlign = 'center';
                   ctx.fillText(label, 0, -6);
                 }
@@ -614,19 +620,21 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
                 });
               }
 
-              // 广义约束力 R_r = λ (∂f/∂r) = λ
-              const nLen = Math.max(-55, Math.min(68, (lambdaVal / G) * 58));
+              // 广义约束力 R_r = λ (∂f/∂r) = λ（与 δr 同一 tf 变换空间，严格共线）
+              const nWorld = Math.max(-0.55, Math.min(0.68, (lambdaVal / G) * 0.58));
+              const lxEnd = tf.toX((R + nWorld) * Math.sin(th));
+              const lyEnd = tf.toY((R + nWorld) * Math.cos(th));
               drawVectorArrow(
                 ctx,
                 px,
                 py,
-                px + Math.sin(th) * nLen,
-                py - Math.cos(th) * nLen,
+                lxEnd,
+                lyEnd,
                 lambdaVal >= 0 ? PHYS_COLORS.red : PHYS_COLORS.teal,
                 {
                   label: `λ = ${fmt(lambdaVal, 1)} N`,
                   lineWidth: 2.4,
-                  labelOffset: [8, -8],
+                  labelOffset: [8, -10],
                 }
               );
 
@@ -746,7 +754,7 @@ function drawSignedWorkBars(
     ctx.lineTo(w - padR, y);
     ctx.stroke();
     ctx.fillStyle = '#94A3B8';
-    ctx.font = '10px "Inter", sans-serif';
+    ctx.font = `10px ${YOUYUAN_FONT_FAMILY}`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     ctx.fillText(fmt(frac * maxAbs, 1), padL - 6, y);
@@ -779,17 +787,17 @@ function drawSignedWorkBars(
 
     // 数值
     ctx.fillStyle = it.color;
-    ctx.font = '600 11.5px "Inter", monospace';
+    ctx.font = `700 11.5px ${YOUYUAN_FONT_FAMILY}`;
     ctx.textAlign = 'center';
     const valY = bh >= 0 ? topY - 10 : topY + rectH + 12;
     ctx.fillText(fmt(it.value, 2), cx, valY);
 
     // 底部标签
     ctx.fillStyle = PHYS_COLORS.ink;
-    ctx.font = `${it.highlight ? '600' : '500'} 11.5px "Inter", "Noto Sans SC", sans-serif`;
+    ctx.font = `${it.highlight ? '600' : '500'} 11.5px ${YOUYUAN_FONT_FAMILY}`;
     ctx.fillText(it.label, cx, h - 26);
     ctx.fillStyle = '#64748B';
-    ctx.font = '10.5px "Inter", sans-serif';
+    ctx.font = `10.5px ${YOUYUAN_FONT_FAMILY}`;
     ctx.fillText(it.sub, cx, h - 11);
     ctx.restore();
   });

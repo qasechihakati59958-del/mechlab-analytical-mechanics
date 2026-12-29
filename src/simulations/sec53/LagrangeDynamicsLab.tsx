@@ -9,6 +9,7 @@ import {
 import {
   Canvas2D,
   PHYS_COLORS,
+  YOUYUAN_FONT_FAMILY,
   drawAcademicAxes,
 } from '../../components/interactive/Canvas2D';
 import {
@@ -540,6 +541,15 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               const wedgeLen = 2.2;
               const wBase = wedgeLen * Math.cos(a);
               const wHigh = wedgeLen * Math.sin(a);
+              const screenSlopeAng = Math.atan2(
+                tf.toY(0) - tf.toY(wHigh),
+                tf.toX(X + wBase) - tf.toX(X)
+              );
+
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(tf.plotLeft, tf.plotTop, tf.plotRight - tf.plotLeft, tf.plotBottom - tf.plotTop);
+              ctx.clip();
 
               // 斜面实体
               ctx.save();
@@ -554,13 +564,13 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               ctx.fill();
               ctx.stroke();
 
-              // 滑块位置
+              // 滑块位置（使用屏幕坐标系实际倾角，滑块严格贴合斜面）
               const bx = X + sPos * Math.cos(a);
               const by = wHigh - sPos * Math.sin(a);
               const px = tf.toX(bx);
               const py = tf.toY(by);
               ctx.translate(px, py);
-              ctx.rotate(a);
+              ctx.rotate(screenSlopeAng);
               ctx.fillStyle = PHYS_COLORS.amber;
               ctx.strokeStyle = PHYS_COLORS.ink;
               ctx.lineWidth = 1.6;
@@ -579,8 +589,10 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               ctx.lineTo(tf.toX(xCom), tf.toY(0));
               ctx.stroke();
               ctx.fillStyle = PHYS_COLORS.teal;
-              ctx.font = '500 11px "Inter", "Noto Sans SC", sans-serif';
+              ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
               ctx.fillText('质心 x_cm', tf.toX(xCom) + 5, tf.plotTop + 18);
+              ctx.restore();
+
               ctx.restore();
             }}
           />
@@ -626,7 +638,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
 
               // 图例标注
               ctx.save();
-              ctx.font = '600 11px "Inter", "Noto Sans SC", sans-serif';
+              ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
               ctx.fillStyle = PHYS_COLORS.amber;
               ctx.fillText('— 总广义动量 p_X（严格守恒直线）', tf.plotLeft + 8, tf.plotTop + 16);
               ctx.fillStyle = PHYS_COLORS.blue;
@@ -645,8 +657,8 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
           <ThreeViewport
             height={295}
             title="3D 匀速旋转竖直圆环（ω 绕竖直轴）"
-            cameraPosition={[3.85, 2.25, 4.15]}
-            cameraTarget={[0, -0.02, 0]}
+            cameraPosition={[3.95, 2.2, 4.25]}
+            cameraTarget={[0, -0.18, 0]}
             legend={[
               { color: '#E11D48', label: '红箭 mg 重力' },
               { color: '#2563EB', label: '蓝箭 N 圆环支持力' },
@@ -655,24 +667,26 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
             ]}
             setup={({ scene }) => {
               addAcademicAxes3D(scene, 1.9, ['x', 'z', 'y'], { invertZ: true });
-              const floorY = -1.42;
-              addStudioFloor(scene, floorY, 1.85);
+              const floorY = -1.82;
+              addStudioFloor(scene, floorY, 2.0);
 
               const R = 1.15;
               const spinGroup = new THREE.Group();
               scene.add(spinGroup);
 
-              // 竖直金属转轴 + 底部驱动电机底座（一眼看出绕竖直轴转动）
+              // 竖直金属转轴 + 底部驱动电机底座（延展至 floorY 确保 mg 箭尖绝不穿地）
               const spindleMat = new THREE.MeshStandardMaterial({
                 color: 0x64748b,
                 roughness: 0.36,
                 metalness: 0.14,
               });
+              const spindleTop = 1.44;
+              const spindleH = spindleTop - floorY;
               const spindle = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.022, 0.022, 2.86, 16),
+                new THREE.CylinderGeometry(0.022, 0.022, spindleH, 16),
                 spindleMat
               );
-              spindle.position.y = 0.02;
+              spindle.position.y = (spindleTop + floorY) * 0.5;
               spindle.castShadow = true;
               scene.add(spindle);
 
@@ -883,7 +897,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                     // spinGroup 局部坐标中 +ê_φ 沿 -Z，故 N_local = (N_r sinθ, -N_r cosθ, -N_φ)
                     nVecLocal.set(nRadialOut * sinTh, -nRadialOut * cosTh, -nPhi);
                     const nMag = nVecLocal.length();
-                    const nLen = nMag < 0.15 ? 0 : Math.min(1.02, Math.max(0.18, (nMag / G) * 0.52));
+                    const nLen = nMag < 0.08 ? 0 : Math.min(1.02, (nMag / G) * 0.52);
                     nArrow.setVector(localOrigin, nVecLocal, nLen);
                     nLabel.visible = nMag > 0.25;
                     if (nLabel.visible) {
@@ -961,6 +975,11 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                   }
                 );
 
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(tf.plotLeft, tf.plotTop, tf.plotRight - tf.plotLeft, tf.plotBottom - tf.plotTop);
+                ctx.clip();
+
                 // V_eff 曲线
                 ctx.save();
                 ctx.strokeStyle = PHYS_COLORS.blue;
@@ -1005,13 +1024,15 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                     ctx.arc(tf.toX(sgn * thEq), tf.toY(veff(sgn * thEq)), 4.5, 0, Math.PI * 2);
                     ctx.fill();
                   }
-                  ctx.font = '500 11px "Inter", "Noto Sans SC", sans-serif';
+                  ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
+                  ctx.textAlign = 'center';
                   ctx.fillStyle = PHYS_COLORS.red;
-                  ctx.fillText('θ=0 翻转为不稳定极大值', tf.toX(0) - 62, tf.toY(veff(0)) - 12);
+                  ctx.fillText('θ=0 翻转为不稳定极大值', tf.toX(0), Math.max(tf.plotTop + 14, tf.toY(veff(0)) - 12));
                 } else {
-                  ctx.font = '500 11px "Inter", "Noto Sans SC", sans-serif';
+                  ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
+                  ctx.textAlign = 'center';
                   ctx.fillStyle = PHYS_COLORS.teal;
-                  ctx.fillText('θ=0 稳定极小值', tf.toX(0) - 38, tf.toY(veff(0)) + 16);
+                  ctx.fillText('θ=0 稳定极小值', tf.toX(0), Math.min(tf.plotBottom - 10, tf.toY(veff(0)) - 12));
                 }
 
                 // 当前小珠状态点
@@ -1024,6 +1045,8 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                 ctx.strokeStyle = '#FFFFFF';
                 ctx.lineWidth = 1.6;
                 ctx.stroke();
+                ctx.restore();
+
                 ctx.restore();
               }}
             />
@@ -1055,7 +1078,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                   // 机械能 E（珊瑚红波动）
                   ctx.save();
                   ctx.strokeStyle = PHYS_COLORS.red;
-                  ctx.lineWidth = 2.2;
+                  ctx.lineWidth = 2;
                   ctx.beginPath();
                   hist.forEach((d, i) => {
                     const px = tf.toX(d.t);
@@ -1065,7 +1088,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                   });
                   ctx.stroke();
 
-                  // 广义能量 h（琥珀金严格水平直线）
+                  // 广义能量 h（琥珀金严格水平线）
                   ctx.strokeStyle = PHYS_COLORS.amber;
                   ctx.lineWidth = 2.6;
                   ctx.beginPath();
@@ -1082,8 +1105,8 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                 ctx.save();
                 const compact = w < 410;
                 ctx.font = compact
-                  ? '600 10.5px "Inter", "Noto Sans SC", sans-serif'
-                  : '600 11px "Inter", "Noto Sans SC", sans-serif';
+                  ? `600 10.5px ${YOUYUAN_FONT_FAMILY}`
+                  : `600 11px ${YOUYUAN_FONT_FAMILY}`;
                 ctx.fillStyle = PHYS_COLORS.red;
                 ctx.fillText(
                   compact ? '— 机械能 E=T+V（约束力做功→波动）' : '— 机械能 E = T + V（非定常约束反力做功 → 波动）',
@@ -1109,8 +1132,8 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
           <ThreeViewport
             height={295}
             title="3D 球面摆空间轨迹（被锁定在上下两纬圆之间）"
-            cameraPosition={[3.35, 2.05, 3.55]}
-            cameraTarget={[0, -0.25, 0]}
+            cameraPosition={[3.55, 2.0, 3.75]}
+            cameraTarget={[0, -0.4, 0]}
             legend={[
               { color: '#E11D48', label: '红箭 mg 重力' },
               { color: '#2563EB', label: '蓝箭 T 摆杆张力' },
@@ -1119,8 +1142,8 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
             ]}
             setup={({ scene }) => {
               addAcademicAxes3D(scene, 1.9, ['x', 'z', 'y'], { invertZ: true });
-              const floorY = -1.62;
-              addStudioFloor(scene, floorY, 1.85);
+              const floorY = -2.05;
+              addStudioFloor(scene, floorY, 2.05);
               const R = 1.4;
 
               // 半透明球面轮廓 + 顶部悬挂枢轴
@@ -1295,7 +1318,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                       G * cosTh + R * dth * dth + (pPhi * pPhi) / (R * R * R * safeSin * safeSin);
                     const tDir = rodDir.clone().multiplyScalar(tension >= 0 ? -1 : 1);
                     const tAbs = Math.abs(tension);
-                    const tLen = tAbs < 0.2 ? 0 : Math.min(0.95, Math.max(0.18, (tAbs / G) * 0.48));
+                    const tLen = tAbs < 0.08 ? 0 : Math.min(0.95, (tAbs / G) * 0.48);
                     tArrow.setVector(bobPos, tDir, tLen);
                     tLabel.visible = tAbs > 0.3;
                     if (tLabel.visible) {
@@ -1400,8 +1423,9 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               ctx.stroke();
 
               ctx.fillStyle = PHYS_COLORS.amber;
-              ctx.font = '600 11px "Inter", sans-serif';
-              ctx.fillText(`E = ${fmt(sphEnergy, 2)} J`, tf.plotRight - 72, tf.toY(eClamped) - 7);
+              ctx.font = `700 11px ${YOUYUAN_FONT_FAMILY}`;
+              ctx.textAlign = 'right';
+              ctx.fillText(`E = ${fmt(sphEnergy, 2)} J`, tf.plotRight - 6, tf.toY(eClamped) - 7);
               ctx.restore();
             }}
           />
@@ -1543,13 +1567,22 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                 const hist = dpRef.current.energyHist;
                 const t0 = hist[0]?.t ?? 0;
                 const t1 = Math.max(t0 + 2, hist[hist.length - 1]?.t ?? 2);
+                const allVals = hist.flatMap((d) => [d.T, d.V, d.E]);
+                const rawMin = allVals.length ? Math.min(...allVals) : -28;
+                const rawMax = allVals.length ? Math.max(...allVals) : 28;
+                const yMin = Math.min(-32, rawMin * 1.15);
+                const yMax = Math.max(35, rawMax * 1.18);
                 const tf = drawAcademicAxes(
                   ctx,
                   w,
                   h,
-                  { xMin: t0, xMax: t1, yMin: -32, yMax: 35 },
+                  { xMin: t0, xMax: t1, yMin, yMax },
                   { xLabel: 't (s)', yLabel: 'Energy (J)' }
                 );
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(tf.plotLeft, tf.plotTop, tf.plotRight - tf.plotLeft, tf.plotBottom - tf.plotTop);
+                ctx.clip();
                 const drawCurve = (get: (d: (typeof hist)[0]) => number, color: string, lw: number) => {
                   if (hist.length < 2) return;
                   ctx.save();
@@ -1568,18 +1601,25 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                 drawCurve((d) => d.T, PHYS_COLORS.teal, 1.7);
                 drawCurve((d) => d.V, PHYS_COLORS.blue, 1.7);
                 drawCurve((d) => d.E, PHYS_COLORS.amber, 2.5);
+                ctx.restore();
 
                 ctx.save();
                 const compact = w < 380;
                 ctx.font = compact
-                  ? '600 10.5px "Inter", "Noto Sans SC", sans-serif'
-                  : '600 11px "Inter", "Noto Sans SC", sans-serif';
+                  ? `600 10.5px ${YOUYUAN_FONT_FAMILY}`
+                  : `600 11px ${YOUYUAN_FONT_FAMILY}`;
+                const l1 = compact ? '— E=T+V 守恒' : '— 总能 E=T+V（守恒）';
+                const l2 = '— 动能 T';
+                const l3 = '— 势能 V';
+                let lx = tf.plotLeft + 8;
                 ctx.fillStyle = PHYS_COLORS.amber;
-                ctx.fillText(compact ? '— E=T+V 守恒' : '— 总能 E=T+V（守恒）', tf.plotLeft + 8, tf.plotTop + 16);
+                ctx.fillText(l1, lx, tf.plotTop + 14);
+                lx += ctx.measureText(l1).width + 12;
                 ctx.fillStyle = PHYS_COLORS.teal;
-                ctx.fillText('— 动能 T', tf.plotLeft + (compact ? 102 : 148), tf.plotTop + 16);
+                ctx.fillText(l2, lx, tf.plotTop + 14);
+                lx += ctx.measureText(l2).width + 12;
                 ctx.fillStyle = PHYS_COLORS.blue;
-                ctx.fillText('— 势能 V', tf.plotLeft + (compact ? 162 : 210), tf.plotTop + 16);
+                ctx.fillText(l3, lx, tf.plotTop + 14);
                 ctx.restore();
               }}
             />

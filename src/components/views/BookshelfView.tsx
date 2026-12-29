@@ -105,7 +105,7 @@ const CourseCoverArt: React.FC<{ courseId: CourseId; animated: boolean }> = ({
       <svg viewBox="0 0 180 116" className={`h-full w-full ${animCls}`} fill="none">
         {/* 抛物势阱轮廓 */}
         <path
-          d="M 24 16 Q 90 128 156 16"
+          d="M 24 16 Q 90 192 156 16"
           stroke="#4F6D9A"
           strokeWidth="1.25"
           strokeDasharray="3 3"
@@ -242,10 +242,24 @@ const CompanionCoverArt: React.FC<{ id: CompanionVolumeMeta['id']; animated: boo
     <svg viewBox="0 0 160 96" className={`h-full w-full ${animCls}`} fill="none">
       <path d="M 22 70 C 44 26, 72 26, 80 50 C 88 74, 116 74, 138 28" stroke="#4F46E5" strokeWidth="1.8" />
       <circle cx="80" cy="50" r="22" stroke="rgba(79,70,229,0.32)" strokeWidth="1.2" strokeDasharray="3 3" />
-      <text x="22" y="24" fill="#312E81" fontSize="13.5" fontFamily="Georgia, serif" fontStyle="italic">
+      <text
+        x="22"
+        y="24"
+        fill="#312E81"
+        fontSize="13.5"
+        fontFamily='"YouYuan", "幼圆", "Yuanti SC", "STYuanti", "Hiragino Maru Gothic ProN", "SF Pro Rounded", ui-rounded, "PingFang SC", "Microsoft YaHei", sans-serif'
+        fontStyle="italic"
+      >
         L, H
       </text>
-      <text x="104" y="86" fill="#4338CA" fontSize="12.5" fontFamily="Georgia, serif" fontStyle="italic">
+      <text
+        x="104"
+        y="86"
+        fill="#4338CA"
+        fontSize="12.5"
+        fontFamily='"YouYuan", "幼圆", "Yuanti SC", "STYuanti", "Hiragino Maru Gothic ProN", "SF Pro Rounded", ui-rounded, "PingFang SC", "Microsoft YaHei", sans-serif'
+        fontStyle="italic"
+      >
         [u, v]
       </text>
     </svg>
@@ -908,42 +922,42 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
 
                 {/* 桥梁连线：理论力学 -> 量子力学 */}
                 <path
-                  d="M 185 138 Q 340 48 538 90"
+                  d="M 185 138 Q 340 42 538 84"
                   fill="none"
                   stroke="#4F6D9A"
                   strokeWidth="2"
                   strokeDasharray="5 4"
                 />
-                <rect x="292" y="54" width="166" height="24" rx="12" fill="#EFF6FF" stroke="#BFDBFE" />
-                <text x="375" y="70" textAnchor="middle" fill="#1E3A5F" fontSize="11.5" fontWeight="600">
+                <rect x="277" y="48" width="196" height="24" rx="12" fill="#EFF6FF" stroke="#BFDBFE" />
+                <text x="375" y="64" textAnchor="middle" fill="#1E3A5F" fontSize="11.5" fontWeight="600">
                   正则量子化 {'{'}u,v{'}'} → [û,v̂]/iℏ
                 </text>
 
                 {/* 桥梁连线：理论力学 -> 热力学与统计物理 */}
                 <path
-                  d="M 185 178 Q 340 264 538 226"
+                  d="M 185 178 Q 340 270 538 234"
                   fill="none"
                   stroke="#C2410C"
                   strokeWidth="2"
                   strokeDasharray="5 4"
                 />
-                <rect x="285" y="232" width="180" height="24" rx="12" fill="#FFF7ED" stroke="#FED7AA" />
-                <text x="375" y="248" textAnchor="middle" fill="#9A3412" fontSize="11.5" fontWeight="600">
+                <rect x="272" y="236" width="206" height="24" rx="12" fill="#FFF7ED" stroke="#FED7AA" />
+                <text x="375" y="252" textAnchor="middle" fill="#9A3412" fontSize="11.5" fontWeight="600">
                   相空间刘维尔定理 dρ/dt = 0
                 </text>
 
                 {/* 桥梁连线：量子力学 <-> 热力学与统计物理 */}
                 <line
                   x1="590"
-                  y1="130"
+                  y1="132"
                   x2="590"
                   y2="188"
                   stroke="#0D9488"
                   strokeWidth="2"
                   strokeDasharray="4 3"
                 />
-                <rect x="524" y="147" width="132" height="22" rx="11" fill="#F0FDFA" stroke="#99F6E4" />
-                <text x="590" y="162" textAnchor="middle" fill="#0F766E" fontSize="11" fontWeight="600">
+                <rect x="524" y="149" width="132" height="22" rx="11" fill="#F0FDFA" stroke="#99F6E4" />
+                <text x="590" y="164" textAnchor="middle" fill="#0F766E" fontSize="11" fontWeight="600">
                   玻色 / 费米量子统计
                 </text>
 
@@ -980,16 +994,16 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
                 >
                   <circle
                     cx="590"
-                    cy="92"
+                    cy="84"
                     r={activeStarNode === 'quantum' ? 54 : 48}
                     fill="#DBE7F3"
                     stroke={activeStarNode === 'quantum' ? '#2563EB' : '#94A3B8'}
                     strokeWidth={activeStarNode === 'quantum' ? 3 : 1.5}
                   />
-                  <text x="590" y="88" textAnchor="middle" fill="#0F172A" fontSize="15" fontWeight="700">
+                  <text x="590" y="80" textAnchor="middle" fill="#0F172A" fontSize="15" fontWeight="700">
                     量子力学
                   </text>
-                  <text x="590" y="106" textAnchor="middle" fill="#1E3A5F" fontSize="10.5">
+                  <text x="590" y="98" textAnchor="middle" fill="#1E3A5F" fontSize="10.5">
                     iℏ∂tΨ = ĤΨ
                   </text>
                 </g>
@@ -1002,19 +1016,19 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
                 >
                   <circle
                     cx="590"
-                    cy="226"
+                    cy="236"
                     r={activeStarNode === 'thermo' ? 54 : 48}
                     fill="#F2DDD1"
                     stroke={activeStarNode === 'thermo' ? '#C2410C' : '#94A3B8'}
                     strokeWidth={activeStarNode === 'thermo' ? 3 : 1.5}
                   />
-                  <text x="590" y="219" textAnchor="middle" fill="#271C19" fontSize="13.5" fontWeight="700">
+                  <text x="590" y="228" textAnchor="middle" fill="#271C19" fontSize="13.5" fontWeight="700">
                     热力学与
                   </text>
-                  <text x="590" y="236" textAnchor="middle" fill="#271C19" fontSize="13.5" fontWeight="700">
+                  <text x="590" y="244" textAnchor="middle" fill="#271C19" fontSize="13.5" fontWeight="700">
                     统计物理
                   </text>
-                  <text x="590" y="253" textAnchor="middle" fill="#9A3412" fontSize="10">
+                  <text x="590" y="260" textAnchor="middle" fill="#9A3412" fontSize="9.2">
                     S · Z · F = −kT lnZ
                   </text>
                 </g>

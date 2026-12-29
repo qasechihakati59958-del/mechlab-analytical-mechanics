@@ -6,6 +6,7 @@ import {
 import {
   Canvas2D,
   PHYS_COLORS,
+  YOUYUAN_FONT_FAMILY,
   drawAcademicAxes,
 } from '../../components/interactive/Canvas2D';
 import { fmt } from '../../physics/analytical';
@@ -197,8 +198,15 @@ export const LegendreTransformLab: React.FC<{ activePreset: SimulationPresetProp
             ctx.beginPath();
             ctx.arc(xZero, yInt, 5, 0, Math.PI * 2);
             ctx.fill();
-            ctx.font = '600 11.5px "Inter", sans-serif';
-            ctx.fillText(`−H(p) = ${fmt(-curH, 2)}`, xZero + 8, Math.min(tf.plotBottom - 8, yInt + 4));
+            const hLabel = `−H(p) = ${fmt(-curH, 2)}`;
+            ctx.font = `600 11.5px ${YOUYUAN_FONT_FAMILY}`;
+            const htw = ctx.measureText(hLabel).width;
+            const hlx = Math.max(tf.plotLeft + 6, Math.min(tf.plotRight - htw - 6, xZero + 8));
+            const hly = Math.max(tf.plotTop + 14, Math.min(tf.plotBottom - 8, yInt + 4));
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+            ctx.fillRect(hlx - 2, hly - 11, htw + 4, 15);
+            ctx.fillStyle = PHYS_COLORS.amber;
+            ctx.fillText(hLabel, hlx, hly);
 
             // 切点 (q̇, L)
             const tx = tf.toX(effectiveQdot);
@@ -210,12 +218,17 @@ export const LegendreTransformLab: React.FC<{ activePreset: SimulationPresetProp
             ctx.strokeStyle = '#FFFFFF';
             ctx.lineWidth = 1.6;
             ctx.stroke();
-            ctx.fillStyle = PHYS_COLORS.teal;
-            ctx.fillText(
-              `斜率 p = ${fmt(curP, 2)}`,
-              Math.min(tf.plotRight - 88, tx + 8),
-              Math.max(tf.plotTop + 14, ty - 10)
+            const pLabel = `斜率 p = ${fmt(curP, 2)}`;
+            const ptw = ctx.measureText(pLabel).width;
+            const plx = Math.max(
+              tf.plotLeft + 6,
+              Math.min(tf.plotRight - ptw - 6, curP >= 0 ? tx - ptw - 10 : tx + 10)
             );
+            const ply = Math.max(tf.plotTop + 14, Math.min(tf.plotBottom - 8, ty - 10));
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+            ctx.fillRect(plx - 2, ply - 11, ptw + 4, 15);
+            ctx.fillStyle = PHYS_COLORS.teal;
+            ctx.fillText(pLabel, plx, ply);
             ctx.restore();
           }}
         />
@@ -283,8 +296,15 @@ export const LegendreTransformLab: React.FC<{ activePreset: SimulationPresetProp
             ctx.beginPath();
             ctx.arc(xZero, yInt, 4.5, 0, Math.PI * 2);
             ctx.fill();
-            ctx.font = '600 11px "Inter", sans-serif';
-            ctx.fillText(`−L = ${fmt(-curL, 2)}`, xZero + 8, Math.min(tf.plotBottom - 8, yInt + 4));
+            ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
+            const lLabel = `−L = ${fmt(-curL, 2)}`;
+            const ltw = ctx.measureText(lLabel).width;
+            const llx = Math.max(tf.plotLeft + 6, Math.min(tf.plotRight - ltw - 6, xZero + 8));
+            const lly = Math.max(tf.plotTop + 14, Math.min(tf.plotBottom - 8, yInt + 4));
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+            ctx.fillRect(llx - 2, lly - 11, ltw + 4, 15);
+            ctx.fillStyle = PHYS_COLORS.blue;
+            ctx.fillText(lLabel, llx, lly);
 
             // 当前对偶点 (p, H(p))
             const px = tf.toX(curP);
@@ -297,12 +317,17 @@ export const LegendreTransformLab: React.FC<{ activePreset: SimulationPresetProp
             ctx.lineWidth = 1.6;
             ctx.stroke();
 
-            ctx.fillStyle = PHYS_COLORS.ink;
-            ctx.fillText(
-              `∂H/∂p = q̇ = ${fmt(effectiveQdot, 2)}`,
-              Math.max(tf.plotLeft + 6, Math.min(tf.plotRight - 108, px - 42)),
-              Math.max(tf.plotTop + 14, py - 12)
+            const qdLabel = `∂H/∂p = q̇ = ${fmt(effectiveQdot, 2)}`;
+            const qdtw = ctx.measureText(qdLabel).width;
+            const qdlx = Math.max(
+              tf.plotLeft + 6,
+              Math.min(tf.plotRight - qdtw - 6, effectiveQdot >= 0 ? px - qdtw - 10 : px + 10)
             );
+            const qdly = Math.max(tf.plotTop + 14, Math.min(tf.plotBottom - 8, py - 10));
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+            ctx.fillRect(qdlx - 2, qdly - 11, qdtw + 4, 15);
+            ctx.fillStyle = PHYS_COLORS.ink;
+            ctx.fillText(qdLabel, qdlx, qdly);
             ctx.restore();
           }}
         />
