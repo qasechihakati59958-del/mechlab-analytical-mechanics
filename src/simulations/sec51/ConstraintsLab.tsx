@@ -343,7 +343,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
     const [th1, , th2] = t4Ref.current.y;
     return `s = 2N - k = 4 - 2 = \\textcolor{#0D9488}{2}, \\quad \\text{广义坐标 } (\\theta_1,\\theta_2) = \\big(\\textcolor{#4F6D9A}{${fmt(th1, 2)}},\\; \\textcolor{#D99B26}{${fmt(th2, 2)}}\\big)\\,\\text{rad}`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, ampA, driveW, v0, radiusR, criticalAngleDeg, spinRate, steerRate, t1Ref.current.t, t2Ref.current.t, diskStateRef.current.phi, diskStateRef.current.theta, t4Ref.current.t]);
+  }, [tab, ampA, driveW, v0, radiusR, criticalAngleDeg, spinRate, steerRate, th1Init, th2Init, t1Ref.current.t, t2Ref.current.t, diskStateRef.current.phi, diskStateRef.current.theta, t4Ref.current.t]);
 
   const controls = useMemo(() => {
     if (tab === 'rheonomic') {
@@ -787,7 +787,11 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
                 ctx.save();
                 ctx.fillStyle = PHYS_COLORS.red;
                 ctx.font = '600 11.5px "Inter", "Noto Sans SC", sans-serif';
-                ctx.fillText('已脱离：自由抛体 (N = 0)', px + 8, py - 10);
+                const detachLabel = '已脱离：自由抛体 (N = 0)';
+                const dtw = ctx.measureText(detachLabel).width;
+                const dlx = Math.max(8, Math.min(w - dtw - 8, px + 8));
+                const dly = Math.max(18, Math.min(h - 10, py - 10));
+                ctx.fillText(detachLabel, dlx, dly);
                 ctx.restore();
               }
 
@@ -969,15 +973,17 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
               contactDot.position.set(0, 0.035, 0);
               diskGroup.add(contactDot);
 
-              // 3D 允许前进速度箭头 v（沿局部 +X）与禁止侧滑箭头（沿局部 +Z）
+              // 3D 允许前进速度箭头 v（随 φ̇ 实时更新方向与长度）与禁止侧滑箭头（沿局部 -Z 与右图 2D 一致）
               const fwdArrow = createVectorArrow3D(0xd99b26, { shaftRadius: 0.018, headRadius: 0.05, headLength: 0.14 });
-              fwdArrow.setVector(new THREE.Vector3(0, 0.06, 0), new THREE.Vector3(1, 0, 0), 0.92);
+              const fwdOrigin = new THREE.Vector3(0, 0.06, 0);
+              const fwdDir = new THREE.Vector3(1, 0, 0);
+              fwdArrow.setVector(fwdOrigin, fwdDir, 0.92);
               const slipArrow = createVectorArrow3D(0xe11d48, { shaftRadius: 0.016, headRadius: 0.046, headLength: 0.13 });
-              slipArrow.setVector(new THREE.Vector3(0, 0.06, 0), new THREE.Vector3(0, 0, 1), 0.72);
+              slipArrow.setVector(new THREE.Vector3(0, 0.06, 0), new THREE.Vector3(0, 0, -1), 0.72);
               const vBadge = createBadgeSprite('v', '#B45309', '#F59E0B', 0.24);
               vBadge.position.set(1.06, 0.22, 0);
               const noSlipBadge = createBadgeSprite('禁止侧滑', '#BE123C', '#FB7185', 0.24);
-              noSlipBadge.position.set(0, 0.24, 0.96);
+              noSlipBadge.position.set(0, 0.24, -0.96);
               diskGroup.add(fwdArrow.group, slipArrow.group, vBadge, noSlipBadge);
 
               scene.add(diskGroup);
@@ -1019,6 +1025,20 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
                   diskGroup.position.set(s.x, 0, -s.y);
                   diskGroup.rotation.y = s.theta;
                   wheelPivot.rotation.z = -s.phi;
+
+                  // 随自转速度 φ̇ 实时更新 3D 速度箭头 v（倒转时反向、为零时隐藏）
+                  const vAbs = Math.abs(p.spinRate);
+                  if (vAbs < 1e-3) {
+                    fwdArrow.setVisible(false);
+                    vBadge.visible = false;
+                  } else {
+                    const sgn = Math.sign(p.spinRate);
+                    const vLen = 0.42 + vAbs * 0.22;
+                    fwdDir.set(sgn, 0, 0);
+                    fwdArrow.setVector(fwdOrigin, fwdDir, vLen);
+                    vBadge.visible = true;
+                    vBadge.position.set(sgn * (vLen + 0.14), 0.22, 0);
+                  }
 
                   const arr = trailGeo.attributes.position.array as Float32Array;
                   for (let i = 0; i < s.trail.length; i++) {
@@ -1084,17 +1104,19 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
               ctx.stroke();
               ctx.restore();
 
-              // 允许的速度方向 v = Rφ̇ (cosθ, sinθ)
-              const vScale = Math.sign(spinRate || 1) * (18 + Math.abs(spinRate) * 14);
-              drawVectorArrow(
-                ctx,
-                cx,
-                cy,
-                cx + dirX * vScale,
-                cy - dirY * vScale,
-                PHYS_COLORS.amber,
-                { label: 'v 允许滚动方向', lineWidth: 2.2 }
-              );
+              // 允许的速度方向 v = Rφ̇ (cosθ, sinθ)（φ̇ = 0 时静止不画幽灵箭头）
+              if (Math.abs(spinRate) >= 0.05) {
+                const vScale = Math.sign(spinRate) * (18 + Math.abs(spinRate) * 14);
+                drawVectorArrow(
+                  ctx,
+                  cx,
+                  cy,
+                  cx + dirX * vScale,
+                  cy - dirY * vScale,
+                  PHYS_COLORS.amber,
+                  { label: 'v 允许滚动方向', lineWidth: 2.2 }
+                );
+              }
 
               // 禁止侧滑方向（法向）
               drawVectorArrow(

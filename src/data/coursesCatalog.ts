@@ -95,7 +95,7 @@ export const PHYSICS_COURSES: PhysicsCourseMeta[] = [
       {
         code: '§5.6',
         title: '泊松括号与泊松定理',
-        keyFormula: '\\frac{df}{dt} = \\frac{\\partial f}{\\partial t} + [f, H]',
+        keyFormula: '\\frac{df}{dt} = \\frac{\\partial f}{\\partial t} + \\{f, H\\}',
         summary: '守恒量代数封闭性与通往量子力学的桥梁',
         sectionId: '5.6',
       },
@@ -134,7 +134,7 @@ export const PHYSICS_COURSES: PhysicsCourseMeta[] = [
       '已搭建本科量子力学 6 大核心模块与一维无限深势阱定态/叠加态实时交互先导实验。后续只需发来你的课程讲义或作业原题，即可按理论力学同等标准一键扩充完整精讲与题库。',
     bridgeTitle: '来自《理论力学》的血脉传承：正则量子化',
     bridgeText:
-      '狄拉克把经典分析力学中的泊松括号 $[u, v]$ 直接提升为算符对易子 $\\frac{1}{i\\hbar}[\\hat{u}, \\hat{v}]$，哈密顿量 $H(q,p)$ 成为时间演化的生成元 $\\hat{H}$，最小作用量原理则在微观化身为费曼路径积分！',
+      '狄拉克把经典分析力学中的泊松括号 $\\{u, v\\}$ 直接提升为算符对易子 $\\frac{1}{i\\hbar}[\\hat{u}, \\hat{v}]$，哈密顿量 $H(q,p)$ 成为时间演化的生成元 $\\hat{H}$，最小作用量原理则在微观化身为费曼路径积分！',
     bridgeSectionId: '5.6',
     chapters: [
       {
@@ -201,7 +201,7 @@ export const PHYSICS_COURSES: PhysicsCourseMeta[] = [
       '已搭建热力学与统计物理 6 大核心模块与麦克斯韦-玻尔兹曼速率分布实时交互先导实验。后续只需发来你的热统讲义或期末作业，即可按同等高精标准补齐精讲与原题库。',
     bridgeTitle: '来自《理论力学》的血脉传承：相空间与刘维尔定理',
     bridgeText:
-      '统计物理把整个 $N$ 粒子系统看作 $6N$ 维哈密顿相空间里的一个代表点；正则方程保证相空间体积流不可压缩（刘维尔定理 $\\frac{d\\rho}{dt} = \\frac{\\partial\\rho}{\\partial t} + [\\rho, H] = 0$），这正是等概率原理与系综理论的基石！',
+      '统计物理把整个 $N$ 粒子系统看作 $6N$ 维哈密顿相空间里的一个代表点；正则方程保证相空间体积流不可压缩（刘维尔定理 $\\frac{d\\rho}{dt} = \\frac{\\partial\\rho}{\\partial t} + \\{\\rho, H\\} = 0$），这正是等概率原理与系综理论的基石！',
     bridgeSectionId: '5.5',
     chapters: [
       {

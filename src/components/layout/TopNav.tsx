@@ -125,7 +125,11 @@ export const TopNav: React.FC<TopNavProps> = ({
           <div className="flex items-center gap-1.5 min-w-0">
             <span
               className={`${
-                isPortalMode ? 'inline' : 'hidden sm:inline'
+                isPortalMode
+                  ? 'inline'
+                  : activeView === 'knowledge'
+                    ? 'hidden lg:inline'
+                    : 'hidden sm:inline'
               } text-[15px] font-bold tracking-tight text-[#0F172A] whitespace-nowrap`}
             >
               PhysicsLab
@@ -201,7 +205,15 @@ export const TopNav: React.FC<TopNavProps> = ({
             className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-[#DBEAFE] bg-[#F8FAFF] px-2 text-[12px] font-medium text-[#2E486E] hover:border-[#4F6D9A] hover:bg-[#EFF6FF] cursor-pointer"
           >
             <HelpCircle className="h-3.5 w-3.5 shrink-0 text-[#4F6D9A]" />
-            <span className="md:hidden xl:inline">教程</span>
+            <span
+              className={
+                activeView === 'knowledge'
+                  ? 'hidden sm:inline md:hidden xl:inline'
+                  : 'md:hidden xl:inline'
+              }
+            >
+              教程
+            </span>
           </button>
           <button
             type="button"

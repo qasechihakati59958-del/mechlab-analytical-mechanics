@@ -459,13 +459,15 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
               ctx.fill();
               ctx.restore();
 
-              // 矢量箭头：∇H、∇f、相流速度 v_H
+              // 矢量箭头：∇H、∇f、相流速度 v_H（obs === 'H' 时 ∇f ≡ ∇H，错开标签避免重叠）
               drawVectorArrow(ctx, ox, oy, ox + hdx, oy + hdy, PHYS_COLORS.blue, {
                 label: '∇H',
+                labelOffset: obs === 'H' ? [8, -14] : [8, -8],
                 lineWidth: 2,
               });
               drawVectorArrow(ctx, ox, oy, ox + fdx, oy + fdy, PHYS_COLORS.teal, {
                 label: '∇f',
+                labelOffset: obs === 'H' ? [8, 12] : [8, -8],
                 lineWidth: 2,
               });
               drawVectorArrow(
@@ -757,7 +759,7 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
           <Canvas2D
             height={295}
             title="泊松定理数值校验：Lₓ, Lᵧ 守恒 ⇒ {Lₓ, Lᵧ} = L_z 亦严格守恒"
-            deps={[keplerRef.current.t, showLx, showLy]}
+            deps={[keplerRef.current.t, showLx, showLy, ecc, tiltDeg]}
             draw={(ctx, w, h) => {
               const hist = keplerRef.current.Lhist;
               const t0 = hist[0]?.t ?? 0;

@@ -265,7 +265,7 @@ export const StartHereView: React.FC<StartHereViewProps> = ({
             <div className="rounded-lg border border-[#DBEAFE]/80 bg-[#F8FAFF] px-3.5 py-2.5 text-[12.2px] leading-relaxed text-[#1E3A5F]">
               <strong>顶部 5 个页面速览：</strong>
               <span className="text-[#334155]">
-                <strong>首页指引</strong>（看进度、选作业） ·{' '}
+                <strong>指引</strong>（看进度、选作业） ·{' '}
                 <strong>期末原题</strong>（主战场：28 题精刷 + 模拟考 + 错题本） ·{' '}
                 <strong>知识库</strong>（§5.1–§5.7 费曼讲义，做题卡壳回来看） ·{' '}
                 <strong>交互模型</strong>（12 套动画实验室） ·{' '}

@@ -71,7 +71,7 @@ const QuantumWellMiniLab: React.FC = () => {
           const padB = 34;
           const plotW = w - padL - padR;
           const plotH = h - padT - padB;
-          const midY = padT + plotH * 0.56;
+          const midY = padT + plotH * 0.54;
 
           // Infinite potential walls
           ctx.fillStyle = '#F1F5F9';
@@ -98,7 +98,7 @@ const QuantumWellMiniLab: React.FC = () => {
 
           const t = tRef.current;
           const samples = 180;
-          const amp = plotH * 0.34;
+          const amp = plotH * 0.28;
           const probScale = plotH * 0.42;
 
           // Shaded probability density |Psi(x, t)|^2
@@ -186,7 +186,9 @@ const QuantumWellMiniLab: React.FC = () => {
           ctx.font = '600 12px system-ui, sans-serif';
           ctx.fillText(
             p.superposition
-              ? `叠加态 (ψ₁ + ψ${p.n})/√2：|Ψ(x,t)|² 随拍频 (E${p.n}−E₁)/ℏ 左右来回晃动！`
+              ? `叠加态 (ψ₁ + ψ${p.n})/√2：|Ψ(x,t)|² 随拍频 (E${p.n}−E₁)/ℏ ${
+                  p.n % 2 === 0 ? '左右来回晃动！' : '对称呼吸起伏！'
+                }`
               : `纯定态 ψ${p.n}(x)：实部振荡但概率密度 |Ψ|² 纹丝不动（驻波）`,
             12,
             20,
@@ -355,8 +357,8 @@ const MaxwellSpeedMiniLab: React.FC = () => {
           const padB = 34;
           const pw = splitX - padL - padR;
           const ph = h - padT - padB;
-          const vMax = 2600;
-          const fMax = 0.0028;
+          const vMax = 3400;
+          const fMax = 0.0038;
           const aCoeff = (p.molarMassG * 1e-3) / (2 * 8.314462618 * p.tempK);
           const fOfV = (v: number) =>
             4 * Math.PI * Math.pow(aCoeff / Math.PI, 1.5) * v * v * Math.exp(-aCoeff * v * v);
@@ -398,12 +400,14 @@ const MaxwellSpeedMiniLab: React.FC = () => {
           ctx.lineWidth = 2.2;
           ctx.stroke();
 
-          // Vertical markers for vp, vMean, vRms
+          // Vertical markers for vp, vMean, vRms（窄峰时右侧纵向错排，杜绝重叠）
           const markers = [
             { v: p.vp, label: 'vp', col: '#0D9488' },
             { v: p.vMean, label: 'v̄', col: '#4F6D9A' },
             { v: p.vRms, label: 'vrms', col: '#B45309' },
           ];
+          const tightMarkers = ((p.vRms - p.vp) / vMax) * pw < 34;
+          const anchorX = padL + (p.vRms / vMax) * pw + 6;
           markers.forEach((mk, idx) => {
             if (mk.v > vMax) return;
             const mx = padL + (mk.v / vMax) * pw;
@@ -418,7 +422,15 @@ const MaxwellSpeedMiniLab: React.FC = () => {
             ctx.setLineDash([]);
             ctx.fillStyle = mk.col;
             ctx.font = '600 10px ui-monospace, monospace';
-            ctx.fillText(mk.label, Math.min(padL + pw - 28, mx - 6), Math.max(padT + 10, my - 5 - idx * 10));
+            if (tightMarkers) {
+              const lx = Math.min(padL + pw - 34, anchorX);
+              const ly = padT + 12 + idx * 13;
+              ctx.fillText(mk.label, lx, ly);
+            } else {
+              const lx = Math.min(padL + pw - 32, Math.max(padL + 2, mx - 6));
+              const ly = Math.max(padT + 12 + idx * 12, my - 5 - idx * 11);
+              ctx.fillText(mk.label, lx, ly);
+            }
           });
 
           ctx.fillStyle = '#0F172A';

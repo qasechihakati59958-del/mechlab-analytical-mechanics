@@ -388,7 +388,17 @@ export function drawVectorArrow(
     ctx.font = '600 12px "Inter", "Noto Sans SC", sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(options.label, x2 + ox, y2 + oy);
+    const tf = ctx.getTransform();
+    const cssW = tf.a > 0 ? ctx.canvas.width / tf.a : ctx.canvas.width;
+    const cssH = tf.d > 0 ? ctx.canvas.height / tf.d : ctx.canvas.height;
+    const tw = ctx.measureText(options.label).width;
+    let lx = x2 + ox;
+    if (lx + tw > cssW - 6) {
+      lx = Math.max(6, Math.min(cssW - tw - 6, x2 - ox - tw));
+    }
+    lx = Math.max(6, Math.min(cssW - tw - 6, lx));
+    const ly = Math.max(10, Math.min(cssH - 10, y2 + oy));
+    ctx.fillText(options.label, lx, ly);
   }
 
   ctx.restore();

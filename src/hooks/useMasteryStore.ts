@@ -694,7 +694,10 @@ export function useMasteryStore() {
    * - 通过但过早提前复刷：保鲜回 100% 并 +10 XP，但不跳级（防连刷绕过 6h→1d→2d→4d 曲线）
    */
   const completeFreshnessReview = useCallback(
-    (sectionId: SectionId, passed: boolean): { stageAdvanced: boolean; nextHours: number } => {
+    (
+      sectionId: SectionId,
+      passed: boolean
+    ): { stageAdvanced: boolean; nextHours: number; gainedXp: number } => {
       const now = Date.now();
       const curState = stateRef.current;
       const curSched = curState.reviewSchedule[sectionId];
@@ -748,7 +751,7 @@ export function useMasteryStore() {
           },
         },
       }));
-      return { stageAdvanced, nextHours };
+      return { stageAdvanced, nextHours, gainedXp };
     },
     []
   );
@@ -919,7 +922,7 @@ export function useMasteryStore() {
     bytes.forEach((b) => {
       binary += String.fromCharCode(b);
     });
-    return `ML2:${btoa(binary)}`;
+    return `PL2:${btoa(binary)}`;
   }, []);
 
   /** 一键导入学习存档码（容忍微信/备忘录零宽字符与空白 + 兼容 ML2:/PL2: + 严格字段白名单校验） */

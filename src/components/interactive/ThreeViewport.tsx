@@ -175,11 +175,18 @@ export function createVectorArrow3D(
   const unitDir = new THREE.Vector3();
 
   const setVector = (origin: THREE.Vector3, dir: THREE.Vector3, length: number) => {
-    const safeLen = Math.max(0, length);
-    if (safeLen < 0.04 || dir.lengthSq() < 1e-8) {
+    const dirLenSq = dir.lengthSq();
+    if (
+      !Number.isFinite(length) ||
+      length < 0.04 ||
+      !Number.isFinite(dirLenSq) ||
+      dirLenSq < 1e-8 ||
+      !Number.isFinite(origin.lengthSq())
+    ) {
       group.visible = false;
       return;
     }
+    const safeLen = length;
     group.visible = true;
     group.position.copy(origin);
     unitDir.copy(dir).normalize();
@@ -356,6 +363,7 @@ export const ThreeViewport: React.FC<ThreeViewportProps> = ({
 
   const [profile, setProfile] = useState(() => getViewportProfile(height));
   const [touchInteractive, setTouchInteractive] = useState(false);
+  const [webglFailed, setWebglFailed] = useState(false);
 
   const effectiveInteractive = !profile.isTouchLayout || touchInteractive;
   const interactiveRef = useRef(effectiveInteractive);
@@ -390,7 +398,14 @@ export const ThreeViewport: React.FC<ThreeViewportProps> = ({
     const camera = new THREE.PerspectiveCamera(fov, initW / initH, 0.1, 100);
     camera.position.set(...cameraPosition);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    } catch {
+      setWebglFailed(true);
+      return;
+    }
+    setWebglFailed(false);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
     renderer.setSize(initW, initH);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -399,7 +414,6 @@ export const ThreeViewport: React.FC<ThreeViewportProps> = ({
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.04;
     renderer.domElement.style.display = 'block';
-    renderer.domElement.style.touchAction = interactiveRef.current ? 'none' : 'pan-y';
     domElementRef.current = renderer.domElement;
     container.appendChild(renderer.domElement);
 
@@ -433,6 +447,8 @@ export const ThreeViewport: React.FC<ThreeViewportProps> = ({
     controls.minDistance = 1.6;
     controls.maxDistance = 14;
     controls.enabled = interactiveRef.current;
+    // OrbitControls 构造函数会无条件将 touchAction 设为 'none'，必须在其后覆写才能确保移动端初始上下滑动不卡死
+    renderer.domElement.style.touchAction = interactiveRef.current ? 'none' : 'pan-y';
     controls.target.set(...cameraTarget);
     controls.update();
     controlsRef.current = controls;
@@ -479,7 +495,8 @@ export const ThreeViewport: React.FC<ThreeViewportProps> = ({
         m.dispose();
       };
       scene.traverse((obj) => {
-        if ((obj as THREE.Mesh).geometry) {
+        // 避免销毁 THREE.Sprite 共享的全局单例几何体
+        if (!(obj instanceof THREE.Sprite) && (obj as THREE.Mesh).geometry) {
           (obj as THREE.Mesh).geometry.dispose();
         }
         const mat = (obj as THREE.Mesh).material;
@@ -488,8 +505,13 @@ export const ThreeViewport: React.FC<ThreeViewportProps> = ({
         } else if (mat) {
           disposeMaterial(mat);
         }
+        if (obj instanceof THREE.Light && typeof obj.dispose === 'function') {
+          obj.dispose();
+        }
       });
+      renderer.renderLists.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }
@@ -537,14 +559,23 @@ export const ThreeViewport: React.FC<ThreeViewportProps> = ({
         className="relative w-full bg-[#F4F7FB]"
         style={{ height: profile.height }}
       >
-        {profile.isTouchLayout && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center px-2">
-            <span className="rounded-full border border-[#E2E8F0] bg-white/90 px-2.5 py-0.5 text-[10.5px] text-[#475569] shadow-2xs backdrop-blur">
-              {touchInteractive
-                ? '3D 旋转已开启（单指旋转 · 双指缩放）'
-                : '防误触已开（上下滑动流畅）· 点右上角可 3D 旋转'}
+        {webglFailed ? (
+          <div className="flex h-full flex-col items-center justify-center gap-1.5 px-4 text-center text-[12px] text-[#475569]">
+            <span className="font-semibold text-[#0F172A]">当前浏览器环境未启用 WebGL 3D 加速</span>
+            <span className="text-[11px] text-[#64748B]">
+              请开启浏览器硬件加速或切换至现代浏览器查看 3D 模型，右侧 2D 分析图仍可正常交互。
             </span>
           </div>
+        ) : (
+          profile.isTouchLayout && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center px-2">
+              <span className="rounded-full border border-[#E2E8F0] bg-white/90 px-2.5 py-0.5 text-[10.5px] text-[#475569] shadow-2xs backdrop-blur">
+                {touchInteractive
+                  ? '3D 旋转已开启（单指旋转 · 双指缩放）'
+                  : '防误触已开（上下滑动流畅）· 点右上角可 3D 旋转'}
+              </span>
+            </div>
+          )
         )}
       </div>
       {legend && legend.length > 0 && (

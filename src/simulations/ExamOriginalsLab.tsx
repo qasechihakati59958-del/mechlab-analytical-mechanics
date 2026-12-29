@@ -560,42 +560,62 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
             drawShadedSphere(rctx, pt.pos.sx, pt.pos.sy, 5.2 + pt.m * 1.15, pt.col, pt.hi);
           });
 
-          // 防重叠标签布局：3 质点 + 1 转轴标签做纵向排斥避让，杜绝遮挡
-          type LabelBox = { text: string; x: number; y: number; col: string; align: CanvasTextAlign; anchorX: number; anchorY: number };
-          const labelBoxes: LabelBox[] = massesRaw.map((pt) => {
-            const onRight = pt.pos.sx >= rcx;
-            const rawX = onRight ? Math.min(rw - 8, pt.pos.sx + 13) : Math.max(8, pt.pos.sx - 13);
-            const rawY = Math.max(16, Math.min(rh - 16, pt.pos.sy - 9));
-            return {
-              text: pt.label,
-              x: rawX,
-              y: rawY,
-              col: pt.col,
-              align: onRight ? 'left' : 'right',
-              anchorX: pt.pos.sx,
-              anchorY: pt.pos.sy,
-            };
-          });
-          const uOnRight = pU2.sx >= rcx;
-          labelBoxes.push({
-            text: `转轴 e_u(${p.axisAngleDeg}°)`,
-            x: uOnRight ? Math.min(rw - 8, pU2.sx + 8) : Math.max(8, pU2.sx - 8),
-            y: Math.max(16, Math.min(rh - 16, pU2.sy + 12)),
-            col: '#B45309',
-            align: uOnRight ? 'left' : 'right',
-            anchorX: pU2.sx,
-            anchorY: pU2.sy,
-          });
+          // 防重叠 + 防裁切标签布局：按实测文本宽度严格限制在 [8, rw - 8] 内并做纵向排斥避让
+          const labelFont = '600 10.5px "Inter", "Noto Sans SC", ui-monospace, monospace';
+          rctx.save();
+          rctx.font = labelFont;
+          type LabelBox = { text: string; x: number; y: number; tw: number; col: string; align: CanvasTextAlign };
+          const placeLabel = (
+            text: string,
+            anchorX: number,
+            anchorY: number,
+            preferRight: boolean,
+            dyOffset: number,
+            col: string
+          ): LabelBox => {
+            const tw = rctx.measureText(text).width;
+            let align: CanvasTextAlign = preferRight ? 'left' : 'right';
+            let x = preferRight ? anchorX + 12 : anchorX - 12;
+            if (align === 'left' && x + tw > rw - 8) {
+              if (anchorX - 12 - tw >= 8) {
+                align = 'right';
+                x = anchorX - 12;
+              } else {
+                x = Math.max(8, rw - tw - 8);
+              }
+            } else if (align === 'right' && x - tw < 8) {
+              if (anchorX + 12 + tw <= rw - 8) {
+                align = 'left';
+                x = anchorX + 12;
+              } else {
+                x = Math.min(rw - 8, tw + 8);
+              }
+            }
+            const y = Math.max(16, Math.min(rh - 16, anchorY + dyOffset));
+            return { text, x, y, tw, col, align };
+          };
 
-          // 简单两轮纵向排斥，确保任意旋转角下标签零重叠
-          for (let iter = 0; iter < 3; iter++) {
+          const labelBoxes: LabelBox[] = massesRaw.map((pt) =>
+            placeLabel(pt.label, pt.pos.sx, pt.pos.sy, pt.pos.sx >= rcx, -9, pt.col)
+          );
+          labelBoxes.push(
+            placeLabel(`转轴 e_u(${p.axisAngleDeg}°)`, pU2.sx, pU2.sy, pU2.sx >= rcx, 12, '#B45309')
+          );
+          rctx.restore();
+
+          // 基于真实水平区间的纵向排斥，确保任意旋转角与屏宽下零重叠
+          for (let iter = 0; iter < 4; iter++) {
             for (let i = 0; i < labelBoxes.length; i++) {
               for (let j = i + 1; j < labelBoxes.length; j++) {
                 const a = labelBoxes[i];
                 const b = labelBoxes[j];
-                const closeX = Math.abs(a.x - b.x) < 86;
+                const aL = a.align === 'left' ? a.x : a.x - a.tw;
+                const aR = a.align === 'left' ? a.x + a.tw : a.x;
+                const bL = b.align === 'left' ? b.x : b.x - b.tw;
+                const bR = b.align === 'left' ? b.x + b.tw : b.x;
+                const overlapX = aL < bR + 6 && bL < aR + 6;
                 const dy = b.y - a.y;
-                if (closeX && Math.abs(dy) < 16) {
+                if (overlapX && Math.abs(dy) < 16) {
                   const push = (16 - Math.abs(dy)) * 0.55;
                   const dir = dy >= 0 ? 1 : -1;
                   a.y = Math.max(14, Math.min(rh - 14, a.y - dir * push));
@@ -605,7 +625,7 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
             }
           }
           labelBoxes.forEach((lb) => {
-            drawHaloText(rctx, lb.text, lb.x, lb.y, lb.col, '600 10.5px "Inter", "Noto Sans SC", ui-monospace, monospace', lb.align);
+            drawHaloText(rctx, lb.text, lb.x, lb.y, lb.col, labelFont, lb.align);
           });
 
           if (rightReadoutRef.current) {
@@ -691,17 +711,18 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           const comY = (oy + tipY) / 2;
           drawShadedSphere(lctx, comX, comY, 4.8, '#D99B26', '#FEF3C7');
           drawArrow(lctx, comX, comY, comX, comY + 36, '#E11D48', 2.2);
-          const radDir = tipX >= ox ? 1 : -1;
+          const cfDx = 38 * Math.cos(phi);
+          const cfDy = 38 * 0.24 * Math.sin(phi);
           const fX = ox + (tipX - ox) * 0.67;
           const fY = oy + (tipY - oy) * 0.67;
-          drawArrow(lctx, fX, fY, fX + radDir * 38, fY, '#0D9488', 2.2);
+          drawArrow(lctx, fX, fY, fX + cfDx, fY + cfDy, '#0D9488', 2.2);
 
           drawHaloText(lctx, 'mg', comX + 10, comY + 30, '#E11D48', '700 11px ui-monospace, monospace', 'left');
           drawHaloText(
             lctx,
             '离心惯性力 −dm·r̈',
-            Math.max(48, Math.min(lw - 52, fX + radDir * 24)),
-            fY - 12,
+            Math.max(54, Math.min(lw - 54, fX + cfDx * 0.7)),
+            Math.max(18, fY + cfDy * 0.5 - 12),
             '#0F766E',
             '600 10.5px "Inter", "Noto Sans SC", sans-serif',
             'center'
@@ -763,9 +784,17 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           rctx.stroke();
           rctx.restore();
 
-          // 钉子与重心 + 重力箭头
+          // 钉子与重心 + 重力箭头（钉子标签放杆上方留白区，与下方红箭 mg 彻底分离）
           drawShadedSphere(rctx, nailX, nailY, 5, '#D99B26', '#FEF3C7');
-          drawHaloText(rctx, '钉(d,0)', nailX + 8, nailY + 11, '#B45309', '600 10.5px ui-monospace, monospace', 'left');
+          drawHaloText(
+            rctx,
+            '钉(d,0)',
+            Math.max(wallX + 24, nailX - 4),
+            nailY - 14,
+            '#B45309',
+            '600 10.5px ui-monospace, monospace',
+            'center'
+          );
 
           const wFrac = p.rodCase === 'uniform' ? 0.5 : 1.0;
           const wxPos = wallX + wFrac * (bX - wallX);
@@ -802,7 +831,7 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
             if (yv > yMax) yMax = yv;
           }
           const mapGX = (d: number) => gx0 + 6 + ((d - degMin) / Math.max(1, degMax - degMin)) * (gx1 - gx0 - 12);
-          const mapGY = (yv: number) => gy1 - 10 - ((yv - yMin) / Math.max(0.05, yMax - yMin)) * (gy1 - gy0 - 26);
+          const mapGY = (yv: number) => gy1 - 10 - ((yv - yMin) / Math.max(0.05, yMax - yMin)) * (gy1 - gy0 - 46);
 
           rctx.save();
           rctx.strokeStyle = '#4F6D9A';
@@ -829,7 +858,7 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
             rctx.stroke();
             rctx.restore();
             drawShadedSphere(rctx, ex, ey, 4.8, '#0D9488', '#CCFBF1');
-            drawHaloText(rctx, `θ*=${rodEqThetaDeg.toFixed(1)}°`, Math.min(gx1 - 28, Math.max(gx0 + 28, ex)), Math.max(gy0 + 18, ey - 12), '#0F766E', '600 10px ui-monospace, monospace', 'center');
+            drawHaloText(rctx, `θ*=${rodEqThetaDeg.toFixed(1)}°`, Math.min(gx1 - 30, Math.max(gx0 + 30, ex)), ey - 13, '#0F766E', '600 10px ui-monospace, monospace', 'center');
           }
 
           drawShadedSphere(rctx, mapGX(clampedDeg), mapGY(yFn(clampedDeg)), 4.8, '#E11D48', '#FFE4E6');

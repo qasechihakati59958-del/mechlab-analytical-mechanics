@@ -628,7 +628,9 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
                             <div className="min-w-0">
                               <h2
                                 className={`font-academic-serif font-bold leading-snug tracking-tight ${
-                                  course.title.length > 5 ? 'text-[17.5px] whitespace-nowrap' : 'text-[21px]'
+                                  course.title.length > 5
+                                    ? 'text-[15.5px] lg:text-[17.5px]'
+                                    : 'text-[19px] lg:text-[21px]'
                                 }`}
                                 style={{ color: course.palette.titleColor }}
                               >
@@ -895,8 +897,11 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
               </div>
             </div>
 
+            <div className="mb-1.5 text-right text-[11px] text-[#64748B] md:hidden">
+              ← 左右滑动查看完整理论物理知识星图 →
+            </div>
             <div className="overflow-x-auto rounded-xl border border-[#E2E8F0] bg-[#FAFBFD] p-3">
-              <svg viewBox="0 0 760 310" className="mx-auto h-auto w-full max-w-[760px]">
+              <svg viewBox="0 0 760 310" className="mx-auto h-auto w-full min-w-[540px] max-w-[760px]">
                 {/* 柔和背景轨道环 */}
                 <ellipse cx="380" cy="155" rx="300" ry="122" fill="none" stroke="#E2E8F0" strokeDasharray="4 5" />
                 <ellipse cx="380" cy="155" rx="190" ry="86" fill="none" stroke="#E2E8F0" strokeDasharray="3 4" />
@@ -911,7 +916,7 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
                 />
                 <rect x="292" y="54" width="166" height="24" rx="12" fill="#EFF6FF" stroke="#BFDBFE" />
                 <text x="375" y="70" textAnchor="middle" fill="#1E3A5F" fontSize="11.5" fontWeight="600">
-                  正则量子化 [u,v] → [û,v̂]/iℏ
+                  正则量子化 {'{'}u,v{'}'} → [û,v̂]/iℏ
                 </text>
 
                 {/* 桥梁连线：理论力学 -> 热力学与统计物理 */}

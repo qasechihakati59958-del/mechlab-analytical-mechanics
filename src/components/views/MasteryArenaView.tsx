@@ -190,7 +190,7 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
     idx: number;
     answers: Record<string, number>;
     finished: boolean;
-    outcome?: { passed: boolean; stageAdvanced: boolean; nextHours: number };
+    outcome?: { passed: boolean; stageAdvanced: boolean; nextHours: number; gainedXp: number };
   } | null>(null);
   const [mistakeSelection, setMistakeSelection] = useState<Record<string, number>>({});
 
@@ -419,11 +419,16 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
     for (let i = curIdx + 1; i < EXAM_PROBLEMS.length; i++) {
       if (!mastery.state.examMastered[EXAM_PROBLEMS[i].id]) return EXAM_PROBLEMS[i];
     }
+    for (let i = 0; i < curIdx; i++) {
+      if (!mastery.state.examMastered[EXAM_PROBLEMS[i].id]) return EXAM_PROBLEMS[i];
+    }
     return EXAM_PROBLEMS[curIdx + 1] ?? null;
   };
 
   const handleGoNextProblem = (nextProb: ExamProblem) => {
     if (typeof examFilter === 'number' && examFilter !== nextProb.hwSet) {
+      setExamFilter(nextProb.hwSet);
+    } else if (examFilter === 'todo' && mastery.state.examMastered[nextProb.id]) {
       setExamFilter(nextProb.hwSet);
     }
     setFocusedProblemId(nextProb.id);
@@ -713,7 +718,7 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
                 type="text"
                 value={importInput}
                 onChange={(e) => setImportInput(e.target.value)}
-                placeholder="在此粘贴另一台设备导出的 ML2:... 存档码"
+                placeholder="在此粘贴另一台设备导出的 PL2:...（兼容旧版 ML2:...）存档码"
                 className="flex-1 rounded-md border border-[#CBD5E1] bg-[#FAFBFD] px-3 py-2 font-mono text-[12px] text-[#0F172A] focus:border-[#4F6D9A] focus:outline-none"
               />
               <button
@@ -1286,6 +1291,7 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
                         passed: false,
                         stageAdvanced: false,
                         nextHours: 6,
+                        gainedXp: 8,
                       };
                       const nextStr =
                         out.nextHours >= 24 ? `${out.nextHours / 24} 天后` : `${out.nextHours} 小时后`;
@@ -1295,9 +1301,9 @@ export const MasteryArenaView: React.FC<MasteryArenaViewProps> = ({
                             保鲜速测得分：{rightCount} / {freshSession.questions.length}（
                             {out.passed
                               ? out.stageAdvanced
-                                ? '记忆满血恢复至 100%，并升入下一巩固周期！+30 XP'
-                                : '提前保鲜成功！记忆已回满至 100%（未到期不跳级，+10 XP）'
-                              : '这节略有遗忘（当前记忆度降至 55%），已安排 6 小时后回炉保鲜'}
+                                ? `记忆满血恢复至 100%，并升入下一巩固周期！+${out.gainedXp} XP`
+                                : `提前保鲜成功！记忆已回满至 100%（未到期不跳级，+${out.gainedXp} XP）`
+                              : `这节略有遗忘（当前记忆度降至 55%），已安排 6 小时后回炉保鲜（+${out.gainedXp} XP）`}
                             ）
                           </div>
                           <p className="text-[12.5px] text-[#475569]">

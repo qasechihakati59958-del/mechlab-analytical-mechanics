@@ -248,7 +248,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
   const sphEnergy = useMemo(() => {
     const l = 1.4;
     const [th, dth] = sphRef.current.y;
-    const sinT = Math.max(0.08, Math.sin(th));
+    const sinT = Math.max(1e-4, Math.sin(Math.max(1e-4, Math.min(Math.PI - 1e-4, th))));
     const Veff = (sphPphi * sphPphi) / (2 * l * l * sinT * sinT) - G * l * Math.cos(th);
     return 0.5 * l * l * dth * dth + Veff;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -290,7 +290,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
         : `(\\theta_1,\\theta_2) = (\\textcolor{#4F6D9A}{${fmt(dpRef.current.y1[0], 2)}},\\;\\textcolor{#0D9488}{${fmt(dpRef.current.y1[2], 2)}})`
     }`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, massRatio, wedgeAlphaDeg, hoopOmega, sphPphi, twinMode, wedgeRef.current.t, hoopRef.current.t, sphRef.current.t, dpRef.current.t]);
+  }, [tab, massRatio, wedgeAlphaDeg, initVx, hoopOmega, hoopTheta0, sphPphi, sphTh0, dpTh1, dpTh2, twinMode, wedgeRef.current.t, hoopRef.current.t, sphRef.current.t, dpRef.current.t]);
 
   return (
     <InteractiveCard
@@ -526,7 +526,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
           <Canvas2D
             height={290}
             title="光滑水平面：斜面后退 X(t) 与滑块下滑 s(t)"
-            deps={[wedgeRef.current.t, massRatio, wedgeAlphaDeg]}
+            deps={[wedgeRef.current.t, massRatio, wedgeAlphaDeg, initVx]}
             draw={(ctx, w, h) => {
               const tf = drawAcademicAxes(
                 ctx,
@@ -588,7 +588,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
           <Canvas2D
             height={290}
             title="广义动量守恒：p_X ≡ 常数（L 不显含循环坐标 X）"
-            deps={[wedgeRef.current.t, massRatio, wedgeAlphaDeg]}
+            deps={[wedgeRef.current.t, massRatio, wedgeAlphaDeg, initVx]}
             draw={(ctx, w, h) => {
               const hist = wedgeRef.current.hist;
               const maxT = Math.max(1.2, hist[hist.length - 1]?.t ?? 1.2);
@@ -654,7 +654,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               { color: '#0D9488', label: '绿环 稳定平衡角 θ₀' },
             ]}
             setup={({ scene }) => {
-              addAcademicAxes3D(scene, 1.9, ['x', 'z', 'y']);
+              addAcademicAxes3D(scene, 1.9, ['x', 'z', 'y'], { invertZ: true });
               const floorY = -1.42;
               addStudioFloor(scene, floorY, 1.85);
 
@@ -883,7 +883,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                     // spinGroup 局部坐标中 +ê_φ 沿 -Z，故 N_local = (N_r sinθ, -N_r cosθ, -N_φ)
                     nVecLocal.set(nRadialOut * sinTh, -nRadialOut * cosTh, -nPhi);
                     const nMag = nVecLocal.length();
-                    const nLen = Math.min(1.02, Math.max(0.24, (nMag / G) * 0.52));
+                    const nLen = nMag < 0.15 ? 0 : Math.min(1.02, Math.max(0.18, (nMag / G) * 0.52));
                     nArrow.setVector(localOrigin, nVecLocal, nLen);
                     nLabel.visible = nMag > 0.25;
                     if (nLabel.visible) {
@@ -941,7 +941,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
             <Canvas2D
               height={290}
               title="有效势能 V_eff(θ) 与叉式分岔（临界值 ωc = √(g/R) ≈ 3.13）"
-              deps={[hoopOmega, hoopRef.current.t]}
+              deps={[hoopOmega, hoopTheta0, hoopRef.current.t]}
               draw={(ctx, w, h) => {
                 const veff = (th: number) => -G * Math.cos(th) - 0.5 * hoopOmega * hoopOmega * Math.sin(th) ** 2;
                 const yMin = Math.min(-12, veff(Math.PI / 2) - 2);
@@ -1031,7 +1031,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
             <Canvas2D
               height={290}
               title="核心对比：广义能量 h 严格守恒 vs 机械能 E = T+V 剧烈波动"
-              deps={[hoopOmega, hoopRef.current.t]}
+              deps={[hoopOmega, hoopTheta0, hoopRef.current.t]}
               draw={(ctx, w, h) => {
                 const hist = hoopRef.current.hist;
                 const t0 = hist[0]?.t ?? 0;
@@ -1118,7 +1118,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               { color: '#4F6D9A', label: '蓝线 空间轨迹' },
             ]}
             setup={({ scene }) => {
-              addAcademicAxes3D(scene, 1.9, ['x', 'z', 'y']);
+              addAcademicAxes3D(scene, 1.9, ['x', 'z', 'y'], { invertZ: true });
               const floorY = -1.62;
               addStudioFloor(scene, floorY, 1.85);
               const R = 1.4;
@@ -1238,9 +1238,10 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                   const [th, dth, phi] = s.y;
                   const sinTh = Math.sin(th);
                   const cosTh = Math.cos(th);
+                  // 右手物理坐标 (x, y, z) -> Three.js (x, z, -y)，保证 p_φ > 0 时俯视逆时针（L_z = +p_φ）
                   const x = R * sinTh * Math.cos(phi);
                   const y = -R * cosTh;
-                  const z = R * sinTh * Math.sin(phi);
+                  const z = -R * sinTh * Math.sin(phi);
 
                   bobPos.set(x, y, z);
                   bob.position.copy(bobPos);
@@ -1293,9 +1294,10 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                     const tension =
                       G * cosTh + R * dth * dth + (pPhi * pPhi) / (R * R * R * safeSin * safeSin);
                     const tDir = rodDir.clone().multiplyScalar(tension >= 0 ? -1 : 1);
-                    const tLen = Math.min(0.95, Math.max(0.24, (Math.abs(tension) / G) * 0.48));
+                    const tAbs = Math.abs(tension);
+                    const tLen = tAbs < 0.2 ? 0 : Math.min(0.95, Math.max(0.18, (tAbs / G) * 0.48));
                     tArrow.setVector(bobPos, tDir, tLen);
-                    tLabel.visible = Math.abs(tension) > 0.3;
+                    tLabel.visible = tAbs > 0.3;
                     if (tLabel.visible) {
                       tLabel.position.copy(bobPos).addScaledVector(tDir, tLen + 0.17);
                     }
@@ -1416,7 +1418,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                 ? '双生双摆混沌对照（初值仅差 0.001 rad，迅速指数发散）'
                 : '双摆物理运动（RK4 精确求解）'
             }
-            deps={[dpRef.current.t, twinMode]}
+            deps={[dpRef.current.t, twinMode, dpTh1, dpTh2]}
             draw={(ctx, w, h) => {
               const tf = drawAcademicAxes(
                 ctx,
@@ -1483,7 +1485,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
             <Canvas2D
               height={290}
               title="位形空间轨迹 (θ₁, θ₂)（环面折叠投影）"
-              deps={[dpRef.current.t, twinMode]}
+              deps={[dpRef.current.t, twinMode, dpTh1, dpTh2]}
               draw={(ctx, w, h) => {
                 const tf = drawAcademicAxes(
                   ctx,
@@ -1536,7 +1538,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
             <Canvas2D
               height={290}
               title="双摆动能 T、势能 V 与总机械能 E = T + V 守恒验证"
-              deps={[dpRef.current.t]}
+              deps={[dpRef.current.t, dpTh1, dpTh2]}
               draw={(ctx, w, h) => {
                 const hist = dpRef.current.energyHist;
                 const t0 = hist[0]?.t ?? 0;
