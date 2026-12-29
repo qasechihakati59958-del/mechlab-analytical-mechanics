@@ -148,13 +148,24 @@ export interface QuizQuestion {
   explanation: string;
 }
 
+export interface FeynmanHookAnswerItem {
+  /** 对应开场谜题中的具体子问题标签，如 "解开 ① · 侧方停车（不完整约束）" */
+  label: string;
+  /** 正面、直接回答该子问题的物理解释 */
+  explanation: string;
+}
+
 export interface FeynmanHookData {
   /** 如 "费曼式开场谜题 · Vol. I Ch. 4" */
   badge: string;
-  /** 让人坐不住的一个具体物理谜题 */
+  /** 让人坐不住的一个具体物理谜题（只抛现象与悬念，不提前泄底） */
   question: string;
-  /** 两三句对话式情境铺垫，先勾起好奇不急着甩公式 */
+  /** 两三句对话式情境铺垫，制造张力但不提前剧透答案 */
   setup: string;
+  /** 逐一正面拆解开场谜题里抛出的每一个现象/问题 */
+  directAnswers: FeynmanHookAnswerItem[];
+  /** 自然承接：谜底如何引出本节接下来要学的核心概念与下方公式 */
+  bridgeToSection: string;
 }
 
 export interface FeynmanDeepDiveData {

@@ -17,19 +17,15 @@ import { MathText } from '../math/MathFormula';
 
 interface FeynmanOpeningPuzzleProps {
   hook: FeynmanHookData;
-  plainOneLiner: string;
-  everydayAnalogy: string;
 }
 
 /**
  * 费曼式开场谜题卡片：
- * 不一上来就甩定义和结论，而是先抛出一个让人坐不住的物理现象或直觉悖论，
- * 让学习者先停顿 3 秒想想“为什么”，再一键展开直觉破局。
+ * 不一上来就甩定义和结论，而是先抛出让人坐不住的具体物理现象（不剧透），
+ * 点击后逐一正面揭晓上面每一个问题的谜底，再自然引出本节核心概念与下方公式。
  */
 export const FeynmanOpeningPuzzle: React.FC<FeynmanOpeningPuzzleProps> = ({
   hook,
-  plainOneLiner,
-  everydayAnalogy,
 }) => {
   const [revealed, setRevealed] = useState(false);
 
@@ -56,26 +52,18 @@ export const FeynmanOpeningPuzzle: React.FC<FeynmanOpeningPuzzleProps> = ({
           <button
             type="button"
             onClick={() => setRevealed(true)}
-            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[#D99B26]/50 bg-white px-3 py-1 text-[12.5px] font-medium text-[#92400E] transition-colors hover:bg-[#FEF3C7]/60 cursor-pointer"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[#D99B26]/50 bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#92400E] transition-colors hover:bg-[#FEF3C7]/60 cursor-pointer"
           >
             <Lightbulb className="h-3.5 w-3.5 text-[#D99B26]" />
-            <span>我想好了，揭晓费曼直觉拆解</span>
+            <span>我想好了，揭晓谜底与本节主线</span>
           </button>
         ) : (
-          <div className="space-y-2 rounded-md border border-[#FDE68A]/80 bg-white px-3.5 py-3 text-[13.5px]">
-            <div className="flex items-start justify-between gap-2">
-              <div className="space-y-1.5">
-                <p className="font-medium text-[#0F172A]">
-                  <span className="mr-1.5 rounded bg-[#F0FDFA] px-1.5 py-0.5 text-[11.5px] font-semibold text-[#0F766E]">
-                    本质破局
-                  </span>
-                  <MathText text={plainOneLiner} />
-                </p>
-                <p className="text-[#475569]">
-                  <strong className="text-[#334155]">物理画面：</strong>
-                  <MathText text={everydayAnalogy} />
-                </p>
-              </div>
+          <div className="space-y-3 rounded-md border border-[#FDE68A]/80 bg-white px-3.5 py-3 text-[13.5px]">
+            <div className="flex items-center justify-between gap-2 border-b border-[#FEF3C7] pb-2">
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#0F766E]">
+                <Lightbulb className="h-3.5 w-3.5 text-[#0D9488]" />
+                <span>谜底直解（逐一回答上面的问题）</span>
+              </span>
               <button
                 type="button"
                 onClick={() => setRevealed(false)}
@@ -83,6 +71,26 @@ export const FeynmanOpeningPuzzle: React.FC<FeynmanOpeningPuzzleProps> = ({
               >
                 收起
               </button>
+            </div>
+
+            <div className="space-y-2.5">
+              {hook.directAnswers.map((item, idx) => (
+                <div key={idx} className="space-y-1">
+                  <div className="inline-block rounded bg-[#F0FDFA] px-2 py-0.5 text-[11.5px] font-semibold text-[#0F766E]">
+                    <MathText text={item.label} />
+                  </div>
+                  <p className="leading-[1.76] text-[#1E293B]">
+                    <MathText text={item.explanation} />
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-md border border-[#DBEAFE]/80 bg-[#F8FAFF] px-3 py-2.5 text-[13px] leading-[1.74] text-[#334155]">
+              <span className="mr-1.5 inline-block rounded bg-[#E0ECFF] px-1.5 py-0.5 text-[11px] font-semibold text-[#2E486E]">
+                引出本节主线
+              </span>
+              <MathText text={hook.bridgeToSection} />
             </div>
           </div>
         )}

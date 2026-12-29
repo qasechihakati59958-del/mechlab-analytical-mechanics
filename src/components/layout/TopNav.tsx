@@ -122,8 +122,12 @@ export const TopNav: React.FC<TopNavProps> = ({
               <circle cx="12" cy="12" r="2.1" fill="#E8B858" stroke="none" />
             </svg>
           </span>
-          <div className="flex items-center gap-1.5 truncate">
-            <span className="text-[15px] font-bold tracking-tight text-[#0F172A]">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span
+              className={`${
+                isPortalMode ? 'inline' : 'hidden sm:inline'
+              } text-[15px] font-bold tracking-tight text-[#0F172A] whitespace-nowrap`}
+            >
               PhysicsLab
             </span>
             <span className="hidden lg:inline rounded bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#4F6D9A]">

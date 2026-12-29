@@ -247,8 +247,6 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
           <FeynmanOpeningPuzzle
             key={`hook-${section.id}`}
             hook={pedagogy.feynmanHook}
-            plainOneLiner={pedagogy.plainOneLiner}
-            everydayAnalogy={pedagogy.everydayAnalogy}
           />
         ) : (
           <p className="mt-2 text-[14.5px] leading-relaxed text-[#475569]">{section.shortDesc}</p>
