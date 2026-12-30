@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ExamplePresetPayload, SectionId } from '../types/curriculum';
 import { SECTION_PEDAGOGY } from '../data/beginnerGuide';
 import { GuidedMissionBox } from '../components/learning/GuidedMissionBox';
@@ -34,7 +34,7 @@ interface SingleSimulationProps {
   ) => void;
 }
 
-/** 按 modelId 渲染单个交互实验卡片及其配套先下注导学步骤条 */
+/** 按 modelId 渲染单个交互实验卡片及其配套先下注导学步骤条（首帧先完成页面切换绘制，下一帧挂载重型 2D/3D 引擎，消除移动端切换卡顿） */
 export const SingleSimulation: React.FC<SingleSimulationProps> = ({
   sectionId,
   modelId,
@@ -44,8 +44,33 @@ export const SingleSimulation: React.FC<SingleSimulationProps> = ({
   experimentDone,
   onRecordExperimentStep,
 }) => {
+  const isPresetTargeted = activePreset?.payload.modelId === modelId;
+  const [mountedModelId, setMountedModelId] = useState<string | null>(() =>
+    isPresetTargeted ? modelId : null
+  );
+
+  useEffect(() => {
+    if (isPresetTargeted) {
+      setMountedModelId(modelId);
+      return;
+    }
+    if (mountedModelId === modelId) return;
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        setMountedModelId(modelId);
+      });
+    });
+    return () => {
+      if (raf1) window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+    };
+  }, [modelId, isPresetTargeted, mountedModelId]);
+
   const missions = SECTION_PEDAGOGY[sectionId]?.guidedMissions ?? [];
   const mission = missions.find((m) => m.modelId === modelId);
+  const ready = isPresetTargeted || mountedModelId === modelId;
 
   const renderLab = () => {
     switch (modelId) {
@@ -87,7 +112,16 @@ export const SingleSimulation: React.FC<SingleSimulationProps> = ({
           onRecordExperimentStep={onRecordExperimentStep}
         />
       )}
-      {renderLab()}
+      {ready ? (
+        renderLab()
+      ) : (
+        <div
+          id={modelId}
+          className="my-9 flex h-[280px] w-full items-center justify-center border-y border-[#E2E8F0] bg-[#FAFBFD] text-[12.5px] text-[#94A3B8] sm:h-[320px]"
+        >
+          <span>正在加载交互实验...</span>
+        </div>
+      )}
     </div>
   );
 };

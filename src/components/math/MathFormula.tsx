@@ -14,24 +14,39 @@ function escapeHtml(raw: string): string {
     .replace(/>/g, '&gt;');
 }
 
-/** 同步 KaTeX 公式渲染组件，支持 \textcolor{#...}{} 语义高亮 */
-export const MathFormula: React.FC<MathFormulaProps> = ({
+const KATEX_CACHE_LIMIT = 2000;
+const katexHtmlCache = new Map<string, string>();
+
+function renderKatexCached(latex: string, display: boolean): string {
+  const key = `${display ? 'D' : 'I'}:${latex}`;
+  const cached = katexHtmlCache.get(key);
+  if (cached !== undefined) return cached;
+
+  let html: string;
+  try {
+    html = katex.renderToString(latex, {
+      displayMode: display,
+      throwOnError: false,
+      strict: false,
+      output: 'htmlAndMathml',
+    });
+  } catch {
+    html = escapeHtml(latex);
+  }
+  if (katexHtmlCache.size >= KATEX_CACHE_LIMIT) {
+    katexHtmlCache.clear();
+  }
+  katexHtmlCache.set(key, html);
+  return html;
+}
+
+/** 同步 KaTeX 公式渲染组件（带内存缓存），支持 \textcolor{#...}{} 语义高亮 */
+export const MathFormula: React.FC<MathFormulaProps> = React.memo(({
   latex,
   display = false,
   className = '',
 }) => {
-  const html = useMemo(() => {
-    try {
-      return katex.renderToString(latex, {
-        displayMode: display,
-        throwOnError: false,
-        strict: false,
-        output: 'htmlAndMathml',
-      });
-    } catch {
-      return escapeHtml(latex);
-    }
-  }, [latex, display]);
+  const html = useMemo(() => renderKatexCached(latex, display), [latex, display]);
 
   if (display) {
     return (
@@ -48,7 +63,7 @@ export const MathFormula: React.FC<MathFormulaProps> = ({
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
-};
+});
 
 interface MathTextProps {
   text: string;

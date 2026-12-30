@@ -204,10 +204,10 @@ export const KnowledgeView: React.FC<KnowledgeViewProps> = ({
             key={sec.id}
             type="button"
             onClick={() => onSelectSection(sec.id)}
-            className={`min-h-[34px] shrink-0 rounded-full border px-3 py-1 text-[12px] font-medium cursor-pointer ${
+            className={`min-h-[34px] shrink-0 touch-manipulation rounded-full border px-3 py-1 text-[12px] font-medium transition-colors active:scale-[0.97] cursor-pointer ${
               sec.id === section.id
                 ? 'border-[#0F172A] bg-[#0F172A] text-white'
-                : 'border-[#E2E8F0] bg-white text-[#475569]'
+                : 'border-[#E2E8F0] bg-white text-[#475569] active:bg-[#F1F5F9]'
             }`}
           >
             {sec.code} {sec.title}

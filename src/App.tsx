@@ -86,7 +86,7 @@ export const App: React.FC = () => {
     } else {
       const sec = CHAPTER_SECTIONS.find((s) => s.id === sectionId);
       setActiveSubsectionId(sec?.subsections[0]?.id);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
   }, []);
 
