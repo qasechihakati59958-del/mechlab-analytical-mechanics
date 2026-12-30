@@ -10,9 +10,13 @@
     "build:offline": "vite build --config vite.offline.config.ts && cp dist-offline/index.html dist-offline/physicslab-offline.html && cp dist-offline/index.html dist-offline/mechlab-offline.html",
     "preview": "vite preview --port 8080",
     "start": "node server.js",
-    "serve:lan": "HOST=0.0.0.0 node server.js"
+    "serve:lan": "HOST=0.0.0.0 node server.js",
+    "android:sync": "npm run build && npx cap sync android",
+    "android:build": "npm run android:sync && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
+    "@capacitor/android": "7.4.3",
+    "@capacitor/core": "7.4.3",
     "katex": "^0.16.21",
     "lucide-react": "^0.475.0",
     "react": "^19.0.0",
@@ -20,6 +24,7 @@
     "three": "^0.172.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "7.4.3",
     "@tailwindcss/vite": "^4.0.6",
     "@types/katex": "^0.16.7",
     "@types/react": "^19.0.8",
