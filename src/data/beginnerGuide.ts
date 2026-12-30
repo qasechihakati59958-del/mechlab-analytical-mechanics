@@ -7,7 +7,6 @@ export interface ChapterRoadmapItem {
   sectionId: SectionId;
   code: string;
   title: string;
-  nickname: string;
   puzzle: string;
   intuition: string;
   estMinutes: number;
@@ -18,7 +17,6 @@ export const CHAPTER_ROADMAP: ChapterRoadmapItem[] = [
     sectionId: '5.1',
     code: '§5.1',
     title: '约束与广义坐标',
-    nickname: '把多余的绳子、杆子和坐标全删掉',
     puzzle: '汽车不能横着走却能侧方停车；双摆两球有 4 个坐标却只有 2 个独立动作——系统真正“能动”的自由度到底怎么数？',
     intuition: '先分清只限速度的不完整约束（汽车侧滑）与焊死位置的完整约束（双摆轻杆），再用广义坐标 $q_1, \\dots, q_s$ 消化完整约束、数清自由度 $s = 3N - k$。',
     estMinutes: 10,
@@ -27,7 +25,6 @@ export const CHAPTER_ROADMAP: ChapterRoadmapItem[] = [
     sectionId: '5.2',
     code: '§5.2',
     title: '虚功原理',
-    nickname: '借费曼“可逆起重机”让未知内力全蒸发',
     puzzle: '复杂连杆千斤顶里藏着十几根杆的未知内力，如果只凭“永动机不可能”，能不能一根受力箭头都不画就算出平衡？',
     intuition: '按下时间暂停键（$\\delta t = 0$）微微假想挪动一下，理想约束反力的虚功全乘 0 蒸发，瞬间只剩已知力！',
     estMinutes: 12,
@@ -36,7 +33,6 @@ export const CHAPTER_ROADMAP: ChapterRoadmapItem[] = [
     sectionId: '5.3',
     code: '§5.3',
     title: '拉格朗日方程',
-    nickname: '丹尼斯的积木账本与自动动力学生成器',
     puzzle: '物体动起来后，$F=ma$ 要分解各种牵连加速度与支持力；更怪的是旋转圆环上机械能居然不守恒，那“积木”藏哪儿去了？',
     intuition: '用标量 $L = T - V$ 求导自动吐出运动方程；圆环机械能波动是电机在做实功，而 $L$ 不显含 $t$ 直接抓出纹丝不动的广义能量 $h$！',
     estMinutes: 18,
@@ -45,7 +41,6 @@ export const CHAPTER_ROADMAP: ChapterRoadmapItem[] = [
     sectionId: '5.4',
     code: '§5.4',
     title: '小振动',
-    nickname: '把眼花缭乱的耦合摇晃听成几个纯音符',
     puzzle: '两只完全一样的单摆用软弹簧连着，只拉左摆松手，它为什么会诡异地把能量全“传球”给右摆、自己停住，过一会儿又传回来？',
     intuition: '简正坐标 $Q_k$：把互相扯皮的摇晃拆成几个互不干扰的纯正弦“音符”，所谓传球不过是两个纯音的拍频干涉！',
     estMinutes: 15,
@@ -54,7 +49,6 @@ export const CHAPTER_ROADMAP: ChapterRoadmapItem[] = [
     sectionId: '5.5',
     code: '§5.5',
     title: '哈密顿正则方程',
-    nickname: '从棋盘旁边退后十步，俯瞰相空间水流图',
     puzzle: '牛顿方程只告诉你“下一微秒怎么加速”，能不能像看气象风场图那样，一眼看穿单摆是乖乖摇晃还是整周狂转的全部命运？',
     intuition: '把速度换成动量 $p$，画出一张 $(q,p)$ 相空间水流地图——每一点的箭头都已标好，撒一粒沙子顺水漂就是它的一生。',
     estMinutes: 15,
@@ -63,7 +57,6 @@ export const CHAPTER_ROADMAP: ChapterRoadmapItem[] = [
     sectionId: '5.6',
     code: '§5.6',
     title: '泊松括号与泊松定理',
-    nickname: '不解微分方程，直接用代数抓出守恒量',
     puzzle: '如果不准你解运动方程，也不告诉你轨道长什么样，能不能单算一个括号 $\\{f, H\\}$ 就当场判定 $f$ 守不守恒，甚至无中生有变出新守恒量？',
     intuition: '二维相空间里 $\\{f,H\\}$ 就是两条等值线梯度张成的面积；面积压扁为 0（等值线处处相切），$f$ 就永远不变！',
     estMinutes: 12,
@@ -72,7 +65,6 @@ export const CHAPTER_ROADMAP: ChapterRoadmapItem[] = [
     sectionId: '5.7',
     code: '§5.7',
     title: '哈密顿原理',
-    nickname: '费曼高中老师巴德先生的“最小作用量秘密”',
     puzzle: '把球竖直扔上天再落回手里，它为什么偏偏划出抛物线？更让人坐不住的是：球又没长眼睛，它怎么“提前嗅出”哪条路作用量最小？',
     intuition: '真实路径让“平均动能减平均势能”取平稳值 $\\delta S = 0$；而在更底层的量子世界，粒子真的用相位箭头 $e^{iS/\\hbar}$ 嗅遍了所有路径！',
     estMinutes: 14,
@@ -106,11 +98,11 @@ export const MATH_REFRESHER: MathRefresherItem[] = [
     commonTrap: '算 $\\frac{\\partial L}{\\partial x}$ 时别顺手去动 $\\dot{x}$——这一步里位置旋钮和速度旋钮是分开拧的！',
   },
   {
-    symbolLatex: '\\delta r \\text{ vs } dr',
+    symbolLatex: '\\delta\\mathbf{r} \\text{ vs } d\\mathbf{r}',
     title: '虚变分 δ 与实微分 d：按没按时间暂停键',
-    plainRule: '$dr$ 是世界照常往前走了 $dt$ 秒后，物体**真正跑去的地方**；$\\delta r$ 是你先按下**时间暂停键（$\\delta t = 0$）**，趁轨道冻住不动，用手在脑海里试着把物体沿轨道拨动一小格。',
-    miniExample: '电梯正在匀速上升，光滑滑块正沿地板水平滑动：实位移 $dr$ 跟着地板合成斜向上走；但按下暂停键后，地板冻住了，虚位移 $\\delta r$ 只能贴着静止地板水平挪。',
-    commonTrap: '只有轨道本身死死不动时，$dr$ 才碰巧和某一个 $\\delta r$ 重合；一旦轨道会动，两者方向立刻分叉！',
+    plainRule: '$d\\mathbf{r}$ 是世界照常往前走了 $dt$ 秒后，物体**真正跑去的地方**；$\\delta\\mathbf{r}$ 是你先按下**时间暂停键（$\\delta t = 0$）**，趁轨道冻住不动，用手在脑海里试着把物体沿轨道拨动一小格。',
+    miniExample: '电梯正在匀速上升，光滑滑块正沿地板水平滑动：实位移 $d\\mathbf{r}$ 跟着地板合成斜向上走；但按下暂停键后，地板冻住了，虚位移 $\\delta\\mathbf{r}$ 只能贴着静止地板水平挪。',
+    commonTrap: '只有轨道本身死死不动时，$d\\mathbf{r}$ 才碰巧和某一个 $\\delta\\mathbf{r}$ 重合；一旦轨道会动，两者方向立刻分叉！',
   },
   {
     symbolLatex: 'T - V \\text{ vs } T + V',
@@ -143,14 +135,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
       ],
       bridgeToSection: '看清这两类“怪脾气”限制后，本节主线就一目了然了：先按四对标准把各种约束分清（完整/不完整、双面/单面、定常/非定常、几何/运动）；然后把那些真正**焊死位置等式的完整约束**一次性“吞掉”——就像摩天轮钢架把三维 $(x, y, z)$ 焊死在圆周上，只剩 1 个转角 $\\theta$ 一样——用最少的独立变量（**广义坐标** $q_1,\\dots,q_s$，自由度 $s = 3N - k$）甩掉所有冗余坐标。记住：刚才汽车那种不完整约束**不能**算进下面公式里的 $k$！',
     },
-    plainOneLiner: '先别急着算力！这一节只做一件聪明人的懒事：剥掉所有死板的几何限制，挑出**最少、真正独立**的几个数字（广义坐标），把系统的姿势一次说清。',
-    everydayAnalogy: '坐在摩天轮座舱里，你在三维空间里明明有 $(x, y, z)$ 三个坐标，但因为钢架把你焊死在圆周上，只要报出一个**旋转角度 $\\theta$**，地面上的人就精确知道你在哪儿——3 个冗余坐标瞬间塌缩成 1 个广义坐标！',
-    whyLearnThis: '如果死守直角坐标系 $(x,y,z)$，双摆有两个小球共 4 个坐标，却被两根杆死死绑住，后面写牛顿方程时一半功夫都浪费在消去杆子拉力上。先选出真正独立的 2 个角度 $(\\theta_1, \\theta_2)$，后面的世界立刻干净一半。',
-    learningGoals: [
-      '用具体物理画面区分四对约束：含不含速度（几何/运动）、能不能消去位置坐标（完整/不完整）、轨道动不动（定常/非定常）、能不能离地飞走（双面/单面）',
-      '用 $s = 3N - k$ 一眼数清一个系统到底有几个真正独立的自由度',
-      '想透“不打滑的硬币 / 汽车侧方停车”为什么卡死了瞬时速度，却关不住最终位置',
-    ],
     formulaAnatomy: {
       title: '把符号还原成画面：自由度与广义坐标',
       fullLatex: '\\textcolor{#4F6D9A}{s} = \\textcolor{#0F172A}{3N} - \\textcolor{#E11D48}{k}, \\qquad \\textcolor{#4F6D9A}{\\mathbf{r}_i} = \\mathbf{r}_i(\\textcolor{#0D9488}{q_1, q_2, \\dots, q_s}, \\textcolor{#D99B26}{t})',
@@ -189,7 +173,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
         steps: [
           {
             stepNumber: 1,
-            title: '导轨自己左右晃动时，小珠的真实轨迹会贴在导轨上吗？',
             predictPrompt: '小珠一直套在金色抛物线导轨上没脱轨——猜猜如果导轨本身左右晃动，在实验室拍长曝光照片，小珠的真实轨迹还会是一条抛物线吗？',
             actionLabel: '动手验证：晃动导轨 (A=0.85)',
             whatToWatch: '看左图：金色抛物线在左右摆动，蓝色实线是小珠在实验室留下的真实轨迹。把 A 拖回 0 对比一下两者的差别。',
@@ -198,7 +181,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
           },
           {
             stepNumber: 2,
-            title: '从光滑球顶滑落：球会在半山腰脱离吗？',
             predictPrompt: '把小球放在光滑球顶轻轻一碰，它沿着球面下滑。猜猜它会一直滚到赤道（90°）才掉下去，还是远远没到赤道就“腾空起飞”？',
             actionLabel: '动手验证：光滑球顶滑落',
             whatToWatch: '盯着右图蓝色支持力曲线 $N/mg$：看它在哪个角度（红点处）撞上 0 线并闯入红色失效区，同时看左图小球在红点处轨迹发生了什么变化。',
@@ -207,10 +189,9 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
           },
           {
             stepNumber: 3,
-            title: '3D 纯滚动硬币：侧方停车的数学真相',
             predictPrompt: '直立硬币不准侧滑（只能沿轮面滚），按理说少了一个速度方向——那是不是桌面有些点它永远开不到？',
             actionLabel: '动手验证：3D 纯滚动硬币',
-            whatToWatch: '看右图俯视图的红箭（被禁止的侧滑方向）与黄箭（允许的前进方向），再观察转向角变化时硬币的轨迹覆盖范围。',
+            whatToWatch: '看右图俯视图中金色允许滚动速度箭头 $v$ 与垂直于盘面的红色禁止侧滑箭头，再观察转向角 $\\theta$ 变化时硬币的轨迹覆盖范围。',
             takeaway: '它哪儿都能开到！“不打滑”写出来是两条速度微分关系 $\\dot{x} = R\\dot{\\phi}\\cos\\theta,\\; \\dot{y} = R\\dot{\\phi}\\sin\\theta$，积不出位置等式——它卡死了**瞬时速度自由度（只有 2 个）**，却没减少**位形坐标数（仍是 4 个）**。这就是不完整约束！',
             preset: { modelId: 'model-5-1', tab: 'nonholonomic', params: { spinRate: 1.6, steerRate: 0.55 } },
           },
@@ -235,14 +216,14 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
       {
         id: 'q-5-1-1',
         question: '一个刚性双摆（两根轻杆连着两个小球，只在竖直平面内摆动），需要几个独立旋钮（自由度）就能完全确定它的姿势？',
-        options: ['4 个（两个小球各有 $x$ 和 $y$）', '2 个（两根杆与竖直线的夹角 $\\theta_1$ 和 $\\theta_2$）', '1 个（两个小球连在一起）', '6 个（空间每个球 3 个坐标）'],
-        correctIndex: 1,
+        options: ['1 个（两个小球连在一起）', '4 个（两个小球各有 $x$ 和 $y$）', '2 个（两根杆与竖直线的夹角 $\\theta_1$ 和 $\\theta_2$）', '6 个（空间每个球 3 个坐标）'],
+        correctIndex: 2,
         explanation: '平面里 2 个球原本有 $2 \\times 2 = 4$ 个坐标，两根刚性杆焊死了 $k = 2$ 个长度等式，所以只剩 $s = 4 - 2 = 2$ 个独立旋钮 $(\\theta_1, \\theta_2)$。',
       },
       {
         id: 'q-5-1-2',
-        question: '水平桌面上直立滚动且不打滑的硬币，为什么被称为“不完整约束”？',
-        options: ['因为硬币是圆形的', '因为硬币有可能会倒下', '因为“不打滑”只卡死瞬时侧滑速度，无法积分消去任何位置坐标', '因为桌面存在静摩擦力'],
+        question: '水平桌面上直立无滑动滚动的硬币，其纯滚动条件为什么属于“不完整约束”？',
+        options: ['因为硬币是圆形的', '因为硬币有可能会倒下', '因为无滑动条件只能写成不可积的速度微分关系，卡死瞬时侧滑却无法积分消去任何位置坐标', '因为桌面存在静摩擦力'],
         correctIndex: 2,
         explanation: '正中靶心！无滑动条件 $\\dot{x} - R\\dot{\\phi}\\cos\\theta = 0,\\; \\dot{y} - R\\dot{\\phi}\\sin\\theta = 0$ 是不可积的微分关系，它管住了每一瞬间的运动方向，却无法削减平面位置与朝向这 4 个位形坐标。',
       },
@@ -262,7 +243,7 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
       directAnswers: [
         {
           label: '解开 ① · 10 秒拆穿骗局（费曼可逆机归谬）',
-          explanation: '只要拿这台“超级千斤顶”用 1 斤砝码把 3 斤重物抬得更高，再把 3 斤重物放到一台普通理想杠杆上落回原位、顺手把 1 斤砝码送回起点——整套装置转完一圈，你什么也没消耗，却凭空白赚了高度差（造出永动机）！既然自然界不允许永动机，那么只要无摩擦，压下手柄 10 厘米、汽车顶高 1 厘米，推力就铁定等于车重的 $1/10$。',
+          explanation: '只要先用这台“超级千斤顶”让 1 斤砝码下落把 3 斤重物抬得比理想杠杆更高，再把 3 斤重物放到普通理想杠杆上落回原位——由于它起步更高，放回原位时顺手就能把 1 斤砝码**抬到比起点更高的位置**，凭空净赚了高度差和能量（造出永动机）！既然自然界不允许永动机，只要无摩擦，压下手柄 10 厘米、汽车顶高 1 厘米，推力就铁定等于车重的 $1/10$。',
         },
         {
           label: '解开 ② · 为什么不用拆机箱算那一万根钢梁的内力？',
@@ -271,14 +252,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
       ],
       bridgeToSection: '这就是本节核心——**虚功原理** $\\delta W = \\sum \\mathbf{F}_i \\cdot \\delta\\mathbf{r}_i = 0$。下面我们先用下方公式分清“真实走出去的 $d\\mathbf{r}$”与“冻住时间挪动的虚位移 $\\delta\\mathbf{r}$”（亲眼破解移动光滑斜面支持力做实功却不做虚功的经典错觉），再学会绕开全部内力一步求平衡！',
     },
-    plainOneLiner: '不想画十几张受力图去算绳子拉力和铰链内力？先按下“时间暂停键”假想挪动一毫米，所有光滑接触面和轻绳的内力做功全变成 0，瞬间只剩你关心的已知力！',
-    everydayAnalogy: '就像费曼说的理想千斤顶黑箱：哪怕里面藏着一万根互相顶来顶去的钢梁，只要没有摩擦（理想约束），你压下手柄 10 厘米、汽车顶高 1 厘米，手推力就铁定等于车重的 $1/10$——中间那一万根钢梁的内力一正一负全自己抵消掉了！',
-    whyLearnThis: '有了广义坐标，如果还用牛顿静力学逐个隔离物体列 $\\sum \\mathbf{F}=0$，90% 的力都是你根本不想知道的铰链内力和支持力。虚功原理像一把外科手术刀，一次性把所有理想约束反力从方程里干净切除。',
-    learningGoals: [
-      '彻底分辨“真实走出去的 $d\\mathbf{r}$”与“按下时间暂停键假想挪动的 $\\delta\\mathbf{r}$”',
-      '亲眼破除经典直觉悖论：为什么移动光滑斜面上的支持力明明在做实功，虚功却依然严格为 0',
-      '学会用 $\\delta W = 0$ 秒解复杂连杆平衡，并知道想求支持力时怎么靠未定乘数 $\\lambda$ 把它“请回来”',
-    ],
     formulaAnatomy: {
       title: '把符号还原成画面：虚功原理为什么能绕开内力',
       fullLatex: '\\textcolor{#4F6D9A}{\\sum \\mathbf{N}_i \\cdot \\delta\\mathbf{r}_i \\equiv 0} \\;\\xrightarrow{\\text{静平衡}}\\; \\textcolor{#D99B26}{\\delta W} = \\sum \\textcolor{#0D9488}{\\mathbf{F}_i} \\cdot \\textcolor{#D99B26}{\\delta\\mathbf{r}_i} = \\sum \\textcolor{#0D9488}{Q_\\alpha} \\,\\textcolor{#D99B26}{\\delta q_\\alpha} = 0',
@@ -317,28 +290,25 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
         steps: [
           {
             stepNumber: 1,
-            title: '先让斜面停住 (u = 0)：错觉的源头',
             predictPrompt: '斜面静止不动时，滑块往下滑，支持力 $N$ 既垂直于真实轨迹又垂直于斜面——此时实功和虚功分别是多少？',
             actionLabel: '动手验证：斜面静止 (u = 0)',
-            whatToWatch: '看左图蓝色实位移 $dr$ 与金色虚位移 $\\delta r$ 是否重合，再看右图两根做功柱子。',
+            whatToWatch: '看左图蓝色实位移 $d\\mathbf{r}$ 与金色虚位移 $\\delta\\mathbf{r}$ 是否重合，再看右图两根做功柱子。',
             takeaway: '两根柱子全是 0！很多人正是因为高中只见过静止斜面，才误以为“光滑支持力永远不做功”。',
             preset: { modelId: 'model-5-2-1', tab: 'wedge', params: { uVel: 0, alphaDeg: 35, frozen: true, deltaS: 0.75 } },
           },
           {
             stepNumber: 2,
-            title: '现在让斜面以 u = 1.8 m/s 向右移动！',
             predictPrompt: '保持斜面绝对光滑，但用推土机推着斜面以 $u=1.8\\,\\text{m/s}$ 向右平移！猜猜此时支持力 $N$ 对滑块做不做**实功**？做不做**虚功**？',
             actionLabel: '动手验证：开动斜面 (u = 1.8)',
-            whatToWatch: '对比左图蓝色箭头 $dr$ 与金色箭头 $\\delta r$ 和红色支持力 $N$ 的夹角，盯着右图红金两根柱子的剧烈反差！',
-            takeaway: '蓝色实位移 $dr$ 被斜面拖着斜向右移，和支持力 $N$ 夹角小于 90°，红色实功柱子猛地蹿高！但因为虚位移 $\\delta r$ 按下了时间暂停键，永远贴着冻住的斜面，所以金色虚功死死钉在 0.000 J！',
+            whatToWatch: '对比左图蓝色箭头 $d\\mathbf{r}$ 与金色箭头 $\\delta\\mathbf{r}$ 和红色支持力 $N$ 的夹角，盯着右图红金两根柱子的剧烈反差！',
+            takeaway: '蓝色实位移 $d\\mathbf{r}$ 被斜面拖着斜向右移，和支持力 $N$ 夹角小于 90°，红色实功柱子猛地蹿高！但因为虚位移 $\\delta\\mathbf{r}$ 按下了时间暂停键，永远贴着冻住的斜面，所以金色虚功死死钉在 0.000 J！',
             preset: { modelId: 'model-5-2-1', tab: 'wedge', params: { uVel: 1.8, alphaDeg: 35, frozen: true, deltaS: 0.75 } },
           },
           {
             stepNumber: 3,
-            title: '旋转光滑直杆：同样的一幕再演一次',
             predictPrompt: '一根光滑直杆匀速甩着小珠转圈，杆子侧壁把小珠越甩越快——它显然在做正实功，那它的虚功呢？',
             actionLabel: '动手验证：切换旋转直杆',
-            whatToWatch: '看红色推力 $N$ 与冻住直杆时的沿杆径向虚位移 $\\delta r$ 是否始终垂直，观察右图两柱对比。',
+            whatToWatch: '看红色推力 $N$ 与冻住直杆时的沿杆径向虚位移 $\\delta\\mathbf{r}$ 是否始终垂直，观察右图两柱对比。',
             takeaway: '一模一样！只要接触面光滑，冻住直杆时小珠只能沿杆滑，侧壁推力永远垂直于虚位移——实功疯狂做功，虚功永远是 0！',
             preset: { modelId: 'model-5-2-1', tab: 'rod', params: { omega: 1.6, frozen: true, deltaS: 0.75 } },
           },
@@ -350,17 +320,15 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
         steps: [
           {
             stepNumber: 1,
-            title: '故意拉宽菱形 (θ = 55°)：偏离平衡会怎样？',
-            predictPrompt: '把铰接菱形故意拉宽到偏离平衡的 $\\theta = 55^\\circ$（平衡角约 $34.7^\\circ$），再试探微调张角 $\\delta\\theta$——猜猜此时重力与外拉力的总虚功还能归零吗？松手后机构能停住吗？',
+            predictPrompt: '保持外拉力 $F = 27.3\\,\\text{N}$（对应的精确平衡角为 $36.0^\\circ$），却把铰接菱形故意拉宽到 $\\theta = 55^\\circ$，再试探微调张角 $\\delta\\theta$——猜猜此时重力与外拉力的总虚功还能归零吗？松手后机构能停住吗？',
             actionLabel: '动手验证：偏离平衡角 (θ=55°)',
             whatToWatch: '拖一下 $\\delta\\theta$ 滑块（正负方向都试试），看右图最右边那根“总虚功”柱子有没有归零。',
-            takeaway: '总虚功 $\\delta W \\neq 0$（拉宽 $\\delta\\theta > 0$ 时 $\\delta W < 0$，反之收窄 $\\delta\\theta < 0$ 时 $\\delta W > 0$），说明机构往收窄方向挪一毫米就会释放能量，松手立刻向平衡角回缩，绝不会停在 $55^\\circ$！',
-            preset: { modelId: 'model-5-2-2', tab: 'rhombus', params: { thetaDeg: 55, loadP: 18, pullF: 26, deltaQ: 0.1 } },
+            takeaway: '总虚功 $\\delta W \\neq 0$（拉宽 $\\delta\\theta > 0$ 时 $\\delta W < 0$，反之收窄 $\\delta\\theta < 0$ 时 $\\delta W > 0$），说明机构往收窄方向挪一毫米就会释放能量，松手立刻向 $36.0^\\circ$ 平衡角回缩，绝不会停在 $55^\\circ$！',
+            preset: { modelId: 'model-5-2-2', tab: 'rhombus', params: { thetaDeg: 55, loadP: 18, pullF: 27.3, deltaQ: 0.1 } },
           },
           {
             stepNumber: 2,
-            title: '锁定平衡构型：正负虚功严丝合缝抵消',
-            predictPrompt: '回到精确平衡角时，重力和外拉力的虚功分别长什么样？',
+            predictPrompt: '回到精确平衡角 $\\theta = 36.0^\\circ$ 时，重力和外拉力的虚功分别长什么样？',
             actionLabel: '动手验证：调至平衡构型',
             whatToWatch: '看右图各个主动力的虚功正负如何刚好抵消，让最右边那根“总虚功”柱子归零变青（$\\delta W = 0.00\\,\\text{J}$）。',
             takeaway: '全过程我们连一根菱形杆内部的拉压力都没算，只写了一行高度变化就秒算出平衡！',
@@ -368,7 +336,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
           },
           {
             stepNumber: 3,
-            title: '偏想知道球面支持力多大？故意“拆掉约束”！',
             predictPrompt: '刚才我们千方百计把支持力消掉了；如果我反过来偏想知道小球对球面的压力多大，怎么把它请回来？',
             actionLabel: '动手验证：用未定乘数 λ 求支持力',
             whatToWatch: '看左图在 $\\theta = 30^\\circ$ 处故意允许沿径向挪开一小段 $\\delta r$，原本垂直的球面支持力红箭立刻做了功 $\\lambda\\,\\delta r$，右图同步标出该角度的支持力大小！',
@@ -396,17 +363,17 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
     quizzes: [
       {
         id: 'q-5-2-1',
-        question: '光滑斜面正被水平向右加速推动，滑块沿斜面滑下。关于斜面支持力 $\\mathbf{N}$ 做功的说法，哪个对？',
-        options: ['支持力既不做实功，也不做虚功', '支持力做实功（不为 0），但虚功恒为 0', '支持力做虚功（不为 0），但实功恒为 0', '因为斜面在动，所以不再是理想约束'],
-        correctIndex: 1,
+        question: '向右下方倾斜的光滑斜面正被水平向右推动，滑块沿斜面滑下。关于斜面支持力 $\\mathbf{N}$ 做功的说法，哪个对？',
+        options: ['支持力既不做实功，也不做虚功', '支持力做虚功（不为 0），但实功恒为 0', '因为斜面在动，所以不再是理想约束', '支持力做实功（不为 0），但虚功恒为 0'],
+        correctIndex: 3,
         explanation: '完全通透！冻住时间（$\\delta t=0$）时 $\\delta\\mathbf{r}$ 沿斜面切向，与 $\\mathbf{N}$ 垂直，所以虚功恒为 0；但真实运动里斜面把滑块一起往右推，故实功 $\\mathbf{N}\\cdot d\\mathbf{r} \\neq 0$。',
       },
       {
         id: 'q-5-2-2',
-        question: '双斜面系统（左倾角 $30^\\circ$、右倾角 $30^\\circ$）用不可伸长轻绳连着质量分别为 $m_1$ 和 $m_2$ 的两光滑滑块，用虚功原理求平衡时要算绳子张力 $T$ 吗？',
-        options: ['必须算，要先隔离两滑块消元', '不用算！绳不可伸长，一端进 $\\delta s$ 另一端退 $\\delta s$，两端张力虚功刚好正负抵消', '只有 $m_1 = m_2$ 时才不用算', '要把张力当主动力写进去'],
-        correctIndex: 1,
-        explanation: '正是费曼黑箱的精髓！不可伸长轻绳属于理想约束，两头拉力做的虚功 $+T\\delta s - T\\delta s \\equiv 0$，直接跳过即可。',
+        question: '光滑双斜面（左倾角 $30^\\circ$、右倾角 $60^\\circ$）上用不可伸长轻绳连着质量分别为 $m_1$ 和 $m_2$ 的两滑块，用虚功原理求平衡条件时要算绳子张力 $T$ 吗？',
+        options: ['不用算！绳不可伸长，一端进 $\\delta s$ 另一端退 $\\delta s$，两端张力虚功刚好正负抵消', '必须算，要先隔离两滑块消元', '只有 $m_1 = m_2$ 时才不用算', '要把张力当主动力写进去'],
+        correctIndex: 0,
+        explanation: '正是费曼黑箱的精髓！不可伸长轻绳属于理想约束，无论倾角与质量如何，两头拉力做的虚功 $+T\\delta s - T\\delta s \\equiv 0$，直接跳过即可。',
       },
     ],
     feynmanTeachBack: {
@@ -433,18 +400,10 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
       ],
       bridgeToSection: '这一幕正是本节 **拉格朗日方程** 的真正威力：不用在旋转圆环里痛苦分解支持力、向心力和科里奥利力，只要站在惯性系写出标量账本 $L = T - V$，套进下方统一公式就能在任意广义坐标下直接吐出运动方程；而且扫一眼“$L$ 里缺了哪个坐标或时间 $t$”，就能一秒白捡守恒量！',
     },
-    plainOneLiner: '拉格朗日方程是一台不挑坐标系的“动力学生成器”：只要写出动能 $T$ 和势能 $V$ 两个标量拼出 $L = T - V$，求一次导直接吐出运动方程，还能靠“看 $L$ 里少了哪个字母”一秒抓出守恒量！',
-    everydayAnalogy: '牛顿力学像在每条崎岖山路上现学一套手势分解重力、向心力和科里奥利力；拉格朗日力学则像只记一笔纯粹的**能量标量账本**——不管你用极坐标、球坐标还是奇形怪状的扭曲坐标，方程形式一字不改！',
-    whyLearnThis: '上一节的虚功原理只能算静止不动；达朗贝尔把惯性力 $-m\\mathbf{a}$ 加进虚功，让整个静力学瞬间活了起来，变成覆盖一切完整动力学系统的拉格朗日方程。',
-    learningGoals: [
-      '从“广义动量变化率 = 广义力”的直觉看懂拉格朗日方程，不再把它当成死公式硬背',
-      '一眼识破对称性与守恒律的秘密：$L$ 里没出现哪个坐标，对应的广义动量就铁定守恒',
-      '像查丹尼斯的积木账本一样，彻底搞懂为什么旋转圆环上 $h$ 严格守恒而 $E = T+V$ 剧烈波动',
-    ],
     formulaAnatomy: {
       title: '把符号还原成画面：它其实就是脱掉坐标系枷锁的 F = ma',
       fullLatex: '\\frac{d}{dt}\\!\\left(\\textcolor{#4F6D9A}{\\frac{\\partial L}{\\partial \\dot{q}_\\alpha}}\\right) - \\textcolor{#0D9488}{\\frac{\\partial L}{\\partial q_\\alpha}} = 0, \\qquad \\textcolor{#D99B26}{L = T - V}',
-      oneLineSummary: '左边是“广义动量的变化率”（升级版 $dp/dt$），把右边移过去就是“广义推力”（升级版 $F$）。',
+      oneLineSummary: '左边是“广义动量的变化率”（升级版 $dp/dt$），把右边移过去就是“广义力（含几何惯性项）”。',
       parts: [
         {
           latex: 'L = T - V',
@@ -462,9 +421,9 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
         {
           latex: '\\frac{\\partial L}{\\partial q_\\alpha}',
           color: '#0D9488',
-          label: '广义驱动力',
-          plainMeaning: '系统在 $q_\\alpha$ 方向感受到的净推力。如果 $L$ 压根不依赖 $q_\\alpha$（平移或旋转对称），此项瞬间归零 → $p_\\alpha$ 守恒！',
-          newtonAnalogy: '退化到 1D 保守场就是 $F = -dV/dx$',
+          label: '广义力（含几何惯性项）',
+          plainMeaning: '合写了保守力 $-\\frac{\\partial V}{\\partial q_\\alpha}$ 与弯曲坐标下的几何惯性项 $+\\frac{\\partial T}{\\partial q_\\alpha}$（如极坐标离心项）。若 $L$ 压根不依赖 $q_\\alpha$（平移或旋转对称），此项归零 → $p_\\alpha$ 守恒！',
+          newtonAnalogy: '直角坐标保守场下退化为 $F = -dV/dx$',
         },
       ],
     },
@@ -475,16 +434,14 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
         steps: [
           {
             stepNumber: 1,
-            title: '可动斜面：不解方程直接“捡”守恒量',
             predictPrompt: '滑块从光滑斜面滑下时，斜面会被反推着往左退——滑块和斜面各自水平动量都在剧烈变，为什么总动量像拿尺子画出来一样平？',
             actionLabel: '动手验证：打开可动斜面',
-            whatToWatch: '盯着右图：蓝线（斜面动量）和青线（滑块动量）一正一负反向拉扯，再看顶部那条金色总动量 $p_X$。',
+            whatToWatch: '盯着右图：蓝线（斜面动量）和青线（滑块动量）一正一负反向拉扯，再看水平拉直的金色总动量 $p_X$。',
             takeaway: '把整个桌面左右平移 1 米，物理规律一模一样，所以 $L$ 里根本不出现斜面位置 $X$！这种“空间平移对称”立刻免费送你一条守恒律：$p_X = \\text{const}$。',
             preset: { modelId: 'model-5-3-1', tab: 'wedge', params: { massRatio: 2.0, wedgeAlphaDeg: 35, initVx: 0.4 } },
           },
           {
             stepNumber: 2,
-            title: '丹尼斯的积木丢了吗？旋转圆环 h vs E',
             predictPrompt: '光滑竖直圆环被电机带着匀速转动——猜猜小珠滑动时，红线（机械能 $E=T+V$）和金线（广义能量 $h$）哪条是水平直线，哪条会上下起伏？',
             actionLabel: '动手验证：旋转圆环 h vs E',
             whatToWatch: '盯着右图实时曲线！观察红线 $E$ 为什么随小珠高度起起伏伏，而金线 $h$ 却纹丝不动。',
@@ -493,7 +450,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
           },
           {
             stepNumber: 3,
-            title: '把转速 ω 越拧越快：最低点突然“翻脸”！',
             predictPrompt: '圆环不转时，小珠最安稳地待在最底部 $\\theta=0$。猜猜如果你把圆环越转越快，超过临界转速 $\\omega_c = \\sqrt{g/R} \\approx 3.13$ 时，小珠还能安稳待在最底部吗？',
             actionLabel: '动手验证：跨过 ωc 看势能分岔',
             whatToWatch: '把 $\\omega$ 在 2.0 和 4.5 之间来回拖，盯着右图 $\\theta=0$ 处曲线怎样从“凹谷底”突然鼓成“凸山顶”，两侧裂出两个新的绿色稳定坑！',
@@ -508,10 +464,9 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
         steps: [
           {
             stepNumber: 1,
-            title: '锤子只打左杆，右杆会怎么甩？',
             predictPrompt: '两根铰接细杆静止在光滑桌面，锤子只敲左杆端点 A（根本没碰到右杆 BC）——猜猜敲下去的瞬间，右杆是跟着往同一方向转，还是朝反方向弹开？',
             actionLabel: '动手验证：在 A 端施加水平向左冲击',
-            whatToWatch: '点击触发冲击，看两根杆瞬间怎么甩动，再看右图柱状图里 $\\omega_1^+$ 与 $\\omega_2^+$ 的正负号！',
+            whatToWatch: '点击「施加瞬时冲击」，看两根杆瞬间怎么甩动，再看右图柱状图里 $\\omega_1^+$ 与 $\\omega_2^+$ 的正负号！',
             takeaway: '左杆逆时针甩动（$\\omega_1^+ = +7.64\\,\\text{rad/s}$），没被锤子碰到的右杆居然顺时针反向弹开了（$\\omega_2^+ = -2.55\\,\\text{rad/s}$）！我们连铰链 B 那一瞬间有多大撞击力都没求，冲击拉格朗日方程 $\\Delta p = Q^*$ 靠动能交叉项直接把速度跃变算出来了。',
             preset: { modelId: 'model-5-3-2', params: { alphaDeg: 90, impulseAngleDeg: 180, impulseMag: 3.0, trigger: true } },
           },
@@ -526,26 +481,26 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
         '**先扫一眼对称性白捡守恒量**：$L$ 里缺了哪个 $q$？立刻写 $p_q = \\text{const}$；$L$ 里没显含 $t$？立刻写 $h = \\text{const}$！',
         '**套入求导机器**：算 $\\frac{\\partial L}{\\partial \\dot{q}}$，再对 $t$ 求导，减去 $\\frac{\\partial L}{\\partial q} = 0$，方程直接到手。',
       ],
-      limitSanityCheck: '费曼极限自检：推出可动斜面加速度后，把斜面质量 $M \\to \\infty$（变成焊死在地面上的固定斜面），看看你的公式是不是立刻退化成高中熟悉的 $a = g\\sin\\alpha$！若退化不回去，肯定漏了交叉项或正负号。',
+      limitSanityCheck: '费曼极限自检：推出可动斜面加速度后，把斜面质量 $M \\to \\infty$（变成焊死在地面上的固定斜面），看看你的公式是不是立刻退化成 $\\ddot{X} \\to 0$ 与高中熟悉的沿斜面加速度 $\\ddot{s} \\to g\\sin\\alpha$！若退化不回去，肯定漏了交叉项或正负号。',
       pitfallWarning: '90% 的失手都发生在第 2 步：圆环在转、斜面在滑时，**动能里的速度必须是相对静止地面的绝对速度**（别漏了牵连速度 $R\\omega\\sin\\theta$ 或 $\\dot{X}$）！',
     },
     feynmanDeepDive: {
       question: '拉格朗日量永远都等于“动能减势能 ($T - V$)”吗？有没有例外？',
-      answer: '非常敏锐！费曼在《讲义》第二卷第 19 章特地敲过黑板：**$L = T - V$ 只是非相对论低速世界的特例！** 如果粒子高速飞驰接近光速，拉格朗日量不再是 $T - V$，而是 $L = -m_0 c^2\\sqrt{1 - v^2/c^2} - q(\\varphi - \\mathbf{v}\\cdot\\mathbf{A})$——第一项甚至不是相对论动能！费曼幽默地说：在更深层的物理里，并没有一条天条规定 $L$ 必须长成 $T-V$；物理学家靠试错、对称性和实验检验，去寻找那个能正确生出自然界运动方程的拉格朗日量。',
+      answer: '非常敏锐！费曼在《讲义》第二卷第 19 章特地敲过黑板：**$L = T - V$ 只是非相对论低速世界的特例！** 如果粒子高速飞驰接近光速，拉格朗日量不再是 $T - V$，而是 $L = -m_0 c^2\\sqrt{1 - v^2/c^2} - e(\\varphi - \\mathbf{v}\\cdot\\mathbf{A})$——第一项甚至不是相对论动能！费曼幽默地说：在更深层的物理里，并没有一条天条规定 $L$ 必须长成 $T-V$；物理学家靠试错、对称性和实验检验，去寻找那个能正确生出自然界运动方程的拉格朗日量。',
     },
     quizzes: [
       {
         id: 'q-5-3-1',
         question: '一个系统的拉格朗日量是 $L = \\frac{1}{2}m(\\dot{r}^2 + r^2\\dot{\\phi}^2) - V(r)$，不用解方程，你能一眼看出什么量一定守恒？',
-        options: ['径向动量 $p_r = m\\dot{r}$ 守恒', '因为 $L$ 不含角度 $\\phi$（旋转对称），广义角动量 $p_\\phi = mr^2\\dot{\\phi}$ 严格守恒', '因为 $L$ 不含 $r$，位置守恒', '看不出任何守恒量'],
-        correctIndex: 1,
+        options: ['径向动量 $p_r = m\\dot{r}$ 守恒', '因为 $L$ 不含 $r$，位置守恒', '看不出任何守恒量', '因为 $L$ 不含角度 $\\phi$（旋转对称），广义角动量 $p_\\phi = mr^2\\dot{\\phi}$ 严格守恒'],
+        correctIndex: 3,
         explanation: '漂亮！把系统整体转一个角度 $\\phi$，$L$ 纹丝不动（旋转对称性），于是 $\\frac{\\partial L}{\\partial \\phi} = 0$ 直接送你角动量守恒！',
       },
       {
         id: 'q-5-3-2',
         question: '小珠在绕竖直轴匀速旋转的光滑圆环上滑动，为什么它的机械能 $E = T + V$ 不守恒，而广义能量 $h$ 守恒？',
-        options: ['因为圆环存在隐形摩擦', '因为电机通过非定常约束反力持续做实功让 $E$ 波动；但 $L$ 不显含时间 $t$，故雅可比积分 $h$ 严格守恒', '只有转速很快时 $E$ 才不守恒', '其实 $E$ 和 $h$ 都守恒'],
-        correctIndex: 1,
+        options: ['因为电机通过非定常约束反力持续做实功让 $E$ 波动；但 $L$ 不显含时间 $t$，故雅可比积分 $h$ 严格守恒', '因为圆环存在隐形摩擦', '只有转速很快时 $E$ 才不守恒', '其实 $E$ 和 $h$ 都守恒'],
+        correctIndex: 0,
         explanation: '完美区分了“积木有没有进出房间”！非定常约束反力做实功导致 $E$ 增减，而 $\\partial L/\\partial t = 0$ 保证了广义能量 $h = T_2 - T_0 + V$ 纹丝不动。',
       },
     ],
@@ -573,14 +528,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
       ],
       bridgeToSection: '这就是本节 **小振动与简正坐标** 的核心威力：无论多少个耦合振子（双摆、桥梁、$\\text{CO}_2$ 分子）晃得多眼花缭乱，只要在稳定势能谷底附近展开成二次型，解出下方久期方程 $\\det(V - \\omega^2 T) = 0$，就能把纠缠的复杂运动彻底拆成一组互不打架的独立“纯音符” $Q_k$！',
     },
-    plainOneLiner: '任何复杂的微弱摇晃（耦合摆、桥梁振动、$\\text{CO}_2$ 分子伸缩），本质上都是几个互不干扰的“纯音符（简正模式）”叠加出来的和弦！',
-    everydayAnalogy: '同时按下钢琴的 Do 和 Re 两个键，示波器上的声波会一鼓一瘪地周期起伏（拍频）；但耳朵听得出，背后根本没有谁在给谁传球，只是两个频率靠得很近的纯音符自己安安静静地按恒定振幅振动，一叠加就一会儿互相增强、一会儿互相抵消！',
-    whyLearnThis: '非线性拉格朗日方程（比如大角度双摆）经常会陷入无法解析求解的混沌。但在工程、声学和分子物理里，绝大多数系统都在稳定谷底附近做微小摇晃——只要把势能近似成二次抛物碗，无论多少个自由度，都能彻底拆解干净！',
-    learningGoals: [
-      '用 3D 地形直觉一眼看穿平衡稳不稳定：碗底（正定）稳、山顶（负定）倒、马鞍面（不定）从侧沟滑飞',
-      '亲眼看透耦合双摆“能量传球（拍频）”只是两个纯简正模式 $Q_1, Q_2$ 的线性叠加',
-      '理解久期方程 $\\det(V_{\\alpha\\beta} - \\omega^2 T_{\\alpha\\beta}) = 0$ 算出的本征频率，就是系统天生偏爱的几个共振音调',
-    ],
     formulaAnatomy: {
       title: '把符号还原成画面：把纠缠的振子拆成独立纯音符',
       fullLatex: '\\det\\!\\big(\\textcolor{#4F6D9A}{V_{\\alpha\\beta}} - \\textcolor{#D99B26}{\\omega^2}\\,\\textcolor{#0D9488}{T_{\\alpha\\beta}}\\big) = 0 \\quad\\Longrightarrow\\quad L = \\frac{1}{2}\\sum_{k=1}^s \\big(\\dot{Q}_k^2 - \\textcolor{#D99B26}{\\omega_k^2} Q_k^2\\big)',
@@ -615,7 +562,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
         steps: [
           {
             stepNumber: 1,
-            title: '椭圆形碗底（正定）：四面都是上坡',
             predictPrompt: '小球放在椭圆形碗底，无论朝哪个方向轻轻一推，它能跑出这个碗吗？',
             actionLabel: '动手验证：查看稳定椭圆盆',
             whatToWatch: '观察左图 3D 碗面与右图闭合的等势椭圆圈，以及下方海森行列式 $\\det(V) > 0$。',
@@ -624,7 +570,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
           },
           {
             stepNumber: 2,
-            title: '马鞍面（不定）：从正面看明明像谷底！',
             predictPrompt: '如果只沿着 $q_1$ 方向检查，发现二阶导 $V_{11} > 0$（往上弯的谷底），你敢断定原点是稳定的吗？',
             actionLabel: '动手验证：切到 3D 马鞍面',
             whatToWatch: '看左图：沿着 $q_1$ 确实是谷底，可转个视角沿 $q_2$ 却是陡峭下坡！看小球怎么先滑近原点、随即顺着下坡一路飞走。',
@@ -639,7 +584,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
         steps: [
           {
             stepNumber: 1,
-            title: '先让两摆朝同一边拉开：对称纯音 Q₁',
             predictPrompt: '把两个一样的单摆朝**同一边**拉开同样角度再松手，猜猜中间那根弹簧会拉伸还是压缩？频率会比单个单摆快吗？',
             actionLabel: '动手验证：激发纯对称模式',
             whatToWatch: '看左上角双摆之间弹簧的长度变没变，再看右下角频谱图亮起了几根竖线。',
@@ -648,7 +592,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
           },
           {
             stepNumber: 2,
-            title: '把两摆反向对称拉开：反对称纯音 Q₂',
             predictPrompt: '如果把两摆像照镜子一样**反向拉开**再松手，中间弹簧会被狠狠拉扯——猜猜它振得比刚才快还是慢？',
             actionLabel: '动手验证：激发纯反对称模式',
             whatToWatch: '对比摆动节奏与右下角红色谱线 $\\omega_2$ 的位置，试着拖动弹簧刚度 $k\'$ 看两根谱线怎么分开。',
@@ -657,7 +600,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
           },
           {
             stepNumber: 3,
-            title: '只拉左摆松手：揭晓“诡异传球”的真相！',
             predictPrompt: '只拉开左摆、右摆不动再松手：左下角左右两摆在拼命互相“传球”，猜猜右上角的简正坐标 $Q_1(t), Q_2(t)$ 也在互相传球吗？',
             actionLabel: '动手验证：观察弱耦合拍频',
             whatToWatch: '同时盯住左下角（蓝绿波形一涨一落像传球）和右上角（金红波形 $Q_1, Q_2$ 的振幅变没变）！',
@@ -673,7 +615,7 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
         '先解 $\\frac{\\partial V}{\\partial q_\\alpha} = 0$ 找到静止谷底 $q_0$，把坐标原点挪到谷底（设微小偏离 $\\eta_\\alpha = q_\\alpha - q_{0\\alpha}$）。',
         '保留到二次项写出 $T \\approx \\frac{1}{2}\\sum T_{\\alpha\\beta}\\dot{\\eta}_\\alpha\\dot{\\eta}_\\beta$ 与 $V \\approx \\frac{1}{2}\\sum V_{\\alpha\\beta}\\eta_\\alpha\\eta_\\beta$，读出对称矩阵 $T$、$V$。',
         '解久期方程 $\\det(V - \\omega^2 T) = 0$，拿出一组本征频率 $\\omega_1, \\omega_2, \\dots$。',
-        '把每个 $\\omega_k^2$ 代回 $(V - \\omega_k^2 T)\\mathbf{a}^{(k)} = 0$，算出各振子的振幅比，你就看到了每种纯音符的“摆动姿势”！',
+        '把每个 $\\omega_k^2$ 代回 $(V - \\omega_k^2 T)\\mathbf{A}^{(k)} = 0$，算出各振子的振幅比，你就看到了每种纯音符的“摆动姿势”！',
       ],
       limitSanityCheck: '费曼极限自检：把耦合弹簧劲度系数设成 $k\' \\to 0$（剪断耦合弹簧），看看你算出的两个本征频率是不是都乖乖退回单个独立振子的频率！同时检查有没有漏掉零频平动模（如 $\\text{CO}_2$ 自由分子）。',
       pitfallWarning: '写对称矩阵时最容易差一个 2 倍：因为标准二次型外面已有 $\\frac{1}{2}$，展开后为 $V = \\frac{1}{2}V_{11}x_1^2 + V_{12}x_1x_2 + \\frac{1}{2}V_{22}x_2^2$——所以若 $V$ 中直接出现 $-k\' x_1 x_2$，非对角元就是 $V_{12} = V_{21} = \\frac{\\partial^2 V}{\\partial x_1\\partial x_2} = -k\'$（别多除一次 2）；只有先提出公因子 $\\frac{1}{2}$ 后，括号里的交叉项系数才平分给 $V_{12}$ 与 $V_{21}$！',
@@ -722,14 +664,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
       ],
       bridgeToSection: '下面我们就从最直观的几何切线画面拆解**勒让德变换**（看懂下方 $H = p\\dot{q} - L$ 为什么长这样），再亲自在单摆与双势阱的**相空间水流图**上点击撒点，感受这种全局视角有多锋利！',
     },
-    plainOneLiner: '把“位置 + 速度”换成“位置 + 动量”，二阶方程秒变极其对称的一阶流速公式，从此所有可能的运动都能画在一张永不相交的“相空间水流地图”里！',
-    everydayAnalogy: '想象看气象台的台风风场图：每个点 $(q, p)$ 上都画好了一支小箭头，标明此刻流向哪里。因为自然界有确定性，水流线**绝不会交叉**——你只需往图上扔一粒沙子，顺着箭头漂下去就是它的全部宿命！',
-    whyLearnThis: '表面上只是换了个变量，背后却藏着近代物理的通行证：相空间流保持“面积不可压缩”（刘维尔定理，统计力学的基石）；到了量子力学，薛定谔方程直接吃进的正是哈密顿量 $\\hat{H}(q, p)$，根本不认拉格朗日速度 $\\dot{q}$！',
-    learningGoals: [
-      '用“切线斜率 $p$ 和纵轴截距 $-H$”的几何画面，一次看透抽象的勒让德变换',
-      '掌握从 $L(q,\\dot{q})$ 构造 $H(q, p)$ 的核心铁律：彻底消掉所有速度 $\\dot{q}$',
-      '学会像读地形图一样读相图：稳定中心、不稳定鞍点、以及隔开两种命运的金色分界线',
-    ],
     formulaAnatomy: {
       title: '把符号还原成画面：相空间的对称水流箭头',
       fullLatex: '\\textcolor{#D99B26}{H(q,p)} = \\textcolor{#0D9488}{p}\\dot{q} - \\textcolor{#4F6D9A}{L}, \\qquad \\dot{q} = \\textcolor{#4F6D9A}{+\\frac{\\partial H}{\\partial p}}, \\quad \\dot{p} = \\textcolor{#E11D48}{-\\frac{\\partial H}{\\partial q}}',
@@ -762,7 +696,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
         steps: [
           {
             stepNumber: 1,
-            title: '切线斜率 p 与纵轴金色截距 −H',
             predictPrompt: '一条凸抛物线通常用“横坐标 $\\dot{q}$ 对应的点”来描述；如果我不报点的坐标，而是报出“每一条切线的斜率 $p$ 和纵轴截距 $-H$”，你能把原曲线 100% 复原吗？',
             actionLabel: '动手验证：拖动速度观察切线截距',
             whatToWatch: '看左图黑色切线的斜率 $p$ 和纵轴上那段金色截距线段，对比右图曲线上同步移动的对应点！',
@@ -771,7 +704,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
           },
           {
             stepNumber: 2,
-            title: '试一试相对论粒子：直觉依然精准命中！',
             predictPrompt: '把粒子加速到接近光速 $c = 1$ 时，$L = -\\sqrt{1-\\dot{q}^2}$ 的切线会越来越陡——猜猜右图对偶曲线会长成什么经典形状？',
             actionLabel: '动手验证：切换相对论粒子',
             whatToWatch: '拖动速度逼近 1，看左图切线陡直冲天，同时看右图自动画出的能量-动量关系曲线！',
@@ -786,16 +718,14 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
         steps: [
           {
             stepNumber: 1,
-            title: '能量较低 (E < 2)：被困在金色“鱼眼”里',
             predictPrompt: '单摆在最低点轻轻推一下，它在真实空间里左右往复摆动——猜猜在 $(q, p)$ 相空间地图上，它会画出什么形状？',
             actionLabel: '动手验证：投放低能摆动相点',
             whatToWatch: '看右图相点在金色“鱼眼分界线”内部画出的轨迹，对应左图单摆的动作。',
-            takeaway: '闭合的圆环！相空间里的闭合圈就是物理世界的周期往复振荡——位置和动量周而复始回到原点。',
+            takeaway: '闭合的圆环！相空间里的闭合圈就是物理世界的周期往复振荡——位置和动量周而复始回到初始出发点 $(q_0, p_0)$。',
             preset: { modelId: 'model-5-5-2', tab: 'pendulum', params: { q0: 1.4, p0: 0.3 } },
           },
           {
             stepNumber: 2,
-            title: '狠推一把跨过金色分界线 (E > 2)！',
             predictPrompt: '给单摆一个更大的初始动量让它翻过最高点不停绕圈——此时它在右图相空间里还会画闭合圈吗？',
             actionLabel: '动手验证：冲破分界线整周翻转',
             whatToWatch: '看相点如何跳出金色鱼眼、沿着上方波浪线一路向右奔跑！你还可以直接点击/轻触右图任意位置，自己撒几个新相点对比。',
@@ -804,7 +734,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
           },
           {
             stepNumber: 3,
-            title: '双势阱（8 字形分界线）：不用解方程看懂跃迁',
             predictPrompt: '两座低谷中间隔着一座小山包（原点鞍点）——猜猜能量略低于山顶 vs 略高于山顶，相图会分成哪两类轨迹？',
             actionLabel: '动手验证：切到 Duffing 双势阱',
             whatToWatch: '在右图“8 字形”圈内和圈外分别点一下撒点，看左图小球怎么被困在单坑或翻越山包来回穿梭。',
@@ -826,21 +755,31 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
     },
     feynmanDeepDive: {
       question: '是不是任意拉格朗日量 $L(q,\\dot{q})$ 都能顺利做勒让德变换换成 $H(q,p)$？以及哈密顿量 $H$ 永远等于总机械能 $E = T + V$ 吗？',
-      answer: '两个极其关键的底层边界！① **并非总能直接反解**：把 $\\dot{q}$ 反解为 $(q, p)$ 要求海森矩阵 $\\det\\!\\left(\\frac{\\partial^2 L}{\\partial\\dot{q}_\\alpha\\partial\\dot{q}_\\beta}\\right) \\neq 0$（几何上要求曲线严格凸，没有笔直段）；一旦行列式为 0（比如电磁场标势 $A_0$ 的时间导数压根不出现在 $L$ 里），就会得到**奇异拉氏量**，需要用到近代场论中著名的“狄拉克约束哈密顿理论”。② **$H$ 并非永远等于 $E = T + V$**：只有定常理想约束且势能不含速度时，$H = T + V$；像 §5.3 的匀速旋转圆环，约束非定常，$H = h = T_2 - T_0 + V$ 严格守恒（因为 $\\partial H/\\partial t = 0$），但它与剧烈波动的机械能 $E = T_2 + T_0 + V$ 并不相等！',
+      answer: '两个极其关键的底层边界！① **并非总能直接反解**：局部反解 $\\dot{q}(q, p)$ 要求速度海森矩阵非奇异 $\\det\\!\\left(\\frac{\\partial^2 L}{\\partial\\dot{q}_\\alpha\\partial\\dot{q}_\\beta}\\right) \\neq 0$（进一步要求矩阵正定即 $L(\\dot{q})$ 严格凸，才能保证全局唯一可逆）；一旦行列式为 0（比如电磁场标势 $\\varphi$，即四维势分量 $A_0$ 的时间导数压根不出现在 $L$ 里），就会得到**奇异拉氏量**，需要用到近代场论中著名的“狄拉克约束哈密顿理论”。② **$H$ 并非永远等于 $E = T + V$**：只有定常理想约束且选用不含时坐标变换、势能不含速度（或静磁场）时才有 $H = T + V$；像 §5.3 的匀速旋转圆环，约束非定常，$H = h = T_2 - T_0 + V$ 严格守恒（因为 $\\partial H/\\partial t = 0$），但它与剧烈波动的机械能 $E = T_2 + T_0 + V$ 并不相等！',
     },
     quizzes: [
       {
         id: 'q-5-5-1',
         question: '在单摆相空间 $(q, p)$ 中，最低点 $(0, 0)$ 与倒立最高点 $(\\pi, 0)$ 分别对应哪种不动点？',
-        options: ['都是稳定中心', '最低点是稳定中心（周围闭合打转），倒立最高点是不稳定鞍点（一偏就倒）', '最低点是鞍点，最高点是中心', '都不是不动点'],
-        correctIndex: 1,
+        options: [
+          '都是稳定中心',
+          '最低点是鞍点，最高点是中心',
+          '最低点是稳定中心（周围闭合打转），倒立最高点是不稳定鞍点（一偏就倒）',
+          '都不是不动点',
+        ],
+        correctIndex: 2,
         explanation: '画面感极佳！垂在下方 $(0,0)$ 轻推只在旁边画椭圆（中心）；倒立在顶点 $(\\pi,0)$ 哪怕偏一丁点就会沿分界线倒下（鞍点）。',
       },
       {
         id: 'q-5-5-2',
         question: '写出哈密顿量 $H(q, p)$ 准备套正则方程之前，下面哪一步绝对不能省？',
-        options: ['必须把 $H$ 里的所有广义速度 $\\dot{q}$ 彻底消去，改写成 $(q, p)$ 的函数', '必须令 $H = 0$', '必须把坐标 $q$ 消掉', '必须先求出 $q(t)$ 的解析解'],
-        correctIndex: 0,
+        options: [
+          '必须令 $H = 0$',
+          '必须把坐标 $q$ 消掉',
+          '必须先求出 $q(t)$ 的解析解',
+          '必须把 $H$ 里的所有广义速度 $\\dot{q}$ 彻底消去，改写成 $(q, p)$ 的函数',
+        ],
+        correctIndex: 3,
         explanation: '抓得极准！正则方程里的偏导是固定 $p$ 对 $q$ 求导、固定 $q$ 对 $p$ 求导，所以表达式里只能留 $(q, p, t)$。',
       },
     ],
@@ -868,24 +807,16 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
       ],
       bridgeToSection: '这套把“解微分方程”升级成“算代数括号”的工具，就是本节的**泊松括号与泊松定理**——下面先用平行四边形面积看穿公式，再在 3D 中心力场里亲眼验证 $\\{L_x, L_y\\} = L_z$ 如何把三维轨道锁死在同一平面；它也是狄拉克把经典力学翻译成量子对易子 $[\\hat{q}, \\hat{p}] = i\\hbar$ 的直接桥梁。',
     },
-    plainOneLiner: '泊松括号是一台“守恒量探测器”：把任意不显含时间的物理量 $f$ 和能量 $H$ 丢进去算一下面积 $\\{f, H\\}$——面积压扁成 0，就说明 $f$ 的等值线和相流处处贴合，$f$ 永远守恒！',
-    everydayAnalogy: '想象你在山腰沿着一条“海拔不变”的小路（$H = E$）散步。如果另一套等温线（$f = C$）和你脚下的小路**处处相切重合**，你走一辈子体温计读数都不会变（$\\{f, H\\} = 0$）；如果两套线**斜着交叉穿过**，你每走一步温度就在变，交叉张成的平行四边形面积越大，变化越剧烈！',
-    whyLearnThis: '泊松括号把繁琐的微分方程变成了一套优雅的代数法则，直接揭示了力学系统的对称性群结构。最令人震撼的是，后来狄拉克发现：只要把经典泊松括号 $\\{f, g\\}$ 替换成量子对易子 $\\frac{1}{i\\hbar}[\\hat{f}, \\hat{g}]$，整个经典力学就瞬间跃迁成了量子力学！',
-    learningGoals: [
-      '用“二维相空间里 $\\nabla f$ 与 $\\nabla H$ 张成的有向平行四边形面积”一眼看懂泊松括号',
-      '掌握守恒判决黄金标准：不显含时间的物理量 $f$ 守恒 $\\iff \\{f, H\\} = 0$',
-      '亲眼体验泊松定理“知二推三”：$\\{L_x, L_y\\} = L_z$ 怎么把三维轨道死死钉在一个平面里',
-    ],
     formulaAnatomy: {
       title: '把符号还原成画面：两个梯度张成的有向面积',
       fullLatex: '\\frac{df}{dt} = \\frac{\\partial f}{\\partial t} + \\textcolor{#D99B26}{\\{f, H\\}}, \\qquad \\textcolor{#D99B26}{\\{f, H\\}} = \\sum_\\alpha \\left(\\textcolor{#0D9488}{\\frac{\\partial f}{\\partial q_\\alpha}}\\textcolor{#4F6D9A}{\\frac{\\partial H}{\\partial p_\\alpha}} - \\textcolor{#0D9488}{\\frac{\\partial f}{\\partial p_\\alpha}}\\textcolor{#4F6D9A}{\\frac{\\partial H}{\\partial q_\\alpha}}\\right)',
-      oneLineSummary: '对二维相空间，括号右边恰好就是两个梯度矢量 $\\nabla f$ 和 $\\nabla H$ 叉乘出的有向平行四边形面积！',
+      oneLineSummary: '对二维相平面（$s=1$），括号右边恰好就是两个梯度矢量 $\\nabla f$ 和 $\\nabla H$ 叉积的垂直分量（有向平行四边形面积）！',
       parts: [
         {
-          latex: '\\nabla f \\times \\nabla H',
+          latex: '(\\nabla f \\times \\nabla H)_z',
           color: '#D99B26',
-          label: '有向平行四边形面积',
-          plainMeaning: '若 $\\nabla f \\parallel \\nabla H$（两条等值线处处相切），平行四边形彻底压扁面积归零 → $\\{f,H\\}=0$；对不显含时间的物理量 $f$，这就意味着 $df/dt = 0$ 严格守恒！',
+          label: '二维有向平行四边形面积',
+          plainMeaning: '在二维相平面中，若 $\\nabla f \\parallel \\nabla H$（两条等值线处处相切），平行四边形彻底压扁面积归零 → $\\{f,H\\}=0$；对不显含时间的物理量 $f$，这就意味着 $df/dt = 0$ 严格守恒！',
         },
         {
           latex: '\\{f, g\\} = -\\{g, f\\}',
@@ -908,7 +839,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
         steps: [
           {
             stepNumber: 1,
-            title: '先看非守恒量 f = q：等值线正面相交',
             predictPrompt: '对谐振子而言，位置 $q$ 显然一直在变（不守恒）——猜猜左图里 $q$ 的等值线和能量椭圆 $H$ 是平行相切，还是交叉穿过？',
             actionLabel: '动手验证：看 f = q 撑起的面积',
             whatToWatch: '看左图绿色竖线 $f=q$ 与蓝色能量椭圆相交，两个梯度箭头撑起一块晃动的金色/红色平行四边形；右图 $f(t)$ 上下剧烈震荡。',
@@ -917,7 +847,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
           },
           {
             stepNumber: 2,
-            title: '把平行四边形一瞬间“压扁归零”！',
             predictPrompt: '取 $f = \\frac{1}{2}(q^2 + p^2)$（同心圆），当振子频率 $\\omega = 1.0$ 时，猜猜它和蓝色等能线重合瞬间，那块面积和右图波形会发生什么？',
             actionLabel: '动手验证：见证面积压扁归零',
             whatToWatch: '先看 $\\omega = 1.0$ 时平行四边形面积瞬间压成 0.000、右图拉成笔直水平线；再故意把 $\\omega$ 滑块拖离 1.0，看面积怎么立刻鼓起、守恒怎么瞬间破灭！',
@@ -926,7 +855,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
           },
           {
             stepNumber: 3,
-            title: '3D 中心力场：体验泊松定理“知二推三”',
             predictPrompt: '卫星绕太阳飞椭圆轨道，到太阳的距离 $r(t)$ 时远时近；如果已知 $L_x$ 和 $L_y$ 守恒，轨道还能在三维空间里扭来扭去吗？',
             actionLabel: '动手验证：3D 角动量泊松定理',
             whatToWatch: '旋转 3D 轨道（手机/平板先点右上角开启 3D 旋转），对比右图虚线 $r(t)$ 的剧烈波动和 $L_x, L_y, L_z = \\{L_x, L_y\\}$ 三条绝对水平直线。',
@@ -961,14 +889,14 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
       {
         id: 'q-5-6-2',
         question: '已知两个守恒量 $L_x$ 与 $L_y$，用泊松定理能直接“免费生成”哪个新守恒量？',
-        options: ['$L_x + t$', '它们的泊松括号 $\\{L_x, L_y\\} = L_z$', '坐标 $x$', '动量 $p_x$'],
-        correctIndex: 1,
+        options: ['$L_x + t$', '坐标 $x$', '它们的泊松括号 $\\{L_x, L_y\\} = L_z$', '动量 $p_x$'],
+        correctIndex: 2,
         explanation: '正是如此！泊松定理保证任意两个运动积分的泊松括号仍是运动积分，而 $\\{L_x, L_y\\} = L_z$，直接白捡第三分量守恒！',
       },
     ],
     feynmanTeachBack: {
       prompt: '试着不写偏导公式，只用“地形等高线”的比喻，用两句话向朋友讲明白：在自治系统里，为什么不显含时间的物理量 $f$ 只要满足 $\\{f, H\\} = 0$ 就永远守恒？',
-      keyInsight: '自治系统中粒子在相空间里永远沿着等能线 $H = E$ 流动。$\\{f, H\\}$ 衡量的是 $f$ 的等值线和 $H$ 的等能线交叉得有多斜（二维相平面中即梯度张成的有向面积）；当不显含时间的 $f$ 满足 $\\{f, H\\} = 0$ 时，两套线处处相切重合，粒子顺着 $H$ 相流走一辈子也跨不出同一条 $f$ 等值面，所以 $f$ 永远不变！',
+      keyInsight: '自治系统中粒子在相空间里永远沿着等能面 $H = E$ 流动。二维相平面中，$\\{f, H\\}$ 衡量的是 $f$ 的等值线和 $H$ 的等能线交叉得有多斜（梯度张成的有向面积）；当不显含时间的 $f$ 满足 $\\{f, H\\} = 0$ 时，哈密顿相流处处相切于 $f$ 的等值面（二维中两套等值线处处相切），粒子顺着相流走一辈子也跨不出同一条 $f$ 等值面，所以 $f$ 永远不变！',
     },
   },
 
@@ -990,14 +918,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
       ],
       bridgeToSection: '而在经典力学内部，只要要求整条路径的一阶变分为零（$\\delta S = 0$），就能一步反推出前面学过的全部拉格朗日方程与哈密顿方程。下面先看清下方泛函与变分符号，再亲手在时空图上**拖拽路径挑战大自然**，并点亮费曼的**量子相位箭头**亲眼验证刚才的答案！',
     },
-    plainOneLiner: '自然界在全局时空里玩着一场精妙的拔河：在连接固定起止时空点的一切假想路径中，真实路径永远让作用量 $S = \\int_{t_1}^{t_2}(T - V)\\,dt$ 的一阶变分为零（$\\delta S = 0$）！',
-    everydayAnalogy: '先想费曼的“开车上学”（无势能 $V=0$）：10 分钟开 10 公里，平均速度定死了；你一脚油门一脚刹车折腾半天，因为“平方的平均总大于平均的平方”，动能账单 $\\int \\frac{1}{2}m\\dot{x}^2 dt$ 一定比匀速直线高！再加进重力（$-mgx$）：往上爬能赚到负势能优惠，但爬太高起跳速度太猛动能账单又会暴涨——真实抛物线就是把两笔账压到最低的黄金折中！',
-    whyLearnThis: '前六节都是“盯着此刻算下一微秒”的微分视角；哈密顿原理把整部经典力学拉升到**全局时空的一句话**：$\\delta S = 0$。不仅拉格朗日方程和哈密顿正则方程都能从它一步导出，连爱因斯坦广义相对论和现代量子场论也都写成了 $\\delta S = 0$！',
-    learningGoals: [
-      '亲手在时空图上**拖拽路径节点**挑战大自然，亲眼验证不管你怎么折腾都赢不了真实路径',
-      '用费曼的“局部小凸起 (Blip $\\eta$)”直观秒懂变分基本引理，再也不怕分部积分推导',
-      '打开“费曼量子相位箭头 $e^{iS/\\hbar}$”，亲眼看懂粒子到底是怎么“嗅探”周围路径选出 $\\delta S = 0$ 的！',
-    ],
     formulaAnatomy: {
       title: '把符号还原成画面：给整条历史路径打分',
       fullLatex: '\\delta \\textcolor{#D99B26}{S} = \\delta \\int_{t_1}^{t_2} \\big(\\textcolor{#0D9488}{T} - \\textcolor{#4F6D9A}{V}\\big)\\,dt = 0 \\quad \\Big(\\text{两端钉死：}\\delta q(t_1)=\\delta q(t_2)=0\\Big)',
@@ -1030,7 +950,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
         steps: [
           {
             stepNumber: 1,
-            title: '费曼热身：自由粒子（开车去学校）',
             predictPrompt: '没有重力（$V=0$），规定你 2 秒内必须从 $q=0$ 开到 $q=4$。猜猜“先猛踩油门再踩刹车”和“死死匀速开”，哪种开法的动能账单 $\\int \\frac{1}{2}m\\dot{q}^2 dt$ 更低？',
             actionLabel: '动手验证：费曼开车上学',
             whatToWatch: '直接用手指或鼠标拖动左图蓝色控制点（或试着把路径弯成弧线），看底部动能账单 $\\int T\\,dt$ 和 $\\Delta S$ 能不能低于金色匀速直线！',
@@ -1039,7 +958,6 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
           },
           {
             stepNumber: 2,
-            title: '重力场拉锯：动手拖动蓝点挑战抛物线！',
             predictPrompt: '加上重力后，爬得越高赚到的负势能折扣 $-\\int V dt$ 越多！那把路径故意拖高赚更多折扣，或者压平贴地省动能，你猜能不能捏出比真实抛物线更低的总作用量 $S$？',
             actionLabel: '动手验证：手拖路径挑战大自然',
             whatToWatch: '试试在左图拖高蓝色控制点（看 $\\int V dt$ 变大但 $\\int T dt$ 暴涨得更快），再拖平贴地（省了动能却亏了势能折扣），看右图 $\\Delta S$ 能不能变负！',
@@ -1048,19 +966,17 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
           },
           {
             stepNumber: 3,
-            title: '费曼的“局部小凸起 (Blip)”：为什么全局法则能变成局部 F=ma？',
-            predictPrompt: '整条路径的积分 $\\int F(t)\\eta(t)\\,dt = 0$，凭什么就能断定每个瞬间都有 $F(t) = 0$？',
+            predictPrompt: '分部积分后整条路径满足 $\\int M(t)\\eta(t)\\,dt = 0$（其中 $M(t) = \\frac{\\partial L}{\\partial q} - \\frac{d}{dt}\\frac{\\partial L}{\\partial\\dot{q}}$），凭什么就能断定每个瞬间都有 $M(t) = 0$？',
             actionLabel: '动手验证：移动费曼局部小凸起',
             whatToWatch: '拖动“凸起时刻 $t_0$”滑块：这条试探路径只在 $t_0$ 附近短短一瞬间鼓起一个小包，其余全贴着真实路径！',
-            takeaway: '这就是费曼 Vol. II Ch. 19 拍案叫绝的证明：既然小凸起可以摆在任何时刻 $t_0$ 而不引起一阶变化，那么括号里的 $F(t_0)$ 在**每一个瞬间**都必须严格为 0！',
+            takeaway: '这就是费曼 Vol. II Ch. 19 拍案叫绝的证明：既然小凸起可以摆在任何时刻 $t_0$ 而不引起一阶变化，那么括号里的欧拉-拉格朗日残差 $M(t_0)$ 在**每一个瞬间**都必须严格为 0！',
             preset: { modelId: 'model-5-7', tab: 'gravity', params: { mode: 'blip', epsilon: 1.35, blipT0: 1.0, showQuantum: false } },
           },
           {
             stepNumber: 4,
-            title: '终极揭秘：打开费曼量子相位箭头 e^(iS/ℏ)！',
             predictPrompt: '球到底怎么“嗅探”旁边所有路径的？打开量子相位箭头，对比右图谷底（$\\varepsilon=0$）和陡坡（$\\varepsilon\\neq 0$）上小箭头的朝向！',
             actionLabel: '动手验证：点亮量子相位箭头',
-            whatToWatch: '盯着右图曲线上排成一排的旋转小箭头：在陡坡上箭头疯狂转圈互相抵消成零；只在谷底 $\\varepsilon \\approx 0$ 附近，箭头几乎指向**同一个方向**，合成出一支粗大的金色主箭头！',
+            whatToWatch: '盯着右图上方那一排同步排开的量子相位钟表箭头，以及中央小框里的考纽螺线合成矢量：在陡坡处箭头狂转互相卷成小圈抵消；只在谷底 $\\varepsilon \\approx 0$ 附近，箭头几乎指向**同一个方向**，合成出一支粗大的金色主箭头！',
             takeaway: '这正是费曼 1942 年的博士论文惊天发现！粒子真的把所有路径都走了一遍，每条路带一个相位箭头 $e^{iS/\\hbar}$；只有在 $\\delta S = 0$ 的真实路径附近，相邻路径相位步调一致发生相长干涉，其他荒唐路径全自己打架抵消了！',
             preset: { modelId: 'model-5-7', tab: 'gravity', params: { mode: 'harmonic', epsilon: 0.25, harmonicN: 1, showQuantum: true } },
           },
@@ -1085,10 +1001,10 @@ export const SECTION_PEDAGOGY: Record<SectionId, SectionPedagogy> = {
     quizzes: [
       {
         id: 'q-5-7-1',
-        question: '在费曼的变分推导里，为什么只需把 $\\eta(t)$ 取成一个只在时刻 $t_0$ 鼓起的“局部小凸起”，就能证明 $\\int F(t)\\eta(t)dt = 0 \\implies F(t) \\equiv 0$？',
-        options: ['因为积分只在小凸起那一瞬非零，迫使 $F(t_0)=0$；而小凸起可以任意摆在每个时刻 $t_0$', '因为 $F(t)$ 一定是常数', '因为 $\\eta(t)$ 处处等于 0', '因为端点速度必须为 0'],
+        question: '在费曼的变分推导里，为什么只需把 $\\eta(t)$ 取成一个只在时刻 $t_0$ 鼓起的“局部小凸起”，就能证明 $\\int M(t)\\eta(t)dt = 0 \\implies M(t) \\equiv 0$（其中 $M = \\frac{\\partial L}{\\partial q} - \\frac{d}{dt}\\frac{\\partial L}{\\partial\\dot{q}}$）？',
+        options: ['因为积分只在小凸起那一瞬非零，迫使 $M(t_0)=0$；而小凸起可以任意摆在每个时刻 $t_0$', '因为 $M(t)$ 一定是常数', '因为 $\\eta(t)$ 处处等于 0', '因为端点速度必须为 0'],
         correctIndex: 0,
-        explanation: '简直太清澈了！再也不用死背“变分基本引理”那句干巴巴的法律条文——小凸起指哪打哪，逼得 $F(t)$ 处处归零！',
+        explanation: '简直太清澈了！再也不用死背“变分基本引理”那句干巴巴的法律条文——小凸起指哪打哪，逼得欧拉-拉格朗日残差 $M(t)$ 处处归零！',
       },
       {
         id: 'q-5-7-2',

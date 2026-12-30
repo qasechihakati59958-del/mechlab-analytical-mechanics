@@ -28,27 +28,39 @@ const MIME_TYPES = {
 const port = Number(process.env.PORT) || 8080;
 const host = process.env.HOST || (process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1');
 
+const resolvedDist = path.resolve(distDir);
+
 const server = http.createServer((req, res) => {
-  const reqUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
-  let safePath = path.normalize(decodeURIComponent(reqUrl.pathname)).replace(/^(\.\.[/\\])+/, '');
-  if (safePath === '/' || safePath === '') {
+  let decodedPathname;
+  try {
+    const reqUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    decodedPathname = decodeURIComponent(reqUrl.pathname);
+  } catch {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Bad Request');
+    return;
+  }
+
+  let safePath = path.normalize(decodedPathname).replace(/^(\.\.[/\\])+/, '');
+  if (safePath === '/' || safePath === '\\' || safePath === '') {
     safePath = '/index.html';
   }
 
-  let filePath = path.join(distDir, safePath);
-  if (!filePath.startsWith(distDir)) {
+  let filePath = path.resolve(resolvedDist, safePath.replace(/^[/\\]+/, ''));
+  if (filePath !== resolvedDist && !filePath.startsWith(resolvedDist + path.sep)) {
     res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Forbidden');
     return;
   }
 
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-    filePath = path.join(distDir, 'index.html');
+    filePath = path.join(resolvedDist, 'index.html');
   }
 
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-  const noCache = ext === '.html' || safePath === '/sw.js' || ext === '.webmanifest';
+  const noCache =
+    ext === '.html' || path.basename(filePath) === 'sw.js' || ext === '.webmanifest';
   const cacheControl = noCache ? 'no-cache' : 'public, max-age=31536000, immutable';
 
   fs.readFile(filePath, (err, content) => {

@@ -75,7 +75,49 @@ export const SymbolsCheatSheet: React.FC<SymbolsCheatSheetProps> = ({ onJumpToSe
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-[#E2E8F0]">
+      {/* 移动端响应卡片视图（免横向滚动） */}
+      <div className="space-y-2.5 md:hidden">
+        {rows.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-[#CBD5E1] bg-[#FAFBFD] px-4 py-8 text-center text-[13px] text-[#64748B]">
+            未检索到匹配符号，请尝试更换关键词或切换分类标签。
+          </div>
+        ) : (
+          rows.map((row, idx) => (
+            <div
+              key={idx}
+              className="rounded-lg border border-[#E2E8F0] bg-white p-3.5 shadow-2xs"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="overflow-x-auto overflow-y-hidden text-[15px] text-[#0F172A]">
+                    <MathFormula latex={row.symbol} />
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[13.5px] font-semibold text-[#0F172A]">{row.name}</span>
+                    <span className="rounded bg-[#F8FAFC] px-1.5 py-0.5 text-[10.5px] text-[#64748B] border border-[#E2E8F0]">
+                      {row.category}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onJumpToSection(row.sectionId)}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 font-mono text-[11px] font-medium text-[#4F6D9A] hover:border-[#4F6D9A] hover:bg-white cursor-pointer"
+                >
+                  <span>{row.sectionCode}</span>
+                  <ArrowRight className="h-3 w-3" />
+                </button>
+              </div>
+              <p className="mt-2 border-t border-[#F1F5F9] pt-2 text-[12.5px] leading-relaxed text-[#475569]">
+                <MathText text={row.meaning} />
+              </p>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* 桌面端学术表格视图 */}
+      <div className="hidden overflow-x-auto rounded-lg border border-[#E2E8F0] md:block">
         <table className="w-full border-collapse text-left text-[13.5px]">
           <thead>
             <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-semibold uppercase tracking-wide text-[#475569]">

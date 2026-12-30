@@ -55,23 +55,27 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
       const kBond = 1.8 + kPrime * 2.2;
       const omega1 = Math.sqrt(kBond / mO);
       const omega2 = Math.sqrt((kBond * (1 + (2 * mO) / mC)) / mO);
-      const A1 = (x1Init - x2Init) / Math.SQRT2;
-      const A2 = (x1Init + x2Init) / Math.SQRT2;
+      // 严格 M-正交归一简正基，使 T = 1/2 (Q̇₁² + Q̇₂²), V = 1/2 (ω₁²Q₁² + ω₂²Q₂²)
+      const scale1 = Math.sqrt(mO);
+      const scale2 = Math.sqrt(mO * (1 + (2 * mO) / mC));
+      const A1 = ((x1Init - x2Init) / Math.SQRT2) * scale1;
+      const A2 = ((x1Init + x2Init) / Math.SQRT2) * scale2;
       return {
         omega1,
         omega2,
-        v1: [1 / Math.SQRT2, -1 / Math.SQRT2] as [number, number],
-        v2: [1 / Math.SQRT2, 1 / Math.SQRT2] as [number, number],
+        v1: [1 / (Math.SQRT2 * scale1), -1 / (Math.SQRT2 * scale1)] as [number, number],
+        v2: [1 / (Math.SQRT2 * scale2), 1 / (Math.SQRT2 * scale2)] as [number, number],
         A1,
         A2,
         hasZeroMode: true,
         massRatio2mOverM: (2 * mO) / mC,
       };
     }
+    // 等质量三弹簧双质点链（m1 = m2 = 1.0）：严格支持对称同相、反对称反相与弱耦合拍频
     const kWall = 2.5;
-    const nm = solve2DNormalModes(kWall + kPrime * 2.2, -kPrime * 2.2, kWall + kPrime * 2.2, 1.0, 1.25);
-    const A1 = nm.v1[0] * 1.0 * x1Init + nm.v1[1] * 1.25 * x2Init;
-    const A2 = nm.v2[0] * 1.0 * x1Init + nm.v2[1] * 1.25 * x2Init;
+    const nm = solve2DNormalModes(kWall + kPrime * 2.2, -kPrime * 2.2, kWall + kPrime * 2.2, 1.0, 1.0);
+    const A1 = nm.v1[0] * x1Init + nm.v1[1] * x2Init;
+    const A2 = nm.v2[0] * x1Init + nm.v2[1] * x2Init;
     return {
       omega1: nm.omega1,
       omega2: nm.omega2,
@@ -88,16 +92,10 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
     targetTab = tab,
     overrideKPrime?: number
   ) => {
-    const effK = typeof overrideKPrime === 'number' ? overrideKPrime : kPrime;
     if (mode === 'sym') {
       if (targetTab === 'co2') {
         setX1Init(1.0);
         setX2Init(-1.0);
-      } else if (targetTab === 'threeSprings') {
-        const nm = solve2DNormalModes(2.5 + effK * 2.2, -effK * 2.2, 2.5 + effK * 2.2, 1.0, 1.25);
-        const s = Math.max(Math.abs(nm.v1[0]), Math.abs(nm.v1[1])) || 1;
-        setX1Init(Number((nm.v1[0] / s).toFixed(2)));
-        setX2Init(Number((nm.v1[1] / s).toFixed(2)));
       } else {
         setX1Init(1.0);
         setX2Init(1.0);
@@ -106,23 +104,18 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
       if (targetTab === 'co2') {
         setX1Init(1.0);
         setX2Init(1.0);
-      } else if (targetTab === 'threeSprings') {
-        const nm = solve2DNormalModes(2.5 + effK * 2.2, -effK * 2.2, 2.5 + effK * 2.2, 1.0, 1.25);
-        const s = Math.max(Math.abs(nm.v2[0]), Math.abs(nm.v2[1])) || 1;
-        setX1Init(Number((nm.v2[0] / s).toFixed(2)));
-        setX2Init(Number((nm.v2[1] / s).toFixed(2)));
       } else {
         setX1Init(1.0);
         setX2Init(-1.0);
       }
     } else {
-      if (typeof overrideKPrime !== 'number') setKPrime(0.32);
+      if (typeof overrideKPrime !== 'number' && targetTab !== 'co2') setKPrime(0.32);
       setX1Init(1.0);
       setX2Init(0.0);
     }
     timeRef.current = 0;
     setPlaying(true);
-    setTick((n) => n + 1);
+    setTick((n) => (n + 1) % 10000);
   };
 
   useEffect(() => {
@@ -230,7 +223,7 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
             onTogglePlay={() => setPlaying((p) => !p)}
             onReset={() => {
               timeRef.current = 0;
-              setTick((n) => n + 1);
+              setTick((n) => (n + 1) % 10000);
             }}
             speed={animSpeed}
             onSpeedChange={setAnimSpeed}
@@ -253,8 +246,12 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
             onClick={() => applyQuickMode('antisym')}
           />
           <ToggleChip
-            active={Math.abs(Math.abs(modal.A1) - Math.abs(modal.A2)) < 0.12 && kPrime <= 0.45}
-            label="弱耦合拍频（能量交替传递）"
+            active={
+              tab === 'co2'
+                ? Math.abs(modal.A1) > 0.1 && Math.abs(modal.A2) > 0.1
+                : Math.abs(Math.abs(modal.A1) - Math.abs(modal.A2)) < 0.12 && kPrime <= 0.45
+            }
+            label={tab === 'co2' ? '双模混合激发' : '弱耦合拍频（能量交替传递）'}
             accent="blue"
             onClick={() => applyQuickMode('beat')}
           />
@@ -272,7 +269,7 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
                 ? '物理装置：弹簧耦合双摆'
                 : tab === 'co2'
                   ? '物理装置：O — C — O 线性三原子分子'
-                  : '物理装置：三弹簧双质点链'
+                  : '物理装置：三弹簧双质点链（m₁ = m₂ = 1）'
             }
             deps={[tab, kPrime, x1Init, x2Init, timeRef.current]}
             draw={(ctx, w, h) => {
@@ -312,8 +309,9 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
                 const p2x = w * 0.66;
                 const topY = 30;
                 const L = 96;
-                const th1 = x1 * 0.34;
-                const th2 = x2 * 0.34;
+                const maxSwing = Math.max(0.14, Math.min(0.34, ((p2x - p1x) * 0.34) / L));
+                const th1 = x1 * maxSwing;
+                const th2 = x2 * maxSwing;
                 const b1x = p1x + L * Math.sin(th1);
                 const b1y = topY + L * Math.cos(th1);
                 const b2x = p2x + L * Math.sin(th2);
@@ -324,8 +322,8 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
                 ctx.strokeStyle = '#94A3B8';
                 ctx.lineWidth = 2;
                 ctx.beginPath();
-                ctx.moveTo(p1x - 45, topY);
-                ctx.lineTo(p2x + 45, topY);
+                ctx.moveTo(Math.max(18, p1x - 45), topY);
+                ctx.lineTo(Math.min(w - 18, p2x + 45), topY);
                 ctx.stroke();
 
                 // 摆杆
@@ -394,11 +392,14 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
                 });
               } else {
                 const cy = h * 0.56;
-                const leftWall = 30;
-                const rightWall = w - 30;
-                const amp = 24;
-                const m1x = w * 0.36 + x1 * amp;
-                const m2x = w * 0.64 + x2 * amp;
+                const leftWall = 26;
+                const rightWall = w - 26;
+                const span = rightWall - leftWall;
+                const rest1 = leftWall + span * 0.34;
+                const rest2 = leftWall + span * 0.66;
+                const safeAmp = Math.max(8, Math.min(24, (rest2 - rest1 - 44) * 0.36));
+                const m1x = rest1 + x1 * safeAmp;
+                const m2x = rest2 + x2 * safeAmp;
 
                 ctx.save();
                 ctx.strokeStyle = '#64748B';
@@ -449,6 +450,11 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
                 { xLabel: 't', yLabel: 'x', yTicks: [-1, 0, 1] }
               );
 
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(tf.plotLeft, tf.plotTop, tf.plotRight - tf.plotLeft, tf.plotBottom - tf.plotTop);
+              ctx.clip();
+
               const drawWave = (pick: (r: ReturnType<typeof evalAt>) => number, color: string) => {
                 ctx.save();
                 ctx.strokeStyle = color;
@@ -481,6 +487,8 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
               ctx.arc(tf.toX(tNow), tf.toY(nowState.x2), 4, 0, Math.PI * 2);
               ctx.fill();
               ctx.restore();
+
+              ctx.restore();
             }}
           />
         </div>
@@ -495,13 +503,20 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
               const tNow = timeRef.current;
               const win = 14;
               const tStart = Math.max(0, tNow - win);
+              const qLim = Math.max(1.65, Math.abs(modal.A1), Math.abs(modal.A2)) * 1.15;
+              const tickStep = qLim > 2.4 ? 2 : 1;
               const tf = drawAcademicAxes(
                 ctx,
                 w,
                 h,
-                { xMin: tStart, xMax: tStart + win, yMin: -1.65, yMax: 1.65 },
-                { xLabel: 't', yLabel: 'Q', yTicks: [-1, 0, 1] }
+                { xMin: tStart, xMax: tStart + win, yMin: -qLim, yMax: qLim },
+                { xLabel: 't', yLabel: 'Q', yTicks: [-tickStep, 0, tickStep] }
               );
+
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(tf.plotLeft, tf.plotTop, tf.plotRight - tf.plotLeft, tf.plotBottom - tf.plotTop);
+              ctx.clip();
 
               const drawQ = (pick: (r: ReturnType<typeof evalAt>) => number, color: string) => {
                 ctx.save();
@@ -524,6 +539,20 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
               drawQ((r) => r.Q1, PHYS_COLORS.amber);
               drawQ((r) => r.Q2, PHYS_COLORS.red);
 
+              // 当前时刻高亮标点
+              ctx.save();
+              ctx.fillStyle = PHYS_COLORS.amber;
+              ctx.beginPath();
+              ctx.arc(tf.toX(tNow), tf.toY(nowState.Q1), 4, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = PHYS_COLORS.red;
+              ctx.beginPath();
+              ctx.arc(tf.toX(tNow), tf.toY(nowState.Q2), 4, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+
+              ctx.restore();
+
               ctx.save();
               ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
               ctx.fillStyle = PHYS_COLORS.amber;
@@ -536,7 +565,7 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
 
           <Canvas2D
             height={175}
-            title="本征频率谱 |A(ω)|（离散简正谱峰，严格复刻谱茎风格）"
+            title="本征频率谱 |A(ω)|（离散简正谱峰）"
             deps={[modal]}
             draw={(ctx, w, h) => {
               const wMax = Math.max(5.5, modal.omega2 * 1.28);
@@ -582,7 +611,22 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
               };
 
               if (modal.hasZeroMode) {
-                drawStem(0.06, 0.14, '#94A3B8', 'ω₀', 'left', 6, 'ω₀=0.00 (平动)', -14);
+                // 零频整体平动模式在质心系下振幅严格为 0，用空心圆标记于 ω=0, |A₀|=0
+                const px0 = tf.toX(0);
+                const py0 = tf.toY(0);
+                ctx.save();
+                ctx.fillStyle = '#FFFFFF';
+                ctx.strokeStyle = '#64748B';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(px0 + 4, py0, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#64748B';
+                ctx.font = `600 10.5px ${YOUYUAN_FONT_FAMILY}`;
+                ctx.textAlign = 'left';
+                ctx.fillText('ω₀=0 (平动, A₀=0)', px0 + 12, py0 - 8);
+                ctx.restore();
               }
               const stemGap = tf.toX(modal.omega2) - tf.toX(modal.omega1);
               const closeStems = stemGap < 82;
@@ -594,7 +638,7 @@ export const CoupledOscillatorsLab: React.FC<{ activePreset: SimulationPresetPro
                 closeStems ? 'right' : 'center',
                 closeStems ? -6 : 0,
                 undefined,
-                modal.hasZeroMode && modal.A1 < 0.35 ? -28 : -10
+                modal.hasZeroMode && Math.abs(modal.A1) < 0.35 ? -28 : -10
               );
               drawStem(
                 modal.omega2,

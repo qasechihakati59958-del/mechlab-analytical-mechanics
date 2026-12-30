@@ -31,15 +31,13 @@ export const SidebarTree: React.FC<SidebarTreeProps> = ({
   onCloseMobile,
 }) => {
   const [query, setQuery] = useState('');
-  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({
-    '5.1': true,
-    '5.2': true,
-    '5.3': true,
-    '5.4': true,
-    '5.5': true,
-    '5.6': true,
-    '5.7': true,
-  });
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>(() => ({
+    [activeSectionId]: true,
+  }));
+
+  useEffect(() => {
+    setExpandedIds((prev) => (prev[activeSectionId] ? prev : { ...prev, [activeSectionId]: true }));
+  }, [activeSectionId]);
 
   useEffect(() => {
     if (!mobileOpen) return;

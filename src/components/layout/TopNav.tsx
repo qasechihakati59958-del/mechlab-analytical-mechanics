@@ -28,6 +28,7 @@ interface TopNavProps {
   arenaAlertCount: number;
   soundEnabled: boolean;
   onToggleSound: () => void;
+  readingProgress?: number;
 }
 
 const COURSE_NAV_ITEMS: {
@@ -55,7 +56,7 @@ const PORTAL_NAV_ITEMS: {
   { id: 'overview', label: '交互模型', mobileLabel: '交互模型', icon: LayoutGrid },
 ];
 
-/** 顶部极简学术导航栏（PhysicsLab v0.4.0：书架总入口 + 课程内清爽导航） */
+/** 顶部极简学术导航栏（书架总入口 + 课程内清爽导航 + 阅读进度细线） */
 export const TopNav: React.FC<TopNavProps> = ({
   activeView,
   onViewChange,
@@ -68,14 +69,20 @@ export const TopNav: React.FC<TopNavProps> = ({
   arenaAlertCount,
   soundEnabled,
   onToggleSound,
+  readingProgress,
 }) => {
   const isPortalMode = activeView === 'shelf' || activeView === 'course-preview';
+  const showBackToShelf = activeView !== 'shelf';
   const activeNavList = isPortalMode ? PORTAL_NAV_ITEMS : COURSE_NAV_ITEMS;
+  const clampedProgress =
+    typeof readingProgress === 'number' && Number.isFinite(readingProgress)
+      ? Math.max(0, Math.min(100, readingProgress))
+      : 0;
 
   return (
     <header className="sticky top-0 z-30 flex h-14 w-full items-center justify-between gap-2 border-b border-[#E2E8F0] bg-white/95 px-3 sm:px-5 backdrop-blur">
-      {/* 左侧品牌 + 返回书架 / 目录控制 */}
-      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+      {/* 左侧目录开关 + 合并后的单入口品牌/返回书架按钮 */}
+      <div className="flex items-center gap-2 min-w-0">
         {activeView === 'knowledge' && (
           <>
             <button
@@ -113,8 +120,13 @@ export const TopNav: React.FC<TopNavProps> = ({
           type="button"
           onClick={() => onViewChange('shelf')}
           title="返回 PhysicsLab 物理书架"
-          className="flex items-center gap-2 text-left cursor-pointer min-w-0"
+          className={`group flex items-center gap-2 rounded-md px-1.5 py-1 text-left transition-colors cursor-pointer min-w-0 ${
+            showBackToShelf ? 'hover:bg-[#F8FAFC]' : ''
+          }`}
         >
+          {showBackToShelf && (
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0 text-[#64748B] transition-transform group-hover:-translate-x-0.5 group-hover:text-[#0F172A]" />
+          )}
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#0F172A] text-white">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.75">
               <ellipse cx="12" cy="12" rx="9" ry="4.3" transform="rotate(-28 12 12)" />
@@ -125,19 +137,17 @@ export const TopNav: React.FC<TopNavProps> = ({
           <div className="flex items-center gap-1.5 min-w-0">
             <span
               className={`${
-                isPortalMode
-                  ? 'inline'
-                  : activeView === 'knowledge'
-                    ? 'hidden lg:inline'
-                    : 'hidden sm:inline'
+                !showBackToShelf ? 'inline' : 'hidden sm:inline'
               } text-[15px] font-bold tracking-tight text-[#0F172A] whitespace-nowrap`}
             >
               PhysicsLab
             </span>
-            <span className="hidden lg:inline rounded bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#4F6D9A]">
-              v0.4.0
-            </span>
-            {isPortalMode && (
+            {showBackToShelf && (
+              <span className="inline sm:hidden text-[12.5px] font-medium text-[#475569] whitespace-nowrap">
+                书架
+              </span>
+            )}
+            {!showBackToShelf && (
               <>
                 <span className="hidden xl:inline text-[#CBD5E1]">·</span>
                 <span className="hidden xl:inline truncate text-[12.5px] font-medium text-[#64748B]">
@@ -147,22 +157,9 @@ export const TopNav: React.FC<TopNavProps> = ({
             )}
           </div>
         </button>
-
-        {/* 进入理论力学后提供醒目的一键回书架胶囊 */}
-        {!isPortalMode && (
-          <button
-            type="button"
-            onClick={() => onViewChange('shelf')}
-            title="切换其他物理课程（返回书架）"
-            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2 text-[11.5px] font-medium text-[#475569] transition-colors hover:border-[#4F6D9A] hover:text-[#0F172A] cursor-pointer"
-          >
-            <ArrowLeft className="h-3 w-3 shrink-0" />
-            <span>书架</span>
-          </button>
-        )}
       </div>
 
-      {/* 中间/右侧导航 + 使用教程 + 紧凑 XP 与静音开关 */}
+      {/* 中间/右侧导航 + 克制统一的工具栏（教程 · XP · 音效） */}
       <div className="flex h-full shrink-0 items-center gap-1.5 lg:gap-4">
         <nav className="hidden md:flex h-full items-center gap-1.5 lg:gap-4" aria-label="主视图切换">
           {activeNavList.map(({ id, label, icon: Icon }) => {
@@ -184,7 +181,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                 <Icon className="hidden lg:inline h-3.5 w-3.5 shrink-0" />
                 <span>{label}</span>
                 {showAlert && (
-                  <span className="rounded-full bg-[#FEF3C7] px-1.5 py-[1px] font-mono text-[10px] font-bold text-[#B45309]">
+                  <span className="rounded-full bg-[#FEF3C7] px-1.5 py-[1px] font-mono text-[10px] font-bold tabular-nums text-[#B45309]">
                     {arenaAlertCount}
                   </span>
                 )}
@@ -196,13 +193,13 @@ export const TopNav: React.FC<TopNavProps> = ({
           })}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-1.5 md:border-l md:border-[#E2E8F0] md:pl-2">
+        <div className="flex shrink-0 items-center gap-1.5 md:border-l md:border-[#E2E8F0] md:pl-2.5">
           <button
             type="button"
             onClick={onOpenGuide}
             title="查看网页使用教程"
             aria-label="查看网页使用教程"
-            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-[#DBEAFE] bg-[#F8FAFF] px-2 text-[12px] font-medium text-[#2E486E] hover:border-[#4F6D9A] hover:bg-[#EFF6FF] cursor-pointer"
+            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-[#E2E8F0] bg-white px-2 text-[12px] font-medium text-[#475569] transition-colors hover:border-[#4F6D9A] hover:bg-[#F8FAFC] hover:text-[#0F172A] cursor-pointer"
           >
             <HelpCircle className="h-3.5 w-3.5 shrink-0 text-[#4F6D9A]" />
             <span
@@ -219,8 +216,9 @@ export const TopNav: React.FC<TopNavProps> = ({
             type="button"
             onClick={() => onViewChange('arena')}
             title="查看 XP 与期末原题进度"
-            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#FDE68A] bg-[#FFFDF5] px-2.5 font-mono text-[11.5px] font-semibold text-[#A16207] hover:bg-[#FEF3C7]/60 cursor-pointer"
+            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-[#E2E8F0] bg-[#FAFBFD] px-2.5 font-mono text-[11.5px] font-semibold tabular-nums text-[#334155] transition-colors hover:border-[#D99B26]/60 hover:bg-[#FFFDF5] hover:text-[#92400E] cursor-pointer"
           >
+            <span className="h-1.5 w-1.5 rounded-full bg-[#D99B26]" aria-hidden="true" />
             <span>{xp} XP</span>
           </button>
           <button
@@ -229,12 +227,25 @@ export const TopNav: React.FC<TopNavProps> = ({
             onClick={onToggleSound}
             title={soundEnabled ? '关闭交互提示音' : '开启柔和交互提示音'}
             aria-label={soundEnabled ? '关闭交互提示音' : '开启柔和交互提示音'}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:text-[#0F172A] cursor-pointer"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#E2E8F0] bg-white text-[#475569] transition-colors hover:border-[#CBD5E1] hover:bg-[#F8FAFC] hover:text-[#0F172A] cursor-pointer"
           >
             {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5 text-[#94A3B8]" />}
           </button>
         </div>
       </div>
+
+      {/* 知识库阅读进度 2px 学术细线 */}
+      {activeView === 'knowledge' && typeof readingProgress === 'number' && (
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-[-1px] h-[2px] bg-transparent"
+          aria-hidden="true"
+        >
+          <div
+            className="h-full bg-[#4F6D9A] transition-[width] duration-150 ease-out"
+            style={{ width: `${clampedProgress}%` }}
+          />
+        </div>
+      )}
     </header>
   );
 };

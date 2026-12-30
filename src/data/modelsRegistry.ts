@@ -87,7 +87,7 @@ export const MODELS_REGISTRY: ModelMeta[] = [
     sectionId: '5.5',
     sectionCode: '§5.5',
     anchorId: 'model-5-5-1',
-    summary: '在速度空间高亮切线斜率 $p$ 与纵轴负截距 $H(p)$，与右侧动量空间对偶曲线及斜率 $\\dot{q}$ 实时一一对应。',
+    summary: '在速度空间高亮切线斜率 $p$ 与纵轴截距 $-H(p)$，与右侧动量空间对偶曲线及斜率 $\\dot{q}$ 实时一一对应。',
     tags: ['切线截距', '凸对偶', '相对论粒子'],
     tabs: ['自由粒子抛物线', '相对论粒子'],
   },

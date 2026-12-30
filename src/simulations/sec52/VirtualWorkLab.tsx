@@ -5,8 +5,10 @@ import {
 } from '../../components/interactive/InteractiveCard';
 import {
   Canvas2D,
+  MATH_SERIF_FONT_FAMILY,
   PHYS_COLORS,
   YOUYUAN_FONT_FAMILY,
+  computeIsotropicBounds,
   drawAcademicAxes,
   drawVectorArrow,
 } from '../../components/interactive/Canvas2D';
@@ -16,6 +18,15 @@ import { SimulationPresetProp } from '../index';
 type TabKey = 'rhombus' | 'doubleWedge' | 'multiplier';
 
 const G = 9.8;
+
+function fmtSignedColorTerm(val: number, color: string, isFirst = false): string {
+  const cleaned = Math.abs(val) < 0.005 ? 0 : val;
+  const absStr = Math.abs(cleaned).toFixed(2);
+  if (isFirst) {
+    return `\\textcolor{${color}}{${cleaned < 0 ? '-' : ''}${absStr}}`;
+  }
+  return cleaned < 0 ? `- \\textcolor{${color}}{${absStr}}` : `+ \\textcolor{${color}}{${absStr}}`;
+}
 
 export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | null }> = ({
   activePreset,
@@ -68,16 +79,9 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePreset]);
 
-  // Tab 1 物理计算：四杆重力总虚功 + 重物 P 虚功 + 水平相向拉力 F 虚功
-  // 向下为正：y_G = l cosθ, y_C = 2l cosθ, x_BD = 2l sinθ
-  // δW = (4mg)(-l sinθ δθ) + P(-2l sinθ δθ) + (-F)(2l cosθ δθ)?
-  // 注意：若 F 为使 B,D 向内收拢的拉力，则当 δθ>0 时 B,D 距离增大 (+2l cosθ δθ)，拉力 F 做负功，
-  // 重力使质心上移（y_G=l cosθ 减小），重力也做负功 -> 需向外张开的推力或水平弹簧！
-  // 更标准周衍柏教材模型：顶点 A 固定，水平拉力 F 向内拉 B,D（防止菱形在重力下压扁），此时 θ 为与水平线夹角或与竖直线夹角：
-  // 沿竖直向下 y_C = 2l cosθ：重力向下使 θ 减小（拉长竖直对角线），所以若施加向外的水平拉力 F（拉开 B,D）则与重力平衡！
-  // 设水平向外张力 F（拉开 B,D）与竖直向下重物 P + 4 杆重力平衡：
+  // Tab 1 物理计算：四杆重力总虚功 + 重物 P 虚功 + 水平向外拉力 F 虚功 (m=1 kg, l=1 m)
   // δW_4mg = -4mg l sinθ δθ, δW_P = -2P l sinθ δθ, δW_F = +2F l cosθ δθ
-  // 平衡条件：2l [F cosθ - (2mg + P) sinθ] = 0 => F_eq = (2mg + P) tanθ !
+  // 平衡条件：F_eq = (2mg + P) tanθ
   const rhombusCalc = useMemo(() => {
     const th = (thetaDeg * Math.PI) / 180;
     const wRods = -4 * G * Math.sin(th) * deltaQ;
@@ -112,9 +116,12 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
   const formulaLatex = useMemo(() => {
     if (tab === 'rhombus') {
       const balanced = Math.abs(rhombusCalc.wTotal) < 0.08;
-      return `\\delta W = \\textcolor{#4F6D9A}{${fmt(rhombusCalc.wRods, 2)}} + \\textcolor{#E11D48}{${fmt(rhombusCalc.wLoad, 2)}} + \\textcolor{#0D9488}{${fmt(rhombusCalc.wForce, 2)}} = \\textcolor{${
+      return `\\delta W = ${fmtSignedColorTerm(rhombusCalc.wRods, '#4F6D9A', true)} ${fmtSignedColorTerm(
+        rhombusCalc.wLoad,
+        '#E11D48'
+      )} ${fmtSignedColorTerm(rhombusCalc.wForce, '#0D9488')} = \\textcolor{${
         balanced ? '#0D9488' : '#D99B26'
-      }}{${fmt(rhombusCalc.wTotal, 2)}\\,\\text{J}}, \\quad \\theta_{\\text{eq}} = \\arctan\\!\\frac{F}{2mg+P} = \\textcolor{#D99B26}{${fmt(rhombusCalc.thetaEqDeg, 1)}^\\circ}`;
+      }}{${fmt(rhombusCalc.wTotal, 2)}\\,\\text{J}}, \\quad \\theta_{\\text{eq}} = \\arctan\\!\\frac{F}{2mg+P} = \\textcolor{#D99B26}{${fmt(rhombusCalc.thetaEqDeg, 1)}^\\circ}\\;\\;(m=1\\,\\text{kg},\\,l=1\\,\\text{m})`;
     }
     if (tab === 'doubleWedge') {
       const balanced = Math.abs(doubleWedgeCalc.wTotal) < 0.08;
@@ -124,7 +131,7 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
     }
     return `f(r) = r - R = 0 \\implies N(\\theta) = \\lambda = mg(3\\cos\\theta - 2) - \\frac{mv_0^2}{R} = \\textcolor{${
       multCalc.lambdaVal <= 0 ? '#E11D48' : '#4F6D9A'
-    }}{${fmt(multCalc.lambdaVal, 2)}\\,\\text{N}}`;
+    }}{${fmt(multCalc.lambdaVal, 2)}\\,\\text{N}}\\quad (m=1\\,\\text{kg},\\,R=1.5\\,\\text{m})`;
   }, [tab, rhombusCalc, doubleWedgeCalc, multCalc]);
 
   return (
@@ -147,10 +154,10 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
               label="构型角 θ"
               latexLabel="\theta"
               value={thetaDeg}
-              min={15}
-              max={68}
-              step={1}
-              digits={0}
+              min={5}
+              max={76}
+              step={0.1}
+              digits={1}
               unit="°"
               accentColor={PHYS_COLORS.blue}
               onChange={setThetaDeg}
@@ -193,7 +200,7 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
             />
             <button
               type="button"
-              onClick={() => setThetaDeg(Number(Math.min(68, Math.max(15, rhombusCalc.thetaEqDeg)).toFixed(1)))}
+              onClick={() => setThetaDeg(Number(Math.min(76, Math.max(5, rhombusCalc.thetaEqDeg)).toFixed(1)))}
               className="rounded-md border border-[#D99B26]/50 bg-[#FEF9EC] px-2.5 py-1 text-[12px] font-medium text-[#9A6B0E] transition-colors hover:bg-[#FDE68A]/50 cursor-pointer"
             >
               定位至平衡角 ({fmt(rhombusCalc.thetaEqDeg, 1)}°)
@@ -346,13 +353,19 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
                 return { bx, by, dx, dy, cx, cy };
               };
 
-              // 顶部固定铰支座
+              // 顶部固定铰支座与竖直对称虚线
               ctx.save();
               ctx.strokeStyle = '#94A3B8';
               ctx.lineWidth = 2;
               ctx.beginPath();
               ctx.moveTo(ax - 28, ay - 6);
               ctx.lineTo(ax + 28, ay - 6);
+              ctx.stroke();
+              ctx.setLineDash([3, 3]);
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(ax, ay);
+              ctx.lineTo(ax, ay + L * 1.15);
               ctx.stroke();
               ctx.restore();
 
@@ -361,6 +374,19 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
               const virt = drawRhombus(th + deltaQ, true, PHYS_COLORS.amber, 1.8);
               // 当前构型（板岩蓝实线）
               const cur = drawRhombus(th, false, PHYS_COLORS.blue, 2.5);
+
+              // 顶角 θ 扇弧与标注
+              ctx.save();
+              ctx.strokeStyle = PHYS_COLORS.blue;
+              ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              ctx.arc(ax, ay, 24, Math.PI / 2 - th, Math.PI / 2);
+              ctx.stroke();
+              ctx.fillStyle = PHYS_COLORS.blue;
+              ctx.font = `italic 700 12px ${MATH_SERIF_FONT_FAMILY}`;
+              ctx.textAlign = 'center';
+              ctx.fillText('θ', ax + 32 * Math.sin(th * 0.5), ay + 34 * Math.cos(th * 0.5));
+              ctx.restore();
 
               // 主动力箭头：向外水平力 F、底部重物 P
               drawVectorArrow(ctx, cur.bx, cur.by, cur.bx - 42, cur.by, PHYS_COLORS.teal, {
@@ -385,13 +411,14 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
                 });
               }
 
-              // 铰链圆点
-              [
-                [ax, ay],
-                [cur.bx, cur.by],
-                [cur.dx, cur.dy],
-                [cur.cx, cur.cy],
-              ].forEach(([px, py]) => {
+              // 铰链圆点及顶点字母 A, B, C, D
+              const vertices: [number, number, string, number, number][] = [
+                [ax, ay, 'A', 12, -10],
+                [cur.bx, cur.by, 'B', -12, -14],
+                [cur.dx, cur.dy, 'D', 12, -14],
+                [cur.cx, cur.cy, 'C', 14, 4],
+              ];
+              vertices.forEach(([px, py, name, ox, oy]) => {
                 ctx.save();
                 ctx.fillStyle = '#FFFFFF';
                 ctx.strokeStyle = PHYS_COLORS.ink;
@@ -400,6 +427,11 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
                 ctx.arc(px, py, 4.2, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.stroke();
+                ctx.fillStyle = PHYS_COLORS.ink;
+                ctx.font = `700 11px ${MATH_SERIF_FONT_FAMILY}`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(name, px + ox, py + oy);
                 ctx.restore();
               });
             }}
@@ -477,7 +509,9 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
 
               const d1 = len1 * 0.52;
               const d2 = len2 * 0.52;
-              const dsPx = deltaS2 * 45;
+              // 按最短斜面长度按比例夹紧，保证虚影滑块绝不冲破顶部滑轮
+              const maxDsPx = Math.min(len1, len2) * 0.34;
+              const dsPx = Math.max(-maxDsPx, Math.min(maxDsPx, deltaS2 * 45));
 
               const b1x = peakX + u1x * d1;
               const b1y = triPeakY + u1y * d1;
@@ -530,9 +564,11 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
               drawBlock(b1x, b1y, -a1, PHYS_COLORS.blue, false, 'm₁');
               drawBlock(b2x, b2y, a2, PHYS_COLORS.teal, false, 'm₂');
 
-              // 重力矢量
-              drawVectorArrow(ctx, b1x, b1y, b1x, b1y + 38, PHYS_COLORS.blue, { label: 'm₁g' });
-              drawVectorArrow(ctx, b2x, b2y, b2x, b2y + 38, PHYS_COLORS.teal, { label: 'm₂g' });
+              // 重力矢量（长度随质量 m₁, m₂ 同步缩放）
+              const gLen1 = Math.min(52, 20 + m1 * 6.5);
+              const gLen2 = Math.min(52, 20 + m2 * 6.5);
+              drawVectorArrow(ctx, b1x, b1y, b1x, b1y + gLen1, PHYS_COLORS.blue, { label: 'm₁g' });
+              drawVectorArrow(ctx, b2x, b2y, b2x, b2y + gLen2, PHYS_COLORS.teal, { label: 'm₂g' });
             }}
           />
 
@@ -565,20 +601,24 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
             title="解除径向约束 r = R：引入虚位移 δr 与未定乘数 λ"
             deps={[sphThetaDeg, sphV0, deltaR, multCalc]}
             draw={(ctx, w, h) => {
-              const tf = drawAcademicAxes(
-                ctx,
+              const isoBounds = computeIsotropicBounds(
+                { xMin: -0.35, xMax: 2.25, yMin: -0.25, yMax: 2.15 },
                 w,
-                h,
-                { xMin: -0.35, xMax: 2.35, yMin: -0.25, yMax: 2.15 },
-                { xLabel: 'x', yLabel: 'y' }
+                h
               );
+              const tf = drawAcademicAxes(ctx, w, h, isoBounds, { xLabel: 'x', yLabel: 'y' });
               const { R, th, lambdaVal } = multCalc;
               const cx = tf.toX(0);
               const cy = tf.toY(0);
               const rx = Math.abs(tf.toX(R) - cx);
               const ry = Math.abs(cy - tf.toY(R));
 
-              // 球面
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(tf.plotLeft, tf.plotTop, tf.plotRight - tf.plotLeft, tf.plotBottom - tf.plotTop);
+              ctx.clip();
+
+              // 球面（等比例正圆弧）
               ctx.save();
               ctx.beginPath();
               ctx.ellipse(cx, cy, rx, ry, 0, -Math.PI / 2, 0);
@@ -620,8 +660,8 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
                 });
               }
 
-              // 广义约束力 R_r = λ (∂f/∂r) = λ（与 δr 同一 tf 变换空间，严格共线）
-              const nWorld = Math.max(-0.55, Math.min(0.68, (lambdaVal / G) * 0.58));
+              // 广义约束力 R_r = λ (∂f/∂r) = λ（等比例画布下严格垂直于球面弧）
+              const nWorld = Math.max(-0.62, Math.min(0.68, (lambdaVal / G) * 0.58));
               const lxEnd = tf.toX((R + nWorld) * Math.sin(th));
               const lyEnd = tf.toY((R + nWorld) * Math.cos(th));
               drawVectorArrow(
@@ -647,6 +687,8 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
               ctx.lineWidth = 1.6;
               ctx.stroke();
               ctx.restore();
+
+              ctx.restore();
             }}
           />
 
@@ -659,14 +701,19 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
                 ctx,
                 w,
                 h,
-                { xMin: 0, xMax: 75, yMin: -12, yMax: 12 },
+                { xMin: 0, xMax: 75, yMin: -16, yMax: 12 },
                 {
                   xLabel: 'θ (°)',
                   yLabel: 'λ (N)',
                   xTicks: [0, 25, 48.2, 60, 75],
-                  yTicks: [-10, -5, 0, 5, 10],
+                  yTicks: [-15, -10, -5, 0, 5, 10],
                 }
               );
+
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(tf.plotLeft, tf.plotTop, tf.plotRight - tf.plotLeft, tf.plotBottom - tf.plotTop);
+              ctx.clip();
 
               // λ < 0 区域淡红阴影
               ctx.save();
@@ -683,7 +730,7 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
                 const rad = (d * Math.PI) / 180;
                 const val = G * (3 * Math.cos(rad) - 2) - (sphV0 * sphV0) / multCalc.R;
                 const px = tf.toX(d);
-                const py = tf.toY(Math.max(-12, Math.min(12, val)));
+                const py = tf.toY(val);
                 if (d === 0) ctx.moveTo(px, py);
                 else ctx.lineTo(px, py);
               }
@@ -707,15 +754,16 @@ export const VirtualWorkLab: React.FC<{ activePreset: SimulationPresetProp | nul
               ctx.restore();
 
               // 当前状态点
-              const curY = Math.max(-12, Math.min(12, multCalc.lambdaVal));
               ctx.save();
               ctx.fillStyle = PHYS_COLORS.amber;
               ctx.beginPath();
-              ctx.arc(tf.toX(sphThetaDeg), tf.toY(curY), 5.5, 0, Math.PI * 2);
+              ctx.arc(tf.toX(sphThetaDeg), tf.toY(multCalc.lambdaVal), 5.5, 0, Math.PI * 2);
               ctx.fill();
               ctx.strokeStyle = '#FFFFFF';
               ctx.lineWidth = 1.6;
               ctx.stroke();
+              ctx.restore();
+
               ctx.restore();
             }}
           />

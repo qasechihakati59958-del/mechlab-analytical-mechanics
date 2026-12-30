@@ -4,6 +4,8 @@
  */
 
 let sharedCtx: AudioContext | null = null;
+let resumeInFlight = false;
+let pendingCue: { fn: (ctx: AudioContext) => void; at: number } | null = null;
 
 function withAudioCtx(fn: (ctx: AudioContext) => void) {
   if (typeof window === 'undefined') return;
@@ -17,14 +19,25 @@ function withAudioCtx(fn: (ctx: AudioContext) => void) {
     }
     const ctx = sharedCtx;
     if (ctx.state === 'suspended') {
-      ctx
-        .resume()
-        .then(() => {
-          if (ctx.state === 'running') fn(ctx);
-        })
-        .catch(() => {
-          // ignore autoplay block
-        });
+      // 仅保留最近一次交互提示音，防止自动播放解冻瞬间堆叠爆音
+      pendingCue = { fn, at: performance.now() };
+      if (!resumeInFlight) {
+        resumeInFlight = true;
+        ctx
+          .resume()
+          .then(() => {
+            resumeInFlight = false;
+            const cue = pendingCue;
+            pendingCue = null;
+            if (ctx.state === 'running' && cue && performance.now() - cue.at < 350) {
+              cue.fn(ctx);
+            }
+          })
+          .catch(() => {
+            resumeInFlight = false;
+            pendingCue = null;
+          });
+      }
       return;
     }
     if (ctx.state === 'running') {
@@ -49,10 +62,19 @@ function playTone(
   osc.type = type;
   osc.frequency.setValueAtTime(freq, now);
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, gainPeak), now + 0.015);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  gain.gain.linearRampToValueAtTime(0, now + duration + 0.015);
   osc.connect(gain);
   gain.connect(ctx.destination);
+  osc.onended = () => {
+    try {
+      osc.disconnect();
+      gain.disconnect();
+    } catch {
+      // ignore already disconnected nodes
+    }
+  };
   osc.start(now);
   osc.stop(now + duration + 0.02);
 }

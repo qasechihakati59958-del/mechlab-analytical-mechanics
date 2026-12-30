@@ -7,6 +7,7 @@ import {
 import {
   Canvas2D,
   PHYS_COLORS,
+  YOUYUAN_FONT_FAMILY,
   createPlotTransform,
   drawAcademicAxes,
   drawVectorArrow,
@@ -104,7 +105,7 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
     },
   ]);
   const colorIdxRef = useRef(1);
-  const [, setTick] = useState(0);
+  const [tick, setTick] = useState(0);
 
   const resetParticles = (nq = q0, np = p0, sys = systemRef.current) => {
     const E0 = sys.H(nq, np);
@@ -112,7 +113,7 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
       { q: nq, p: np, E0, color: PHYS_COLORS.amber, trail: [{ q: nq, p: np }] },
     ];
     colorIdxRef.current = 1;
-    setTick((n) => n + 1);
+    setTick((n) => (n + 1) % 10000);
   };
 
   useEffect(() => {
@@ -172,7 +173,7 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
     return () => cancelAnimationFrame(raf);
   }, [playing, animSpeed]);
 
-  const primary = particlesRef.current[0] ?? { q: q0, p: p0, E0: system.H(q0, p0) };
+  const primary = particlesRef.current[0] ?? { q: q0, p: p0, E0: system.H(q0, p0), color: PHYS_COLORS.amber };
   const curE = system.H(primary.q, primary.p);
   const energyDrift = Math.abs(curE - primary.E0);
 
@@ -198,10 +199,10 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
     const E0 = system.H(clickQ, clickP);
     const color = PARTICLE_PALETTE[colorIdxRef.current % PARTICLE_PALETTE.length];
     colorIdxRef.current += 1;
-    const [lead, ...extras] = particlesRef.current;
     const newPt: TrackedParticle = { q: clickQ, p: clickP, E0, color, trail: [{ q: clickQ, p: clickP }] };
-    particlesRef.current = lead ? [lead, ...extras.slice(-4), newPt] : [newPt];
-    setTick((n) => n + 1);
+    // 新点击投放的相点提升为主相点，实时联动左侧物理空间、V(q) 能量线与顶部公式栏
+    particlesRef.current = [newPt, ...particlesRef.current.slice(0, 5)];
+    setTick((n) => (n + 1) % 10000);
   };
 
   const formulaLatex = `\\dot{q} = \\frac{\\partial H}{\\partial p} = \\textcolor{#4F6D9A}{${fmt(system.dTdp(primary.p), 2)}}, \\quad \\dot{p} = -\\frac{\\partial H}{\\partial q} = \\textcolor{#0D9488}{${fmt(-system.dVdq(primary.q), 2)}}, \\quad H = \\textcolor{#D99B26}{${fmt(curE, 4)}}, \\quad |\\Delta H|_{\\text{Yoshida}} = \\textcolor{#0D9488}{${energyDrift.toExponential(1)}}`;
@@ -274,8 +275,8 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
         <div className="space-y-3 md:col-span-5">
           <Canvas2D
             height={135}
-            title="物理空间实时状态"
-            deps={[tab, primary.q]}
+            title="物理空间实时状态（追踪当前选中相点）"
+            deps={[tab, tick]}
             draw={(ctx, w, h) => {
               ctx.fillStyle = PHYS_COLORS.bg;
               ctx.fillRect(0, 0, w, h);
@@ -302,7 +303,7 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
                 ctx.lineTo(bx, by);
                 ctx.stroke();
 
-                ctx.fillStyle = PHYS_COLORS.amber;
+                ctx.fillStyle = primary.color;
                 ctx.beginPath();
                 ctx.arc(bx, by, 7, 0, Math.PI * 2);
                 ctx.fill();
@@ -332,7 +333,7 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
                   ctx.fill();
                 });
 
-                ctx.fillStyle = PHYS_COLORS.amber;
+                ctx.fillStyle = primary.color;
                 ctx.beginPath();
                 ctx.arc(px, cy, 8, 0, Math.PI * 2);
                 ctx.fill();
@@ -347,7 +348,7 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
           <Canvas2D
             height={175}
             title="势能曲线 V(q) 与当前总能水平线 E"
-            deps={[tab, primary.q, curE]}
+            deps={[tab, tick]}
             draw={(ctx, w, h) => {
               const tf = drawAcademicAxes(
                 ctx,
@@ -381,23 +382,34 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
               }
               ctx.stroke();
 
-              // 当前总能线 E
-              const eClamped = Math.max(system.vMin, Math.min(system.vMax, curE));
-              ctx.strokeStyle = PHYS_COLORS.amber;
-              ctx.setLineDash([4, 3]);
-              ctx.lineWidth = 1.6;
-              ctx.beginPath();
-              ctx.moveTo(tf.plotLeft, tf.toY(eClamped));
-              ctx.lineTo(tf.plotRight, tf.toY(eClamped));
-              ctx.stroke();
-              ctx.setLineDash([]);
+              // 当前总能线 E（若超出上界则标注越界提示而非误导贴顶）
+              if (curE <= system.vMax && curE >= system.vMin) {
+                ctx.strokeStyle = primary.color;
+                ctx.setLineDash([4, 3]);
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(tf.plotLeft, tf.toY(curE));
+                ctx.lineTo(tf.plotRight, tf.toY(curE));
+                ctx.stroke();
+                ctx.setLineDash([]);
+              } else {
+                const label = `E = ${fmt(curE, 2)} ${curE > system.vMax ? '↑' : '↓'}`;
+                ctx.font = `600 10.5px ${YOUYUAN_FONT_FAMILY}`;
+                const tw = ctx.measureText(label).width;
+                const bx = tf.plotRight - tw - 12;
+                const by = curE > system.vMax ? tf.plotTop + 13 : tf.plotBottom - 7;
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                ctx.fillRect(bx - 3, by - 10, tw + 6, 14);
+                ctx.fillStyle = primary.color;
+                ctx.fillText(label, bx, by);
+              }
               ctx.restore();
 
               // 粒子当前点
               ctx.save();
               const qVis = Math.max(system.qMin, Math.min(system.qMax, primary.q));
               const vVis = Math.max(system.vMin, Math.min(system.vMax, system.V(qVis)));
-              ctx.fillStyle = PHYS_COLORS.amber;
+              ctx.fillStyle = primary.color;
               ctx.beginPath();
               ctx.arc(tf.toX(qVis), tf.toY(vVis), 5.5, 0, Math.PI * 2);
               ctx.fill();
@@ -416,7 +428,7 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
             title="2D 相空间 (q, p) 流场与金色分界线（点击任意处投放相点）"
             cursor="crosshair"
             onPointerDown={handlePhaseClick}
-            deps={[tab, particlesRef.current.length, primary.q, primary.p]}
+            deps={[tab, tick]}
             draw={(ctx, w, h) => {
               const tf = drawAcademicAxes(
                 ctx,
@@ -437,49 +449,54 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
               );
               ctx.clip();
 
-              // 1. 浅灰相空间矢量场 (q̇, ṗ)
+              // 1. 浅灰相空间矢量场 (q̇, ṗ)：经 tf 线性投影到像素空间，保证在任意纵横比下严格与等能线相切
               const nx = 13;
               const ny = 9;
+              const eps = 0.01;
               for (let ix = 0; ix < nx; ix++) {
                 for (let iy = 0; iy < ny; iy++) {
                   const q = system.qMin + ((system.qMax - system.qMin) * (ix + 0.5)) / nx;
                   const p = system.pMin + ((system.pMax - system.pMin) * (iy + 0.5)) / ny;
                   const dq = system.dTdp(p);
                   const dp = -system.dVdq(q);
-                  const mag = Math.hypot(dq, dp) || 1;
-                  const len = Math.min(13, 5 + mag * 2.5);
+                  const mag = Math.hypot(dq, dp);
+                  if (mag < 1e-4) continue;
                   const px = tf.toX(q);
                   const py = tf.toY(p);
+                  const vx = tf.toX(q + dq * eps) - px;
+                  const vy = tf.toY(p + dp * eps) - py;
+                  const vMag = Math.hypot(vx, vy) || 1;
+                  const ux = vx / vMag;
+                  const uy = vy / vMag;
+                  const len = Math.min(13, 5 + mag * 2.5);
                   drawVectorArrow(
                     ctx,
-                    px - (dq / mag) * len * 0.4,
-                    py + (dp / mag) * len * 0.4,
-                    px + (dq / mag) * len * 0.6,
-                    py - (dp / mag) * len * 0.6,
+                    px - ux * len * 0.4,
+                    py - uy * len * 0.4,
+                    px + ux * len * 0.6,
+                    py + uy * len * 0.6,
                     '#CBD5E1',
                     { lineWidth: 1.1, headLength: 4 }
                   );
                 }
               }
 
-              // 2. 背景等能轨线族 + 金色分界线 (Separatrix)
+              // 2. 背景等能轨线族（Marching Squares + 鞍点消歧）
               const levels =
                 tab === 'pendulum'
-                  ? [0.4, 1.1, 1.75, 2.0, 2.6, 3.5]
+                  ? [0.4, 1.1, 1.75, 2.6, 3.5]
                   : tab === 'harmonic'
                     ? [0.35, 1.0, 2.0, 3.3]
-                    : [-0.2, -0.1, 0.0, 0.35, 0.9];
+                    : [-0.2, -0.1, 0.35, 0.9];
 
-              const gridN = 44;
+              const gridN = 48;
               const dqStep = (system.qMax - system.qMin) / gridN;
               const dpStep = (system.pMax - system.pMin) / gridN;
 
               for (const lv of levels) {
-                const isSep = system.sepE !== null && Math.abs(lv - system.sepE) < 1e-6;
                 ctx.save();
-                ctx.strokeStyle = isSep ? PHYS_COLORS.amber : 'rgba(79, 109, 154, 0.32)';
-                ctx.lineWidth = isSep ? 2.4 : 1.1;
-                if (isSep) ctx.setLineDash([5, 3]);
+                ctx.strokeStyle = 'rgba(79, 109, 154, 0.32)';
+                ctx.lineWidth = 1.1;
                 ctx.beginPath();
 
                 for (let ix = 0; ix < gridN; ix++) {
@@ -503,13 +520,62 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
                         pts.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
                       }
                     }
-                    if (pts.length >= 2) {
+                    if (pts.length === 2) {
                       ctx.moveTo(tf.toX(pts[0][0]), tf.toY(pts[0][1]));
                       ctx.lineTo(tf.toX(pts[1][0]), tf.toY(pts[1][1]));
+                    } else if (pts.length === 4) {
+                      const centerVal = system.H(0.5 * (x0 + x1), 0.5 * (y0 + y1)) - lv;
+                      const pair03 = (corners[0][2] > 0) !== (centerVal > 0);
+                      const [a0, b0, a1, b1] = pair03
+                        ? [pts[0], pts[3], pts[1], pts[2]]
+                        : [pts[0], pts[1], pts[2], pts[3]];
+                      ctx.moveTo(tf.toX(a0[0]), tf.toY(a0[1]));
+                      ctx.lineTo(tf.toX(b0[0]), tf.toY(b0[1]));
+                      ctx.moveTo(tf.toX(a1[0]), tf.toY(a1[1]));
+                      ctx.lineTo(tf.toX(b1[0]), tf.toY(b1[1]));
                     }
                   }
                 }
                 ctx.stroke();
+                ctx.restore();
+              }
+
+              // 2b. 精确解析金色分界线（单摆 p = ±2cos(q/2)；Duffing 8 字同宿轨 q=√2 sinθ, p=(√2/2) sin2θ）
+              if (tab === 'pendulum' || tab === 'duffing') {
+                ctx.save();
+                ctx.strokeStyle = PHYS_COLORS.amber;
+                ctx.lineWidth = 2.4;
+                ctx.setLineDash([5, 3]);
+                if (tab === 'pendulum') {
+                  for (const sgn of [1, -1]) {
+                    ctx.beginPath();
+                    const steps = 200;
+                    for (let i = 0; i <= steps; i++) {
+                      const q = system.qMin + ((system.qMax - system.qMin) * i) / steps;
+                      const p = sgn * 2 * Math.cos(q / 2);
+                      const px = tf.toX(q);
+                      const py = tf.toY(p);
+                      if (i === 0) ctx.moveTo(px, py);
+                      else ctx.lineTo(px, py);
+                    }
+                    ctx.stroke();
+                  }
+                } else {
+                  ctx.beginPath();
+                  const steps = 220;
+                  for (let i = 0; i <= steps; i++) {
+                    const th = (2 * Math.PI * i) / steps;
+                    const q = Math.SQRT2 * Math.sin(th);
+                    const p = (Math.SQRT2 / 2) * Math.sin(2 * th);
+                    const px = tf.toX(q);
+                    const py = tf.toY(p);
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                  }
+                  ctx.closePath();
+                  ctx.stroke();
+                }
+                ctx.setLineDash([]);
                 ctx.restore();
               }
 
@@ -540,12 +606,13 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
                 ctx.restore();
               });
 
-              // 4. 全部实时演化相点与辛轨线（单摆跨周期边界时断笔防横线）
-              for (const pt of particlesRef.current) {
+              // 4. 全部实时演化相点与辛轨线（先绘历史相点，最后绘主相点使其位于顶层）
+              const ordered = [...particlesRef.current].reverse();
+              for (const pt of ordered) {
                 if (pt.trail.length > 1) {
                   ctx.save();
                   ctx.strokeStyle = pt.color;
-                  ctx.lineWidth = 2.1;
+                  ctx.lineWidth = pt === primary ? 2.3 : 1.8;
                   ctx.beginPath();
                   pt.trail.forEach((p, idx) => {
                     const px = tf.toX(p.q);
@@ -566,7 +633,7 @@ export const PhaseSpaceFlowLab: React.FC<{ activePreset: SimulationPresetProp | 
                 ctx.save();
                 ctx.fillStyle = pt.color;
                 ctx.beginPath();
-                ctx.arc(tf.toX(pt.q), tf.toY(pt.p), 5.5, 0, Math.PI * 2);
+                ctx.arc(tf.toX(pt.q), tf.toY(pt.p), pt === primary ? 6 : 5, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.strokeStyle = '#FFFFFF';
                 ctx.lineWidth = 1.6;

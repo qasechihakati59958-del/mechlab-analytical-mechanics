@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft,
   ArrowRight,
   BookOpen,
   Compass,
@@ -21,7 +20,7 @@ import { YOUYUAN_FONT_FAMILY } from '../interactive/Canvas2D';
 
 interface CoursePreviewViewProps {
   courseId: 'quantum' | 'thermo';
-  onBackToShelf: () => void;
+  onBackToShelf?: () => void;
   onJumpToMechanicsSection: (sectionId: SectionId) => void;
 }
 
@@ -32,13 +31,28 @@ const QuantumWellMiniLab: React.FC = () => {
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(1);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const sizeRef = useRef({ width: 0, height: 0 });
   const tRef = useRef(0);
+  const resetSeqRef = useRef(0);
   const paramsRef = useRef({ n, superposition, playing, speed });
   paramsRef.current = { n, superposition, playing, speed };
 
   useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    sizeRef.current = { width: el.clientWidth, height: el.clientHeight };
+    const ro = new ResizeObserver((entries) => {
+      const r = entries[0]?.contentRect;
+      if (r && r.width > 0 && r.height > 0) sizeRef.current = { width: r.width, height: r.height };
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
     let rafId = 0;
     let lastTs = performance.now();
+    let lastDrawKey = '';
 
     const tick = (now: number) => {
       const dt = Math.max(0, Math.min((now - lastTs) / 1000, 0.04));
@@ -50,10 +64,16 @@ const QuantumWellMiniLab: React.FC = () => {
 
       const canvas = canvasRef.current;
       if (canvas) {
-        const rect = canvas.getBoundingClientRect();
-        const w = Math.max(260, rect.width);
-        const h = Math.max(230, rect.height);
-        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        const w = Math.max(260, sizeRef.current.width || canvas.clientWidth || 320);
+        const h = Math.max(230, sizeRef.current.height || canvas.clientHeight || 250);
+        const drawKey = `${p.n}|${p.superposition}|${w}x${h}|${resetSeqRef.current}`;
+        if (!p.playing && drawKey === lastDrawKey) {
+          rafId = window.requestAnimationFrame(tick);
+          return;
+        }
+        lastDrawKey = drawKey;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const targetW = Math.round(w * dpr);
         const targetH = Math.round(h * dpr);
         if (canvas.width !== targetW || canvas.height !== targetH) {
@@ -69,7 +89,7 @@ const QuantumWellMiniLab: React.FC = () => {
           const padL = 44;
           const padR = 26;
           const padT = 34;
-          const padB = 34;
+          const padB = 38;
           const plotW = w - padL - padR;
           const plotH = h - padT - padB;
           const midY = padT + plotH * 0.54;
@@ -87,6 +107,16 @@ const QuantumWellMiniLab: React.FC = () => {
           ctx.lineTo(padL + plotW, padT);
           ctx.stroke();
 
+          // Wall annotations: V = ∞, x = 0, x = L
+          ctx.save();
+          ctx.fillStyle = '#64748B';
+          ctx.font = `italic 600 10.5px Georgia, "Times New Roman", serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText('V = ∞', padL * 0.5, padT + plotH * 0.5);
+          ctx.fillText('x = 0', padL, padT + plotH + 13);
+          ctx.fillText('x = L', padL + plotW, padT + plotH + 13);
+          ctx.restore();
+
           // Zero baseline
           ctx.strokeStyle = '#CBD5E1';
           ctx.lineWidth = 1;
@@ -102,55 +132,41 @@ const QuantumWellMiniLab: React.FC = () => {
           const amp = plotH * 0.28;
           const probScale = plotH * 0.42;
 
+          const evalPsi = (u: number) => {
+            if (!p.superposition) {
+              const s = Math.sin(p.n * Math.PI * u);
+              const phase = -0.7 * p.n * p.n * t;
+              return { re: s * Math.cos(phase), im: s * Math.sin(phase) };
+            }
+            const s1 = Math.sin(Math.PI * u) * Math.SQRT1_2;
+            const s2 = Math.sin(p.n * Math.PI * u) * Math.SQRT1_2;
+            const ph1 = -0.7 * t;
+            const ph2 = -0.7 * p.n * p.n * t;
+            return {
+              re: s1 * Math.cos(ph1) + s2 * Math.cos(ph2),
+              im: s1 * Math.sin(ph1) + s2 * Math.sin(ph2),
+            };
+          };
+
           // Shaded probability density |Psi(x, t)|^2
           ctx.beginPath();
           ctx.moveTo(padL, padT + plotH);
           for (let i = 0; i <= samples; i++) {
-            const u = i / samples; // x / L
-            let re = 0;
-            let im = 0;
-            if (!p.superposition) {
-              const s = Math.sin(p.n * Math.PI * u);
-              const phase = -0.7 * p.n * p.n * t;
-              re = s * Math.cos(phase);
-              im = s * Math.sin(phase);
-            } else {
-              const s1 = Math.sin(Math.PI * u) * Math.SQRT1_2;
-              const s2 = Math.sin(p.n * Math.PI * u) * Math.SQRT1_2;
-              const ph1 = -0.7 * t;
-              const ph2 = -0.7 * p.n * p.n * t;
-              re = s1 * Math.cos(ph1) + s2 * Math.cos(ph2);
-              im = s1 * Math.sin(ph1) + s2 * Math.sin(ph2);
-            }
+            const u = i / samples;
+            const { re, im } = evalPsi(u);
             const prob = re * re + im * im;
-            const px = padL + u * plotW;
-            const py = padT + plotH - prob * probScale;
-            ctx.lineTo(px, py);
+            ctx.lineTo(padL + u * plotW, padT + plotH - prob * probScale);
           }
           ctx.lineTo(padL + plotW, padT + plotH);
           ctx.closePath();
-          ctx.fillStyle = 'rgba(37, 99, 235, 0.14)';
+          ctx.fillStyle = 'rgba(37, 99, 235, 0.13)';
           ctx.fill();
 
           // Probability density outline
           ctx.beginPath();
           for (let i = 0; i <= samples; i++) {
             const u = i / samples;
-            let re = 0;
-            let im = 0;
-            if (!p.superposition) {
-              const s = Math.sin(p.n * Math.PI * u);
-              const phase = -0.7 * p.n * p.n * t;
-              re = s * Math.cos(phase);
-              im = s * Math.sin(phase);
-            } else {
-              const s1 = Math.sin(Math.PI * u) * Math.SQRT1_2;
-              const s2 = Math.sin(p.n * Math.PI * u) * Math.SQRT1_2;
-              const ph1 = -0.7 * t;
-              const ph2 = -0.7 * p.n * p.n * t;
-              re = s1 * Math.cos(ph1) + s2 * Math.cos(ph2);
-              im = s1 * Math.sin(ph1) + s2 * Math.sin(ph2);
-            }
+            const { re, im } = evalPsi(u);
             const prob = re * re + im * im;
             const px = padL + u * plotW;
             const py = padT + plotH - prob * probScale;
@@ -161,18 +177,28 @@ const QuantumWellMiniLab: React.FC = () => {
           ctx.lineWidth = 2.2;
           ctx.stroke();
 
-          // Real part Re Psi(x,t)
+          // Imaginary part Im Psi(x, t)（虚线，直观解释为何 Re²+Im² 驻波恒定）
+          ctx.save();
           ctx.beginPath();
           for (let i = 0; i <= samples; i++) {
             const u = i / samples;
-            let re = 0;
-            if (!p.superposition) {
-              re = Math.sin(p.n * Math.PI * u) * Math.cos(-0.7 * p.n * p.n * t);
-            } else {
-              re =
-                Math.sin(Math.PI * u) * Math.SQRT1_2 * Math.cos(-0.7 * t) +
-                Math.sin(p.n * Math.PI * u) * Math.SQRT1_2 * Math.cos(-0.7 * p.n * p.n * t);
-            }
+            const { im } = evalPsi(u);
+            const px = padL + u * plotW;
+            const py = midY - im * amp;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = 'rgba(217, 155, 38, 0.72)';
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([4, 3]);
+          ctx.stroke();
+          ctx.restore();
+
+          // Real part Re Psi(x, t)
+          ctx.beginPath();
+          for (let i = 0; i <= samples; i++) {
+            const u = i / samples;
+            const { re } = evalPsi(u);
             const px = padL + u * plotW;
             const py = midY - re * amp;
             if (i === 0) ctx.moveTo(px, py);
@@ -190,20 +216,26 @@ const QuantumWellMiniLab: React.FC = () => {
               ? `叠加态 (ψ₁ + ψ${p.n})/√2：|Ψ(x,t)|² 随拍频 (E${p.n}−E₁)/ℏ ${
                   p.n % 2 === 0 ? '左右来回晃动！' : '对称呼吸起伏！'
                 }`
-              : `纯定态 ψ${p.n}(x)：实部振荡但概率密度 |Ψ|² 纹丝不动（驻波）`,
+              : `纯定态 ψ${p.n}(x)：实部与虚部正交振荡，概率密度 |Ψ|² 纹丝不动`,
             12,
             20,
             w - 24
           );
-          ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
-          const densityLabel = '— |Ψ(x,t)|² 概率密度';
-          const densityW = ctx.measureText(densityLabel).width;
+          ctx.font = `600 10.5px ${YOUYUAN_FONT_FAMILY}`;
+          const densityLabel = '— |Ψ|²';
+          const reLabel = '— Re Ψ';
+          const imLabel = '-- Im Ψ';
+          const dW = ctx.measureText(densityLabel).width;
+          const rW = ctx.measureText(reLabel).width;
+          let lx = padL + 4;
           ctx.fillStyle = '#2563EB';
-          ctx.fillText(densityLabel, padL + 6, h - 10);
+          ctx.fillText(densityLabel, lx, h - 8);
+          lx += dW + 14;
           ctx.fillStyle = '#0D9488';
-          const reLabel = '— Re Ψ(x,t)';
-          const reW = ctx.measureText(reLabel).width;
-          ctx.fillText(reLabel, Math.min(w - reW - 8, padL + 6 + densityW + 18), h - 10);
+          ctx.fillText(reLabel, lx, h - 8);
+          lx += rW + 14;
+          ctx.fillStyle = '#B45309';
+          ctx.fillText(imLabel, lx, h - 8);
         }
       }
       rafId = window.requestAnimationFrame(tick);
@@ -214,8 +246,8 @@ const QuantumWellMiniLab: React.FC = () => {
   }, []);
 
   const formulaLatex = superposition
-    ? `\\Psi(x,t) = \\frac{1}{\\sqrt{2}}\\left(\\psi_1 e^{-iE_1 t/\\hbar} + \\psi_${n} e^{-iE_${n} t/\\hbar}\\right),\\qquad E_${n} = ${n * n}E_1`
-    : `\\psi_${n}(x) = \\sqrt{\\frac{2}{L}}\\sin\\!\\left(\\frac{${n}\\pi x}{L}\\right),\\qquad E_${n} = \\frac{${n * n}\\pi^2\\hbar^2}{2mL^2}`;
+    ? `\\Psi(x,t) = \\frac{1}{\\sqrt{2}}\\left(\\psi_1 e^{-iE_1 t/\\hbar} + \\psi_${n} e^{-iE_${n} t/\\hbar}\\right),\\quad E_${n} = ${n * n}E_1`
+    : `\\psi_${n}(x) = \\sqrt{\\frac{2}{L}}\\sin\\!\\left(\\frac{${n}\\pi x}{L}\\right),\\quad E_${n} = \\frac{${n * n}\\pi^2\\hbar^2}{2mL^2}`;
 
   return (
     <InteractiveCard
@@ -229,6 +261,7 @@ const QuantumWellMiniLab: React.FC = () => {
             onTogglePlay={() => setPlaying((v) => !v)}
             onReset={() => {
               tRef.current = 0;
+              resetSeqRef.current += 1;
             }}
             speed={speed}
             onSpeedChange={setSpeed}
@@ -274,6 +307,41 @@ const QuantumWellMiniLab: React.FC = () => {
   );
 };
 
+const GAS_AXIS_SCALES = {
+  He: { vMax: 5600, fMax: 0.00125, xStep: 1400 },
+  N2: { vMax: 2400, fMax: 0.00315, xStep: 600 },
+  CO2: { vMax: 2000, fMax: 0.0039, xStep: 500 },
+} as const;
+
+/** 用确定性 Box-Muller 变换生成 3D 高斯速度分量（单位：v_p），使 3D 速率严格服从麦克斯韦-玻尔兹曼分布 */
+function createMaxwellGasEnsemble(count = 40) {
+  let seed = 133791;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return Math.max(1e-6, (seed & 0x7fffffff) / 0x80000000);
+  };
+  const randNormal = () => {
+    const u1 = rand();
+    const u2 = rand();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  // 标准差 σ = 1/√2（以最概然速率 v_p = √(2kT/m) 为单位，则 v_3D = √(vx²+vy²+vz²) 恰服从 3D Maxwell 分布）
+  const sigma = Math.SQRT1_2;
+  const cols = 8;
+  const rows = Math.ceil(count / cols);
+  return Array.from({ length: count }, (_, i) => {
+    const gx = (i % cols + 0.5) / cols;
+    const gy = (Math.floor(i / cols) + 0.5) / rows;
+    return {
+      x: Math.max(0.06, Math.min(0.94, gx + (rand() - 0.5) * 0.06)),
+      y: Math.max(0.07, Math.min(0.93, gy + (rand() - 0.5) * 0.06)),
+      vx: randNormal() * sigma,
+      vy: randNormal() * sigma,
+      vz: randNormal() * sigma,
+    };
+  });
+}
+
 /** 热力学与统计物理先导交互实验：麦克斯韦-玻尔兹曼速率分布与气体热运动箱 */
 const MaxwellSpeedMiniLab: React.FC = () => {
   const [tempK, setTempK] = useState(300);
@@ -289,59 +357,112 @@ const MaxwellSpeedMiniLab: React.FC = () => {
   const vRms = Math.sqrt((3 * R * tempK) / M);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const particlesRef = useRef(
-    Array.from({ length: 34 }, (_, i) => {
-      const a = (i * 2.39996) % (Math.PI * 2);
-      const r = 0.45 + ((i * 37) % 100) / 110;
-      return {
-        x: ((i * 29 + 11) % 90) / 100 + 0.05,
-        y: ((i * 53 + 17) % 86) / 100 + 0.07,
-        vx: Math.cos(a) * r,
-        vy: Math.sin(a) * r,
-      };
-    })
-  );
-  const paramsRef = useRef({ tempK, molarMassG, playing, speed, vp, vMean, vRms });
-  paramsRef.current = { tempK, molarMassG, playing, speed, vp, vMean, vRms };
+  const sizeRef = useRef({ width: 0, height: 0 });
+  const particlesRef = useRef(createMaxwellGasEnsemble(40));
+  const resetSeqRef = useRef(0);
+  const paramsRef = useRef({ gas, tempK, molarMassG, playing, speed, vp, vMean, vRms });
+  paramsRef.current = { gas, tempK, molarMassG, playing, speed, vp, vMean, vRms };
+
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    sizeRef.current = { width: el.clientWidth, height: el.clientHeight };
+    const ro = new ResizeObserver((entries) => {
+      const r = entries[0]?.contentRect;
+      if (r && r.width > 0 && r.height > 0) sizeRef.current = { width: r.width, height: r.height };
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     let rafId = 0;
     let lastTs = performance.now();
+    let lastDrawKey = '';
 
     const tick = (now: number) => {
       const dt = Math.max(0, Math.min((now - lastTs) / 1000, 0.04));
       lastTs = now;
       const p = paramsRef.current;
 
-      // Update thermal gas box particles (speed scales with sqrt(T / M))
-      if (p.playing) {
-        const thermalScale = Math.sqrt((p.tempK / 300) * (28 / p.molarMassG)) * 0.48 * p.speed;
-        for (const pt of particlesRef.current) {
-          pt.x += pt.vx * thermalScale * dt;
-          pt.y += pt.vy * thermalScale * dt;
-          if (pt.x < 0.04) {
-            pt.x = 0.04;
-            pt.vx = Math.abs(pt.vx);
-          } else if (pt.x > 0.96) {
-            pt.x = 0.96;
-            pt.vx = -Math.abs(pt.vx);
-          }
-          if (pt.y < 0.05) {
-            pt.y = 0.05;
-            pt.vy = Math.abs(pt.vy);
-          } else if (pt.y > 0.95) {
-            pt.y = 0.95;
-            pt.vy = -Math.abs(pt.vy);
-          }
-        }
-      }
-
       const canvas = canvasRef.current;
       if (canvas) {
-        const rect = canvas.getBoundingClientRect();
-        const w = Math.max(260, rect.width);
-        const h = Math.max(230, rect.height);
-        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        const w = Math.max(260, sizeRef.current.width || canvas.clientWidth || 320);
+        const h = Math.max(230, sizeRef.current.height || canvas.clientHeight || 250);
+        const splitX = w >= 520 ? w * 0.65 : w;
+        const padT = 36;
+        const padB = 38;
+        const ph = h - padT - padB;
+        const boxW = Math.max(120, w - (splitX + 12) - 14);
+        const boxH = Math.max(120, ph);
+        const aspect = boxW / boxH;
+
+        // 热平衡弹性碰撞更新（位移速率正比于 √(T/M)，并按箱体纵横比修正 2D 弹性硬球碰撞）
+        if (p.playing) {
+          const thermalScale = Math.sqrt((p.tempK / 300) * (28 / p.molarMassG)) * 0.36 * p.speed;
+          const pts = particlesRef.current;
+          const rNorm = 3.8 / boxH;
+          for (const pt of pts) {
+            pt.x += (pt.vx * thermalScale * dt) / aspect;
+            pt.y += pt.vy * thermalScale * dt;
+            const xPad = rNorm / aspect + 0.01;
+            const yPad = rNorm + 0.01;
+            if (pt.x < xPad) {
+              pt.x = xPad;
+              pt.vx = Math.abs(pt.vx);
+            } else if (pt.x > 1 - xPad) {
+              pt.x = 1 - xPad;
+              pt.vx = -Math.abs(pt.vx);
+            }
+            if (pt.y < yPad) {
+              pt.y = yPad;
+              pt.vy = Math.abs(pt.vy);
+            } else if (pt.y > 1 - yPad) {
+              pt.y = 1 - yPad;
+              pt.vy = -Math.abs(pt.vy);
+            }
+          }
+          // 弹性硬球两两碰撞（保持动能守恒，展现真实气体碰撞热化）
+          const minDist = 2 * rNorm;
+          const minDistSq = minDist * minDist;
+          for (let i = 0; i < pts.length; i++) {
+            for (let j = i + 1; j < pts.length; j++) {
+              const a = pts[i];
+              const b = pts[j];
+              const dx = (b.x - a.x) * aspect;
+              const dy = b.y - a.y;
+              const distSq = dx * dx + dy * dy;
+              if (distSq > 1e-8 && distSq < minDistSq) {
+                const dist = Math.sqrt(distSq);
+                const nx = dx / dist;
+                const ny = dy / dist;
+                const rvx = b.vx - a.vx;
+                const rvy = b.vy - a.vy;
+                const vn = rvx * nx + rvy * ny;
+                if (vn < 0) {
+                  a.vx += vn * nx;
+                  a.vy += vn * ny;
+                  b.vx -= vn * nx;
+                  b.vy -= vn * ny;
+                }
+                const overlap = 0.5 * (minDist - dist);
+                a.x -= (overlap * nx) / aspect;
+                a.y -= overlap * ny;
+                b.x += (overlap * nx) / aspect;
+                b.y += overlap * ny;
+              }
+            }
+          }
+        }
+
+        const drawKey = `${p.gas}|${p.tempK}|${w}x${h}|${resetSeqRef.current}`;
+        if (!p.playing && drawKey === lastDrawKey) {
+          rafId = window.requestAnimationFrame(tick);
+          return;
+        }
+        lastDrawKey = drawKey;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const targetW = Math.round(w * dpr);
         const targetH = Math.round(h * dpr);
         if (canvas.width !== targetW || canvas.height !== targetH) {
@@ -354,16 +475,11 @@ const MaxwellSpeedMiniLab: React.FC = () => {
           ctx.fillStyle = '#FFFFFF';
           ctx.fillRect(0, 0, w, h);
 
-          const splitX = w >= 520 ? w * 0.65 : w;
-          // Left: Maxwell-Boltzmann f(v) curve
-          const padL = 38;
+          // Left: Maxwell-Boltzmann f(v) curve（按气体类型采用固定校准量程，既绝不截顶/出界，又能直观比较温度变化）
+          const padL = 40;
           const padR = 16;
-          const padT = 36;
-          const padB = 34;
           const pw = splitX - padL - padR;
-          const ph = h - padT - padB;
-          const vMax = 3400;
-          const fMax = 0.0038;
+          const { vMax, fMax, xStep } = GAS_AXIS_SCALES[p.gas];
           const aCoeff = (p.molarMassG * 1e-3) / (2 * 8.314462618 * p.tempK);
           const fOfV = (v: number) =>
             4 * Math.PI * Math.pow(aCoeff / Math.PI, 1.5) * v * v * Math.exp(-aCoeff * v * v);
@@ -377,12 +493,39 @@ const MaxwellSpeedMiniLab: React.FC = () => {
           ctx.lineTo(padL + pw, padT + ph);
           ctx.stroke();
 
-          // Filled distribution curve
+          // X-axis numeric ticks & labels
+          ctx.save();
+          ctx.fillStyle = '#64748B';
+          ctx.font = `10px ui-monospace, SFMono-Regular, Menlo, monospace`;
+          ctx.textAlign = 'center';
+          for (let tv = 0; tv <= vMax; tv += xStep) {
+            const tx = padL + (tv / vMax) * pw;
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.beginPath();
+            ctx.moveTo(tx, padT + ph);
+            ctx.lineTo(tx, padT + ph + 4);
+            ctx.stroke();
+            ctx.fillText(String(tv), tx, padT + ph + 14);
+          }
+          ctx.font = `italic 600 10.5px Georgia, "Times New Roman", serif`;
+          ctx.textAlign = 'right';
+          ctx.fillText('v (m/s)', padL + pw, padT + ph + 26);
+          ctx.textAlign = 'left';
+          ctx.fillText('f(v)', padL - 28, padT + 8);
+          ctx.restore();
+
+          // Filled distribution curve（240 采样点高精度渲染）
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(padL, padT, pw, ph);
+          ctx.clip();
+
           ctx.beginPath();
           ctx.moveTo(padL, padT + ph);
-          for (let i = 0; i <= 140; i++) {
-            const v = (i / 140) * vMax;
-            const fv = Math.min(fMax, fOfV(v));
+          const N = 240;
+          for (let i = 0; i <= N; i++) {
+            const v = (i / N) * vMax;
+            const fv = fOfV(v);
             const px = padL + (v / vMax) * pw;
             const py = padT + ph - (fv / fMax) * ph;
             ctx.lineTo(px, py);
@@ -393,9 +536,9 @@ const MaxwellSpeedMiniLab: React.FC = () => {
           ctx.fill();
 
           ctx.beginPath();
-          for (let i = 0; i <= 140; i++) {
-            const v = (i / 140) * vMax;
-            const fv = Math.min(fMax, fOfV(v));
+          for (let i = 0; i <= N; i++) {
+            const v = (i / N) * vMax;
+            const fv = fOfV(v);
             const px = padL + (v / vMax) * pw;
             const py = padT + ph - (fv / fMax) * ph;
             if (i === 0) ctx.moveTo(px, py);
@@ -405,13 +548,13 @@ const MaxwellSpeedMiniLab: React.FC = () => {
           ctx.lineWidth = 2.2;
           ctx.stroke();
 
-          // Vertical markers for vp, vMean, vRms（窄峰时右侧纵向错排，杜绝重叠）
+          // Vertical markers for vp, vMean, vRms
           const markers = [
             { v: p.vp, label: 'vp', col: '#0D9488' },
-            { v: p.vMean, label: 'v̄', col: '#4F6D9A' },
+            { v: p.vMean, label: '⟨v⟩', col: '#4F6D9A' },
             { v: p.vRms, label: 'vrms', col: '#B45309' },
           ];
-          const tightMarkers = ((p.vRms - p.vp) / vMax) * pw < 46;
+          const tightMarkers = ((p.vRms - p.vp) / vMax) * pw < 48;
           const anchorX = padL + (p.vRms / vMax) * pw + 6;
           markers.forEach((mk, idx) => {
             if (mk.v > vMax) return;
@@ -437,20 +580,21 @@ const MaxwellSpeedMiniLab: React.FC = () => {
               ctx.fillText(mk.label, lx, ly);
             }
           });
+          ctx.restore();
 
           ctx.fillStyle = '#0F172A';
           ctx.font = `600 12px ${YOUYUAN_FONT_FAMILY}`;
-          ctx.fillText('麦克斯韦-玻尔兹曼速率分布 f(v)（面积恒为 1）', 12, 20, splitX - 24);
+          ctx.fillText('麦克斯韦-玻尔兹曼速率分布 f(v)（积分面积恒为 1）', 12, 20, splitX - 24);
           ctx.fillStyle = '#64748B';
           ctx.font = `10.5px ${YOUYUAN_FONT_FAMILY}`;
           ctx.fillText(
-            `vp=${Math.round(p.vp)}  v̄=${Math.round(p.vMean)}  vrms=${Math.round(p.vRms)} m/s`,
+            `vp=${Math.round(p.vp)}  ⟨v⟩=${Math.round(p.vMean)}  vrms=${Math.round(p.vRms)} m/s`,
             padL,
-            h - 10,
-            pw
+            h - 6,
+            pw - 46
           );
 
-          // Right: Live gas micro-box on wide viewports
+          // Right: Live 3D-speed thermal gas cross-section box on wide viewports
           if (w >= 520) {
             const bx = splitX + 12;
             const by = padT;
@@ -464,16 +608,20 @@ const MaxwellSpeedMiniLab: React.FC = () => {
 
             ctx.fillStyle = '#0F172A';
             ctx.font = `600 11.5px ${YOUYUAN_FONT_FAMILY}`;
-            ctx.fillText(`热平衡微粒箱 (T=${p.tempK} K)`, bx, 20, bw);
+            ctx.fillText(`3D 气体截面热运动 (T=${p.tempK} K)`, bx, 20, bw);
 
-            const physScale = Math.sqrt((p.tempK / 300) * (28 / p.molarMassG));
+            // 按相对于当前最概然速率 v_p 的 3D 速率着色（慢蓝 / 中金 / 快红），避免轻气体全红失真
             for (const pt of particlesRef.current) {
-              const spd = Math.hypot(pt.vx, pt.vy) * physScale;
-              ctx.fillStyle = spd > 1.05 ? '#C2410C' : spd > 0.72 ? '#D99B26' : '#4F6D9A';
+              const v3DRatio = Math.hypot(pt.vx, pt.vy, pt.vz);
+              ctx.fillStyle = v3DRatio > 1.35 ? '#C2410C' : v3DRatio >= 0.75 ? '#D99B26' : '#4F6D9A';
               ctx.beginPath();
               ctx.arc(bx + pt.x * bw, by + pt.y * bh, 3.8, 0, Math.PI * 2);
               ctx.fill();
             }
+
+            ctx.fillStyle = '#64748B';
+            ctx.font = `10px ${YOUYUAN_FONT_FAMILY}`;
+            ctx.fillText('蓝 <0.75vp · 金 居中 · 红 >1.35vp', bx + 2, h - 6, bw);
           }
         }
       }
@@ -499,6 +647,8 @@ const MaxwellSpeedMiniLab: React.FC = () => {
             onReset={() => {
               setTempK(300);
               setGas('N2');
+              particlesRef.current = createMaxwellGasEnsemble(40);
+              resetSeqRef.current += 1;
             }}
             speed={speed}
             onSpeedChange={setSpeed}
@@ -538,25 +688,14 @@ const MaxwellSpeedMiniLab: React.FC = () => {
  */
 export const CoursePreviewView: React.FC<CoursePreviewViewProps> = ({
   courseId,
-  onBackToShelf,
   onJumpToMechanicsSection,
 }) => {
   const course = PHYSICS_COURSES.find((c) => c.id === courseId) ?? PHYSICS_COURSES[1];
 
   return (
     <div className="mx-auto max-w-[980px] px-4 py-7 sm:px-8 sm:py-9">
-      {/* 返回书架面包屑 */}
-      <button
-        type="button"
-        onClick={onBackToShelf}
-        className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#475569] hover:border-[#4F6D9A] hover:text-[#0F172A] cursor-pointer"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        <span>返回 PhysicsLab 书架</span>
-      </button>
-
       {/* 课程头卡 */}
-      <header className="mt-4 rounded-2xl border border-[#E2E8F0] bg-[#FAFBFD] p-5 sm:p-6">
+      <header className="rounded-2xl border border-[#E2E8F0] bg-[#FAFBFD] p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-2 text-[12px] font-semibold text-[#4F6D9A]">
           <BookOpen className="h-3.5 w-3.5" />
           <span>{course.enTitle}</span>

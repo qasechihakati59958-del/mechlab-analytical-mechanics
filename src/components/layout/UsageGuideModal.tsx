@@ -33,12 +33,12 @@ const FOUR_STEPS = [
   {
     step: '03',
     title: '切到「原题拆步自测」，全对自动打卡 ✓',
-    desc: '推完后点底部的「去做本原题拆步自测」，做完 1–2 道关键步选择题即可自动标记「已会手推 ✓」并计入 7 天复习保鲜计划。',
+    desc: '推完后切换到「③ 原题拆步自测」标签（或点推导底部的自测引导按钮），答对 1–2 道关键步选择题即可自动标记「已会手推 ✓」并计入 7 天复习保鲜计划。',
   },
   {
     step: '04',
     title: '抽象就看动图，考前刷保鲜 & 10 题模考',
-    desc: '哪步太抽象就点题卡里的「看对应实验」拖滑块亲眼验证；刷完几套后，去「记忆保鲜 & 错题本」和「原题抽考模拟 (10题)」查漏补缺。',
+    desc: '哪步太抽象就点题卡里的「看对应实验」拖滑块亲眼验证；刷完几套后，去「保鲜 & 错题本」和「10 题模拟抽考」查漏补缺。',
   },
 ];
 
@@ -46,12 +46,12 @@ const NAV_MAP = [
   {
     icon: Compass,
     name: '指引（学习路线）',
-    role: '动态定位你当前该刷的下一道期末原题，一屏查看 6 次作业 28 题进度、符号扫盲与第五章目录；随时点左上角「← 书架」返回 PhysicsLab 3D 物理书架切换学科。',
+    role: '动态定位你当前该刷的下一道期末原题，一屏查看 6 次作业 28 题进度、符号扫盲与第五章目录；随时点左上角「← PhysicsLab」返回物理书架切换学科。',
   },
   {
     icon: Target,
     name: '期末原题（主战场）',
-    role: '集中了全部 28 道理论力学期末原题、原题专属实验、10 题模拟考、记忆保鲜 & 错题本、30 秒公式配对。',
+    role: '集中了全部 28 道理论力学期末原题、原题专属实验、10 题模拟抽考、保鲜 & 错题本、公式闪电配对。',
   },
   {
     icon: BookOpen,
@@ -61,17 +61,17 @@ const NAV_MAP = [
   {
     icon: LayoutGrid,
     name: '交互模型',
-    role: '全站 12 套物理动画实验室总目录，想单独把玩某个模型时直接进。',
+    role: '11 套章节动画实验室总目录（另有 1 套期末原题专属 3D 实验室内置在「期末原题」页），想单独把玩某个模型时直接进。',
   },
   {
     icon: Sigma,
     name: '符号速查',
-    role: '忘了 δq、p_α、L、H、[u,v] 等符号含义时，一秒检索对照。',
+    role: '忘了 δq、p_α、L、H、{u, v} 等符号含义时，一秒检索对照。',
   },
 ];
 
 /**
- * 随时可呼出的极简使用教程弹窗（点击顶栏「? 教程」或首页按钮打开）
+ * 随时可呼出的极简使用教程弹窗（点击顶栏「? 教程」打开）
  */
 export const UsageGuideModal: React.FC<UsageGuideModalProps> = ({
   open,
@@ -81,11 +81,16 @@ export const UsageGuideModal: React.FC<UsageGuideModalProps> = ({
 }) => {
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
   }, [open, onClose]);
 
   if (!open) return null;

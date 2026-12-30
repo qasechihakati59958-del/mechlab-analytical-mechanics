@@ -8,13 +8,6 @@ interface ExampleCardProps {
   onApplyPreset?: (preset: ExamplePresetPayload) => void;
 }
 
-const TAG_PALETTES = [
-  'bg-[#EFF6FF] text-[#3B5998] border-[#DBEAFE]',
-  'bg-[#FEF9EC] text-[#A16207] border-[#FDE68A]',
-  'bg-[#F1F5F9] text-[#475569] border-[#E2E8F0]',
-  'bg-[#F0FDFA] text-[#0F766E] border-[#CCFBF1]',
-];
-
 /** 教材风格例题卡片（知识点胶囊 + 渐进逐步提示 + 一键载入本题参数） */
 export const ExampleCard: React.FC<ExampleCardProps> = ({ example, onApplyPreset }) => {
   const [revealedSteps, setRevealedSteps] = useState(0);
@@ -37,8 +30,8 @@ export const ExampleCard: React.FC<ExampleCardProps> = ({ example, onApplyPreset
   };
 
   return (
-    <div className="my-5 rounded-lg border border-[#E2E8F0] bg-[#FAFBFD] transition-colors hover:border-[#CBD5E1]">
-      <div className="px-4 sm:px-5 py-4">
+    <div className="my-5 rounded-xl border border-[#E2E8F0] bg-[#FAFBFD] transition-colors hover:border-[#CBD5E1]">
+      <div className="px-4 py-4 sm:px-5">
         {/* 标题与一键载入按钮 */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -73,14 +66,12 @@ export const ExampleCard: React.FC<ExampleCardProps> = ({ example, onApplyPreset
           )}
         </div>
 
-        {/* 知识点胶囊标签 */}
+        {/* 统一克制的中性学术标签 */}
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          {example.tags.map((tag, idx) => (
+          {example.tags.map((tag) => (
             <span
               key={tag}
-              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium ${
-                TAG_PALETTES[idx % TAG_PALETTES.length]
-              }`}
+              className="inline-flex items-center rounded-full border border-[#E2E8F0] bg-white px-2.5 py-0.5 text-[11.5px] font-medium text-[#475569]"
             >
               {tag}
             </span>
@@ -88,7 +79,7 @@ export const ExampleCard: React.FC<ExampleCardProps> = ({ example, onApplyPreset
         </div>
 
         {/* 题目正文 */}
-        <div className="mt-3 text-[14.5px] leading-[1.8] text-[#1E293B]">
+        <div className="mt-3 text-[14.5px] leading-[1.82] text-[#1E293B]">
           <MathText text={example.statement} />
         </div>
 
@@ -132,16 +123,16 @@ export const ExampleCard: React.FC<ExampleCardProps> = ({ example, onApplyPreset
             </div>
 
             {revealedSteps > 0 && revealedSteps < totalSteps && (
-              <span className="font-mono text-[11.5px] text-[#94A3B8]">
+              <span className="font-mono text-[11.5px] tabular-nums text-[#94A3B8]">
                 已展开 {revealedSteps}/{totalSteps} 步
               </span>
             )}
           </div>
 
           {revealedSteps > 0 && (
-            <div className="mt-3 space-y-2.5 rounded-md border border-[#E2E8F0]/80 bg-white px-4 py-3.5 text-[14px] leading-[1.8] text-[#334155]">
+            <div className="mt-3 space-y-2.5 border-l-2 border-[#CBD5E1] bg-white px-4 py-3.5 text-[14px] leading-[1.82] text-[#334155] rounded-r-lg">
               {example.solutionSteps.slice(0, revealedSteps).map((step, idx) => (
-                <div key={idx} className="flex items-start gap-2.5">
+                <div key={idx} className="step-fade-in flex items-start gap-2.5">
                   <span className="mt-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F1F5F9] font-mono text-[11px] font-semibold text-[#475569]">
                     {idx + 1}
                   </span>

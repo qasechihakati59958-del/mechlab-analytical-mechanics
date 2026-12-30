@@ -98,6 +98,16 @@ export function rk4StepWithEvent(
   eventFn: (t: number, y: readonly number[]) => number
 ): EventStepResult {
   const v0 = eventFn(t, y);
+  if (v0 <= 0) {
+    const y0 = Array.from(y);
+    return {
+      t,
+      y: y0,
+      triggered: true,
+      eventTime: t,
+      eventState: y0,
+    };
+  }
   const yNext = rk4Step(f, t, y, dt);
   const v1 = eventFn(t + dt, yNext);
 
@@ -137,7 +147,8 @@ export function simpsonIntegrate(
   b: number,
   intervals = 200
 ): number {
-  const n = intervals % 2 === 0 ? intervals : intervals + 1;
+  const raw = Math.max(2, Math.floor(intervals));
+  const n = raw % 2 === 0 ? raw : raw + 1;
   const h = (b - a) / n;
   let sum = fn(a) + fn(b);
   for (let i = 1; i < n; i++) {

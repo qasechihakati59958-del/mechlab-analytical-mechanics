@@ -22,6 +22,7 @@ export const App: React.FC = () => {
   const [previewCourseId, setPreviewCourseId] = useState<'quantum' | 'thermo'>('quantum');
   const [activeSectionId, setActiveSectionId] = useState<SectionId>('5.1');
   const [activeSubsectionId, setActiveSubsectionId] = useState<string | undefined>('5.1.1');
+  const [readingProgress, setReadingProgress] = useState<number>(0);
   const [guideOpen, setGuideOpen] = useState(false);
   const arenaNavNonceRef = useRef(0);
   const [arenaTarget, setArenaTarget] = useState<{
@@ -65,6 +66,7 @@ export const App: React.FC = () => {
   const handleSelectSection = useCallback((sectionId: SectionId, anchorId?: string) => {
     setActiveView('knowledge');
     setActiveSectionId(sectionId);
+    setReadingProgress(0);
     setActivePreset(null);
     setMobileDrawerOpen(false);
     if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current);
@@ -107,6 +109,7 @@ export const App: React.FC = () => {
         nonce: arenaNavNonceRef.current,
       }));
       setActiveView('arena');
+      setReadingProgress(0);
       setActivePreset(null);
       setMobileDrawerOpen(false);
       if (!opts?.focusProblemId && !opts?.labTab) {
@@ -120,6 +123,7 @@ export const App: React.FC = () => {
     (mode: ShelfEntryMode) => {
       if (mode === 'quick') {
         setActiveView('guide');
+        setReadingProgress(0);
         window.scrollTo({ top: 0, behavior: 'auto' });
       } else if (mode === 'lecture') {
         handleSelectSection(activeSectionId);
@@ -134,6 +138,7 @@ export const App: React.FC = () => {
     if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current);
     setPreviewCourseId(courseId);
     setActiveView('course-preview');
+    setReadingProgress(0);
     setActivePreset(null);
     setMobileDrawerOpen(false);
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -164,6 +169,7 @@ export const App: React.FC = () => {
         });
       }
       setActiveView(view);
+      setReadingProgress(0);
       setActivePreset(null);
       setMobileDrawerOpen(false);
       window.scrollTo({ top: 0, behavior: 'auto' });
@@ -187,6 +193,7 @@ export const App: React.FC = () => {
         arenaAlertCount={arenaAlertCount}
         soundEnabled={mastery.state.soundEnabled}
         onToggleSound={mastery.toggleSound}
+        readingProgress={activeView === 'knowledge' ? readingProgress : undefined}
       />
 
       {activeView === 'shelf' && (
@@ -202,7 +209,6 @@ export const App: React.FC = () => {
             onOpenMechanicsModels={() => handleViewChange('overview')}
             onOpenMechanicsSymbols={() => handleViewChange('symbols')}
             onOpenCoursePreview={handleOpenCoursePreview}
-            onOpenGuide={() => setGuideOpen(true)}
           />
         </main>
       )}
@@ -231,7 +237,6 @@ export const App: React.FC = () => {
             rankTitle={mastery.rankInfo.current.title}
             dueCount={mastery.dueSections.length}
             onStartSection={(id) => handleSelectSection(id)}
-            onOpenGuide={() => setGuideOpen(true)}
             onOpenArena={handleOpenArena}
           />
         </main>
@@ -260,6 +265,9 @@ export const App: React.FC = () => {
               examMastered={mastery.state.examMastered}
               examCheckSolved={mastery.state.examCheckSolved}
               importNonce={mastery.importNonce}
+              sidebarOpen={sidebarOpen}
+              onActiveSubsectionChange={setActiveSubsectionId}
+              onReadingProgressChange={setReadingProgress}
               onRecordExperimentStep={mastery.recordExperimentStep}
               onToggleComplete={mastery.toggleManualComplete}
               onToggleExamMastered={mastery.toggleExamMastered}
@@ -282,7 +290,6 @@ export const App: React.FC = () => {
             initialLabTab={arenaTarget.labTab}
             initialFocusProblemId={arenaTarget.focusProblemId}
             navNonce={arenaTarget.nonce}
-            onOpenGuide={() => setGuideOpen(true)}
             onJumpToKnowledge={handleSelectSection}
           />
         </main>

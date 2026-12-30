@@ -19,6 +19,17 @@ const VALID_SECTION_IDS = new Set<SectionId>(CHAPTER_SECTIONS.map((s) => s.id));
 const SECTION_QUIZ_IDS = new Set<string>(
   CHAPTER_SECTIONS.flatMap((s) => (SECTION_PEDAGOGY[s.id]?.quizzes ?? []).map((q) => q.id))
 );
+const VALID_EXPERIMENT_KEYS = new Set<string>(
+  CHAPTER_SECTIONS.flatMap((s) =>
+    (SECTION_PEDAGOGY[s.id]?.guidedMissions ?? []).flatMap((m) =>
+      m.steps.map((st) => `${m.modelId}#${st.stepNumber}`)
+    )
+  )
+);
+const VALID_DRILL_IDS = new Set<string>(GUIDED_DRILLS.map((d) => d.id));
+const VALID_DRILL_STEP_KEYS = new Set<string>(
+  GUIDED_DRILLS.flatMap((d) => d.steps.map((_, idx) => `${d.id}#${idx}`))
+);
 const VALID_QUESTION_IDS = new Set<string>([
   ...ARENA_QUESTIONS.map((q) => q.id),
   ...EXAM_TARGETED_QUESTIONS.map((q) => q.id),
@@ -28,6 +39,11 @@ const VALID_EXAM_PROBLEM_IDS = new Set<string>(EXAM_PROBLEMS.map((p) => p.id));
 const VALID_EXAM_CHECK_KEYS = new Set<string>(
   EXAM_PROBLEMS.flatMap((p) => p.checkSteps.map((_, i) => `${p.id}#${i}`))
 );
+const FORBIDDEN_OBJECT_KEYS = new Set<string>(['__proto__', 'constructor', 'prototype']);
+
+function isSafeKey(key: string): boolean {
+  return !FORBIDDEN_OBJECT_KEYS.has(key);
+}
 
 export interface MistakeEntry {
   id: string;
@@ -133,11 +149,18 @@ function finiteNonNeg(v: unknown, fallback = 0): number {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback;
 }
 
-function sanitizeBoolMap(v: unknown): Record<string, boolean> {
+function sanitizeBoolMap(
+  v: unknown,
+  allowedKeys?: ReadonlySet<string>
+): Record<string, boolean> {
   if (!isPlainObject(v)) return {};
   const out: Record<string, boolean> = {};
-  for (const [k, val] of Object.entries(v)) {
-    if (val === true) out[k] = true;
+  for (const k of Object.keys(v)) {
+    if (!isSafeKey(k)) continue;
+    if (allowedKeys && !allowedKeys.has(k)) continue;
+    if (Object.prototype.hasOwnProperty.call(v, k) && v[k] === true) {
+      out[k] = true;
+    }
   }
   return out;
 }
@@ -148,7 +171,9 @@ function sanitizePersistedState(raw: unknown): MasteryPersistedState | null {
 
   const experimentDone: MasteryPersistedState['experimentDone'] = {};
   if (isPlainObject(raw.experimentDone)) {
-    for (const [k, val] of Object.entries(raw.experimentDone)) {
+    for (const k of Object.keys(raw.experimentDone)) {
+      if (!isSafeKey(k) || !VALID_EXPERIMENT_KEYS.has(k)) continue;
+      const val = raw.experimentDone[k];
       if (isPlainObject(val)) {
         experimentDone[k] = {
           betPicked:
@@ -163,9 +188,10 @@ function sanitizePersistedState(raw: unknown): MasteryPersistedState | null {
 
   const mistakeBank: Record<string, MistakeEntry> = {};
   if (isPlainObject(raw.mistakeBank)) {
-    for (const [k, val] of Object.entries(raw.mistakeBank)) {
+    for (const k of Object.keys(raw.mistakeBank)) {
+      if (!isSafeKey(k) || !VALID_QUESTION_IDS.has(k)) continue;
+      const val = raw.mistakeBank[k];
       if (
-        VALID_QUESTION_IDS.has(k) &&
         isPlainObject(val) &&
         typeof val.sectionId === 'string' &&
         VALID_SECTION_IDS.has(val.sectionId as SectionId)
@@ -182,14 +208,19 @@ function sanitizePersistedState(raw: unknown): MasteryPersistedState | null {
 
   const reviewSchedule: Record<string, ReviewScheduleEntry> = {};
   if (isPlainObject(raw.reviewSchedule)) {
-    for (const [k, val] of Object.entries(raw.reviewSchedule)) {
-      if (VALID_SECTION_IDS.has(k as SectionId) && isPlainObject(val)) {
+    for (const k of Object.keys(raw.reviewSchedule)) {
+      if (!isSafeKey(k) || !VALID_SECTION_IDS.has(k as SectionId)) continue;
+      const val = raw.reviewSchedule[k];
+      if (isPlainObject(val)) {
         const stageRaw = finiteNonNeg(val.stage, 0);
         const stage = Math.max(0, Math.min(Math.floor(stageRaw), REVIEW_INTERVALS_HOURS.length - 1));
         const lastReviewedAt = finiteNonNeg(val.lastReviewedAt, Date.now());
-        const nextReviewAt = finiteNonNeg(
-          val.nextReviewAt,
-          lastReviewedAt + REVIEW_INTERVALS_HOURS[stage] * 3600 * 1000
+        const nextReviewAt = Math.max(
+          lastReviewedAt,
+          finiteNonNeg(
+            val.nextReviewAt,
+            lastReviewedAt + REVIEW_INTERVALS_HOURS[stage] * 3600 * 1000
+          )
         );
         const baseFreshness =
           typeof val.baseFreshness === 'number' &&
@@ -210,29 +241,32 @@ function sanitizePersistedState(raw: unknown): MasteryPersistedState | null {
         isPlainObject(item) &&
         typeof item.date === 'number' &&
         Number.isFinite(item.date) &&
+        item.date >= 0 &&
         typeof item.score === 'number' &&
         Number.isFinite(item.score) &&
         typeof item.total === 'number' &&
         Number.isFinite(item.total) &&
-        item.total > 0
+        Math.floor(item.total) >= 1
       ) {
+        const total = Math.floor(item.total);
         const perSection = {} as Record<SectionId, { right: number; total: number }>;
         const rawPer = isPlainObject(item.perSection) ? item.perSection : {};
         for (const sec of CHAPTER_SECTIONS) {
-          const entry = rawPer[sec.id];
+          const entry = Object.prototype.hasOwnProperty.call(rawPer, sec.id)
+            ? rawPer[sec.id]
+            : undefined;
           if (isPlainObject(entry)) {
-            perSection[sec.id] = {
-              right: Math.floor(finiteNonNeg(entry.right, 0)),
-              total: Math.floor(finiteNonNeg(entry.total, 0)),
-            };
+            const secTotal = Math.floor(finiteNonNeg(entry.total, 0));
+            const secRight = Math.min(secTotal, Math.floor(finiteNonNeg(entry.right, 0)));
+            perSection[sec.id] = { right: secRight, total: secTotal };
           } else {
             perSection[sec.id] = { right: 0, total: 0 };
           }
         }
         examHistory.push({
           date: item.date,
-          score: Math.min(Math.floor(finiteNonNeg(item.score, 0)), Math.floor(item.total)),
-          total: Math.floor(item.total),
+          score: Math.min(Math.floor(finiteNonNeg(item.score, 0)), total),
+          total,
           perSection,
         });
       }
@@ -243,39 +277,30 @@ function sanitizePersistedState(raw: unknown): MasteryPersistedState | null {
     typeof raw.bestMatchTimeSec === 'number' &&
     Number.isFinite(raw.bestMatchTimeSec) &&
     raw.bestMatchTimeSec > 0
-      ? Number(raw.bestMatchTimeSec.toFixed(1))
+      ? Math.max(0.1, Number(raw.bestMatchTimeSec.toFixed(1)))
       : null;
 
-  const examMastered: Record<string, boolean> = {};
-  const rawExamMastered = sanitizeBoolMap(raw.examMastered);
-  for (const k of Object.keys(rawExamMastered)) {
-    if (VALID_EXAM_PROBLEM_IDS.has(k)) examMastered[k] = true;
-  }
-
-  const examCheckSolved: Record<string, boolean> = {};
-  const rawExamCheckSolved = sanitizeBoolMap(raw.examCheckSolved);
-  for (const k of Object.keys(rawExamCheckSolved)) {
-    if (VALID_EXAM_CHECK_KEYS.has(k)) examCheckSolved[k] = true;
-  }
+  const combo = Math.floor(finiteNonNeg(raw.combo, 0));
+  const bestCombo = Math.max(combo, Math.floor(finiteNonNeg(raw.bestCombo, 0)));
 
   return {
     xp: Math.floor(finiteNonNeg(raw.xp, 0)),
-    combo: Math.floor(finiteNonNeg(raw.combo, 0)),
-    bestCombo: Math.floor(finiteNonNeg(raw.bestCombo, 0)),
+    combo,
+    bestCombo,
     soundEnabled: typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : true,
     experimentDone,
-    quizSolved: sanitizeBoolMap(raw.quizSolved),
-    drillStepsSolved: sanitizeBoolMap(raw.drillStepsSolved),
-    drillSolved: sanitizeBoolMap(raw.drillSolved),
-    examMastered,
-    examCheckSolved,
-    teachBackDone: sanitizeBoolMap(raw.teachBackDone),
+    quizSolved: sanitizeBoolMap(raw.quizSolved, SECTION_QUIZ_IDS),
+    drillStepsSolved: sanitizeBoolMap(raw.drillStepsSolved, VALID_DRILL_STEP_KEYS),
+    drillSolved: sanitizeBoolMap(raw.drillSolved, VALID_DRILL_IDS),
+    examMastered: sanitizeBoolMap(raw.examMastered, VALID_EXAM_PROBLEM_IDS),
+    examCheckSolved: sanitizeBoolMap(raw.examCheckSolved, VALID_EXAM_CHECK_KEYS),
+    teachBackDone: sanitizeBoolMap(raw.teachBackDone, VALID_SECTION_IDS),
     mistakeBank,
     reviewSchedule,
     bestMatchTimeSec,
     matchGamesWon: Math.floor(finiteNonNeg(raw.matchGamesWon, 0)),
     examHistory,
-    manualCompleted: sanitizeBoolMap(raw.manualCompleted),
+    manualCompleted: sanitizeBoolMap(raw.manualCompleted, VALID_SECTION_IDS),
   };
 }
 
@@ -287,13 +312,23 @@ function loadInitialState(): MasteryPersistedState {
       const sanitized = sanitizePersistedState(JSON.parse(rawV2));
       if (sanitized) return sanitized;
     }
+  } catch {
+    // ignore corrupted V2 payload and try legacy V1 fallback
+  }
+  try {
     const rawV1 = window.localStorage.getItem(LEGACY_V1_KEY);
     if (rawV1) {
-      const legacy = sanitizeBoolMap(JSON.parse(rawV1));
-      return { ...DEFAULT_STATE, manualCompleted: legacy };
+      const legacy = sanitizeBoolMap(JSON.parse(rawV1), VALID_SECTION_IDS);
+      let migrated: MasteryPersistedState = { ...DEFAULT_STATE, manualCompleted: legacy };
+      for (const secId of Object.keys(legacy)) {
+        if (VALID_SECTION_IDS.has(secId as SectionId)) {
+          migrated = ensureReviewClock(migrated, secId as SectionId);
+        }
+      }
+      return migrated;
     }
   } catch {
-    // ignore storage errors
+    // ignore legacy storage errors
   }
   return DEFAULT_STATE;
 }
@@ -522,6 +557,7 @@ export function useMasteryStore() {
   /** 记录章节概念自测答题 */
   const recordQuizAnswer = useCallback(
     (sectionId: SectionId, quizId: string, isCorrect: boolean) => {
+      if (!SECTION_QUIZ_IDS.has(quizId)) return;
       const cur = stateRef.current;
       if (cur.quizSolved[quizId]) return;
 
@@ -551,15 +587,17 @@ export function useMasteryStore() {
         return {
           ...prev,
           combo: 0,
-          mistakeBank: {
-            ...prev.mistakeBank,
-            [quizId]: {
-              id: quizId,
-              sectionId,
-              wrongCount: (existing?.wrongCount ?? 0) + 1,
-              lastSeen: Date.now(),
-            },
-          },
+          mistakeBank: VALID_QUESTION_IDS.has(quizId)
+            ? {
+                ...prev.mistakeBank,
+                [quizId]: {
+                  id: quizId,
+                  sectionId,
+                  wrongCount: (existing?.wrongCount ?? 0) + 1,
+                  lastSeen: Date.now(),
+                },
+              }
+            : prev.mistakeBank,
         };
       });
     },
@@ -640,9 +678,15 @@ export function useMasteryStore() {
     });
   }, []);
 
-  /** 记录闯关中心答题（同步清错题、同步补记概念题 quizSolved） */
+  /** 记录闯关中心答题（同步清错题、同步补记概念题 quizSolved；skipEnsureClock 避免保鲜速测中途提前建钟） */
   const recordArenaAnswer = useCallback(
-    (sectionId: SectionId, qId: string, isCorrect: boolean, awardXp = true) => {
+    (
+      sectionId: SectionId,
+      qId: string,
+      isCorrect: boolean,
+      awardXp = true,
+      skipEnsureClock = false
+    ) => {
       const cur = stateRef.current;
       if (isCorrect) playCorrectSound(cur.soundEnabled, cur.combo + 1);
       else playWrongSound(cur.soundEnabled);
@@ -664,7 +708,7 @@ export function useMasteryStore() {
             quizSolved: nextQuizSolved,
             mistakeBank: nextMistakes,
           };
-          return isSectionQuiz ? ensureReviewClock(next, sectionId) : next;
+          return isSectionQuiz && !skipEnsureClock ? ensureReviewClock(next, sectionId) : next;
         }
         const existing = prev.mistakeBank[qId];
         return {
@@ -688,30 +732,37 @@ export function useMasteryStore() {
   );
 
   /**
-   * 完成一次 2 分钟艾宾浩斯记忆保鲜速测：
-   * - 未通过：重置到 stage 0（6h），且 baseFreshness 设为 55（绝不假显 100%！）
-   * - 通过且已到期（或已过半周期）：升入下一复习阶梯 +30 XP，baseFreshness = 100
-   * - 通过但过早提前复刷：保鲜回 100% 并 +10 XP，但不跳级（防连刷绕过 6h→1d→2d→4d 曲线）
+   * 完成一次 2 分钟艾宾浩斯记忆保鲜速测（区分 5 种显式结果）：
+   * - initialized: 首次开启该节保鲜时钟（+25 XP，第 1 轮 6h）
+   * - advanced: 到期/过半周期通过，升入下一阶梯（+30 XP）
+   * - maintained_max: 已达最高 4 天阶梯并按期通过，继续巩固（+30 XP）
+   * - early_refresh: 提前复刷通过，新鲜度回 100% 但不跳级（+10 XP）
+   * - reset: 未通过（+8 XP）；若已有保鲜时钟则回落 stage 0 且 baseFreshness=55；若尚未开启则不新建时钟
    */
   const completeFreshnessReview = useCallback(
     (
       sectionId: SectionId,
       passed: boolean
-    ): { stageAdvanced: boolean; nextHours: number; gainedXp: number } => {
+    ): {
+      outcome: 'initialized' | 'advanced' | 'maintained_max' | 'early_refresh' | 'reset';
+      stageAdvanced: boolean;
+      nextHours: number;
+      gainedXp: number;
+      clockActive: boolean;
+    } => {
       const now = Date.now();
-      const curState = stateRef.current;
-      const curSched = curState.reviewSchedule[sectionId];
-
-      let nextStage = 0;
-      let stageAdvanced = false;
-      let gainedXp = 10;
-
-      if (passed) {
-        if (!curSched) {
-          nextStage = 0;
-          stageAdvanced = true;
-          gainedXp = 25;
-        } else {
+      const evalTransition = (curSched: ReviewScheduleEntry | undefined) => {
+        if (passed) {
+          if (!curSched) {
+            return {
+              outcome: 'initialized' as const,
+              nextStage: 0,
+              stageAdvanced: true,
+              gainedXp: 25,
+              writeSchedule: true,
+              baseFreshness: 100,
+            };
+          }
           const safeStage = Math.max(
             0,
             Math.min(Math.floor(curSched.stage), REVIEW_INTERVALS_HOURS.length - 1)
@@ -719,49 +770,91 @@ export function useMasteryStore() {
           const intervalMs = REVIEW_INTERVALS_HOURS[safeStage] * 3600 * 1000;
           const elapsed = now - curSched.lastReviewedAt;
           if (now >= curSched.nextReviewAt || elapsed >= intervalMs * 0.5) {
-            nextStage = Math.min(safeStage + 1, REVIEW_INTERVALS_HOURS.length - 1);
-            stageAdvanced = nextStage > safeStage || now >= curSched.nextReviewAt;
-            gainedXp = 30;
-          } else {
-            nextStage = safeStage;
-            stageAdvanced = false;
-            gainedXp = 10;
+            if (safeStage < REVIEW_INTERVALS_HOURS.length - 1) {
+              return {
+                outcome: 'advanced' as const,
+                nextStage: safeStage + 1,
+                stageAdvanced: true,
+                gainedXp: 30,
+                writeSchedule: true,
+                baseFreshness: 100,
+              };
+            }
+            return {
+              outcome: 'maintained_max' as const,
+              nextStage: safeStage,
+              stageAdvanced: false,
+              gainedXp: 30,
+              writeSchedule: true,
+              baseFreshness: 100,
+            };
           }
+          return {
+            outcome: 'early_refresh' as const,
+            nextStage: safeStage,
+            stageAdvanced: false,
+            gainedXp: 10,
+            writeSchedule: true,
+            baseFreshness: 100,
+          };
         }
-        playMilestoneSound(curState.soundEnabled);
-      } else {
-        nextStage = 0;
-        stageAdvanced = false;
-        gainedXp = 8;
-        playWrongSound(curState.soundEnabled);
-      }
+        return {
+          outcome: 'reset' as const,
+          nextStage: 0,
+          stageAdvanced: false,
+          gainedXp: 8,
+          writeSchedule: Boolean(curSched),
+          baseFreshness: 55,
+        };
+      };
 
-      const nextHours = REVIEW_INTERVALS_HOURS[nextStage];
+      const curState = stateRef.current;
+      const preview = evalTransition(curState.reviewSchedule[sectionId]);
+      if (passed) playMilestoneSound(curState.soundEnabled);
+      else playWrongSound(curState.soundEnabled);
+
       setNowTs(now);
-      setState((prev) => ({
-        ...prev,
-        xp: prev.xp + gainedXp,
-        reviewSchedule: {
-          ...prev.reviewSchedule,
-          [sectionId]: {
-            stage: nextStage,
-            lastReviewedAt: now,
-            nextReviewAt: now + nextHours * 3600 * 1000,
-            baseFreshness: passed ? 100 : 55,
-          },
-        },
-      }));
-      return { stageAdvanced, nextHours, gainedXp };
+      setState((prev) => {
+        const res = evalTransition(prev.reviewSchedule[sectionId]);
+        const hours = REVIEW_INTERVALS_HOURS[res.nextStage];
+        return {
+          ...prev,
+          xp: prev.xp + res.gainedXp,
+          reviewSchedule: res.writeSchedule
+            ? {
+                ...prev.reviewSchedule,
+                [sectionId]: {
+                  stage: res.nextStage,
+                  lastReviewedAt: now,
+                  nextReviewAt: now + hours * 3600 * 1000,
+                  baseFreshness: res.baseFreshness,
+                },
+              }
+            : prev.reviewSchedule,
+        };
+      });
+
+      const nextHours = REVIEW_INTERVALS_HOURS[preview.nextStage];
+      return {
+        outcome: preview.outcome,
+        stageAdvanced: preview.stageAdvanced,
+        nextHours,
+        gainedXp: preview.gainedXp,
+        clockActive: preview.writeSchedule,
+      };
     },
     []
   );
 
   /** 记录公式闪电配对通关 */
   const recordMatchWin = useCallback((elapsedSec: number) => {
+    const safeElapsed = Math.max(0.1, Number.isFinite(elapsedSec) ? elapsedSec : 0.1);
     playMilestoneSound(stateRef.current.soundEnabled);
     setState((prev) => {
       const best =
-        prev.bestMatchTimeSec === null ? elapsedSec : Math.min(prev.bestMatchTimeSec, elapsedSec);
+        prev.bestMatchTimeSec === null
+          ? safeElapsed
+          : Math.min(prev.bestMatchTimeSec, safeElapsed);
       return {
         ...prev,
         xp: prev.xp + 30,
@@ -925,10 +1018,12 @@ export function useMasteryStore() {
     return `PL2:${btoa(binary)}`;
   }, []);
 
-  /** 一键导入学习存档码（容忍微信/备忘录零宽字符与空白 + 兼容 ML2:/PL2: + 严格字段白名单校验） */
+  /** 一键导入学习存档码（容忍微信/备忘录零宽字符、全角冒号与空白 + 兼容 ML2:/PL2: + 严格字段白名单校验） */
   const importSaveCode = useCallback((rawCode: string): { ok: boolean; message: string } => {
     try {
-      const cleaned = rawCode.replace(/[\s\u00A0\u200B-\u200D\uFEFF]/g, '');
+      const cleaned = rawCode
+        .replace(/：/g, ':')
+        .replace(/[\s\u00A0\u00AD\u200B-\u200D\u2060\uFEFF]/g, '');
       if (!cleaned.startsWith('ML2:') && !cleaned.startsWith('PL2:')) {
         return { ok: false, message: '存档码格式不正确（应以 ML2: 或 PL2: 开头）。' };
       }

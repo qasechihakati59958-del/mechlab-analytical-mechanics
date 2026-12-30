@@ -66,8 +66,8 @@ export const PHYSICS_COURSES: PhysicsCourseMeta[] = [
       },
       {
         code: '§5.2',
-        title: '虚功原理与达朗贝尔原理',
-        keyFormula: '\\sum (\\mathbf{F}_i - m_i\\ddot{\\mathbf{r}}_i)\\cdot\\delta\\mathbf{r}_i = 0',
+        title: '虚功原理',
+        keyFormula: '\\delta W = \\sum \\mathbf{F}_i\\cdot\\delta\\mathbf{r}_i = 0',
         summary: '冻结时间区分实位移与虚位移，消去理想约束反力',
         sectionId: '5.2',
       },
@@ -225,13 +225,13 @@ export const PHYSICS_COURSES: PhysicsCourseMeta[] = [
       {
         code: '第 4 章',
         title: '玻尔兹曼统计与能量均分',
-        keyFormula: 'f(v) = 4\\pi\\left(\\frac{m}{2\\pi k_B T}\\right)^{3/2} v^2 e^{-mv^2/2k_B T}',
+        keyFormula: 'f(v) = 4\\pi\\left(\\frac{m}{2\\pi k_B T}\\right)^{3/2} v^2 e^{-mv^2/(2k_B T)}',
         summary: '最概然分布、麦克斯韦速率分布、理想气体配分函数与顺磁性',
       },
       {
         code: '第 5 章',
         title: '玻色统计与费米统计',
-        keyFormula: '\\bar{n}_\\varepsilon = \\frac{1}{e^{(\\varepsilon-\\mu)/k_B T} \\mp 1}',
+        keyFormula: '\\bar{n}_\\varepsilon = \\frac{1}{e^{(\\varepsilon-\\mu)/(k_B T)} \\mp 1}',
         summary: '黑体辐射普朗克公式、玻色-爱因斯坦凝聚（BEC）与金属自由电子费米面',
       },
       {

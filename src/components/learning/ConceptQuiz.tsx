@@ -71,7 +71,24 @@ export const ConceptQuiz: React.FC<ConceptQuizProps> = ({
           const isLocked = wasSolved || isRight;
 
           return (
-            <div key={q.id} className="rounded-md border border-[#E2E8F0] bg-white px-4 py-3.5">
+            <div
+              key={q.id}
+              tabIndex={-1}
+              onKeyDown={(e) => {
+                const target = e.target as HTMLElement | null;
+                if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) {
+                  return;
+                }
+                if (!isLocked && e.key >= '1' && e.key <= '4') {
+                  const idx = Number(e.key) - 1;
+                  if (idx < q.options.length) {
+                    e.preventDefault();
+                    handleChoose(q, idx);
+                  }
+                }
+              }}
+              className="rounded-md border border-[#E2E8F0] bg-white px-4 py-3.5 focus:outline-none focus-within:border-[#CBD5E1]"
+            >
               <div className="text-[14px] font-medium leading-relaxed text-[#0F172A]">
                 <span className="mr-1.5 font-mono text-[12.5px] text-[#4F6D9A]">Q{qIdx + 1}.</span>
                 <MathText text={q.question} />
@@ -98,13 +115,14 @@ export const ConceptQuiz: React.FC<ConceptQuizProps> = ({
                       key={oIdx}
                       type="button"
                       disabled={isLocked}
+                      title={!isLocked ? `点击或按数字键 ${oIdx + 1} 选择` : undefined}
                       onClick={() => handleChoose(q, oIdx)}
                       className={`flex min-h-[42px] items-start gap-2 rounded-md border px-3 py-2 text-left text-[13px] transition-colors ${style}`}
                     >
-                      <span className="mt-0.5 shrink-0 font-mono text-[11.5px] opacity-75">
+                      <span className="mt-1 shrink-0 font-mono text-[11.5px] opacity-75">
                         {String.fromCharCode(65 + oIdx)}.
                       </span>
-                      <span className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden py-0.5 leading-relaxed">
+                      <span className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden py-1.5 leading-relaxed">
                         <MathText text={opt} />
                       </span>
                     </button>
@@ -114,7 +132,7 @@ export const ConceptQuiz: React.FC<ConceptQuizProps> = ({
 
               {answered && (
                 <div
-                  className={`mt-2.5 flex items-start gap-2 rounded px-3 py-2 text-[12.5px] leading-relaxed ${
+                  className={`step-fade-in mt-2.5 flex items-start gap-2 rounded px-3 py-2 text-[12.5px] leading-relaxed ${
                     isRight ? 'bg-[#F0FDFA] text-[#0F766E]' : 'bg-[#FFF1F2] text-[#9F1239]'
                   }`}
                 >

@@ -124,7 +124,7 @@ export const InteractiveCard: React.FC<InteractiveCardProps> = ({
 
         {/* 底部实时动态 KaTeX 公式条 */}
         {formulaLatex && (
-          <div className="formula-bar mt-4 flex justify-center px-2 text-center text-[14px] text-[#0F172A] sm:px-3 sm:text-[15px]">
+          <div className="formula-bar mt-4 block w-full px-2 text-center text-[14px] text-[#0F172A] sm:px-3 sm:text-[15px]">
             <MathFormula latex={formulaLatex} display />
           </div>
         )}

@@ -87,6 +87,9 @@ export interface GuidedDrill {
 export interface ArenaQuestion {
   id: string;
   sectionId: SectionId;
+  /** 可选自定义来源徽章（如刚体作业题显示“作业 1 · 刚体”，不误归 §5.1 诊断） */
+  badgeLabel?: string;
+  isRigidBody?: boolean;
   kind: '直觉辨析' | '快速手算' | '易错陷阱';
   question: string;
   options: string[];
@@ -97,6 +100,7 @@ export interface ArenaQuestion {
 export interface FormulaMatchPair {
   id: string;
   sectionId: SectionId;
+  badgeLabel?: string;
   prompt: string;
   formulaLatex: string;
 }
@@ -125,7 +129,6 @@ export interface FormulaAnatomyData {
 
 export interface GuidedExperimentStep {
   stepNumber: number;
-  title: string;
   /** 费曼式“先猜一下”直觉押注问题（点击实验前先动脑，不剧透答案） */
   predictPrompt?: string;
   actionLabel: string;
@@ -186,14 +189,6 @@ export interface SectionPedagogy {
   sectionId: SectionId;
   /** 费曼式开场谜题（先抛惊奇现象，再揭晓直觉） */
   feynmanHook: FeynmanHookData;
-  /** 一句话大白话本质 */
-  plainOneLiner: string;
-  /** 日常生活直觉类比 */
-  everydayAnalogy: string;
-  /** 为什么学这节（和上一节的承接痛点） */
-  whyLearnThis: string;
-  /** 学完这一节你将掌握什么 */
-  learningGoals: string[];
   /** 核心公式逐项白话拆解 */
   formulaAnatomy: FormulaAnatomyData;
   /** 配套交互模型的“先猜后验”手把手导学任务 */

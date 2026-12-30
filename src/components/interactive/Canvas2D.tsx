@@ -1,8 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 /** 全局统一幼圆（YouYuan）字体栈（Windows 原生幼圆，macOS/iOS/Linux 自动回退至圆体） */
-export const YOUYUAN_FONT_FAMILY =
+export const UI_FONT_FAMILY =
   '"YouYuan", "幼圆", "Yuanti SC", "STYuanti", "Hiragino Maru Gothic ProN", "SF Pro Rounded", ui-rounded, "PingFang SC", "Microsoft YaHei", sans-serif';
+
+/** 兼容旧引用别名 */
+export const YOUYUAN_FONT_FAMILY = UI_FONT_FAMILY;
+
+/** 经典学术衬线字体（用于 Canvas / SVG 上的斜体数学变量与符号 x, y, q, p, t, θ, ω） */
+export const MATH_SERIF_FONT_FAMILY = 'Georgia, "Times New Roman", "STIX Two Math", serif';
 
 /** 统一学术物理配色常量 */
 export const PHYS_COLORS = {
@@ -30,6 +36,8 @@ interface Canvas2DProps {
   onPointerDown?: (normX: number, normY: number, px: number, py: number, width: number, height: number) => void;
   onPointerMove?: (normX: number, normY: number, px: number, py: number, width: number, height: number) => void;
   onPointerUp?: () => void;
+  /** 仅当画布支持真实拖拽交互时设为 true，避免触控屏垂直滚屏被锁死 */
+  interactiveDrag?: boolean;
   title?: string;
   cursor?: string;
 }
@@ -46,6 +54,7 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
   onPointerDown,
   onPointerMove,
   onPointerUp,
+  interactiveDrag = false,
   title,
   cursor,
 }) => {
@@ -54,6 +63,24 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
   const widthRef = useRef(0);
   const drawRef = useRef(draw);
   drawRef.current = draw;
+  const prevDepsRef = useRef<readonly unknown[] | null>(null);
+  const depsVersionRef = useRef(0);
+
+  const prevDeps = prevDepsRef.current;
+  let depsChanged = !prevDeps || prevDeps.length !== deps.length;
+  if (!depsChanged && prevDeps) {
+    for (let i = 0; i < deps.length; i++) {
+      if (!Object.is(prevDeps[i], deps[i])) {
+        depsChanged = true;
+        break;
+      }
+    }
+  }
+  if (depsChanged) {
+    prevDepsRef.current = deps.slice();
+    depsVersionRef.current += 1;
+  }
+  const depsVersion = depsVersionRef.current;
 
   const [isNarrow, setIsNarrow] = useState(
     () => typeof window !== 'undefined' && window.innerWidth < 640
@@ -94,7 +121,7 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
   useEffect(() => {
     renderCanvas();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [effectiveHeight, ...deps]);
+  }, [effectiveHeight, depsVersion]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -122,6 +149,8 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
     cb(px / rect.width, py / rect.height, px, py, rect.width, rect.height);
   };
 
+  const allowCapture = Boolean(onPointerMove && interactiveDrag);
+
   return (
     <div
       className={`flex w-full flex-col overflow-hidden rounded-md border border-[#E2E8F0]/70 bg-[#FAFBFD] ${className}`}
@@ -137,10 +166,10 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
           className="block h-full w-full"
           style={{
             cursor: cursor || (onPointerDown ? 'crosshair' : 'default'),
-            touchAction: onPointerMove ? 'none' : onPointerDown ? 'manipulation' : 'pan-y',
+            touchAction: allowCapture ? 'none' : onPointerDown ? 'manipulation' : 'pan-y',
           }}
           onPointerDown={(e) => {
-            if (onPointerMove) {
+            if (allowCapture) {
               try {
                 e.currentTarget.setPointerCapture(e.pointerId);
               } catch {
@@ -151,7 +180,7 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
           }}
           onPointerMove={(e) => handlePointer(e, onPointerMove)}
           onPointerUp={(e) => {
-            if (onPointerMove) {
+            if (allowCapture) {
               try {
                 if (e.currentTarget.hasPointerCapture(e.pointerId)) {
                   e.currentTarget.releasePointerCapture(e.pointerId);
@@ -190,6 +219,44 @@ export interface PlotTransform {
   plotRight: number;
   plotTop: number;
   plotBottom: number;
+}
+
+/**
+ * 计算等比例（1:1 像素比例）坐标范围，对称扩宽较窄一轴，
+ * 确保圆、球面、刚杆、切向与法向箭头在物理空间画布上绝不拉伸畸变。
+ */
+export function computeIsotropicBounds(
+  bounds: PlotBounds,
+  width: number,
+  height: number
+): PlotBounds {
+  const padLeft = bounds.padLeft ?? 42;
+  const padRight = bounds.padRight ?? 20;
+  const padTop = bounds.padTop ?? 28;
+  const padBottom = bounds.padBottom ?? 32;
+  const plotW = Math.max(10, width - padLeft - padRight);
+  const plotH = Math.max(10, height - padTop - padBottom);
+  const spanX = bounds.xMax - bounds.xMin || 1;
+  const spanY = bounds.yMax - bounds.yMin || 1;
+  const scaleX = plotW / spanX;
+  const scaleY = plotH / spanY;
+
+  if (scaleX > scaleY) {
+    const targetSpanX = plotW / scaleY;
+    const midX = 0.5 * (bounds.xMin + bounds.xMax);
+    return {
+      ...bounds,
+      xMin: midX - 0.5 * targetSpanX,
+      xMax: midX + 0.5 * targetSpanX,
+    };
+  }
+  const targetSpanY = plotH / scaleX;
+  const midY = 0.5 * (bounds.yMin + bounds.yMax);
+  return {
+    ...bounds,
+    yMin: midY - 0.5 * targetSpanY,
+    yMax: midY + 0.5 * targetSpanY,
+  };
 }
 
 export function createPlotTransform(
@@ -323,13 +390,20 @@ export function drawAcademicAxes(
 
   // 轴名称
   ctx.fillStyle = '#334155';
-  ctx.font = `italic 600 12px ${YOUYUAN_FONT_FAMILY}`;
+  const hasXLabelCjk = options?.xLabel ? /[\u4e00-\u9fff]/.test(options.xLabel) : false;
+  const hasYLabelCjk = options?.yLabel ? /[\u4e00-\u9fff]/.test(options.yLabel) : false;
   if (options?.xLabel) {
+    ctx.font = hasXLabelCjk
+      ? `600 11.5px ${UI_FONT_FAMILY}`
+      : `italic 600 12.5px ${MATH_SERIF_FONT_FAMILY}`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
     ctx.fillText(options.xLabel, plotRight + 2, xAxisY - 4);
   }
   if (options?.yLabel) {
+    ctx.font = hasYLabelCjk
+      ? `600 11.5px ${UI_FONT_FAMILY}`
+      : `italic 600 12.5px ${MATH_SERIF_FONT_FAMILY}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillText(options.yLabel, yAxisX + 6, Math.max(4, plotTop - 18));
@@ -392,7 +466,10 @@ export function drawVectorArrow(
 
   if (options?.label) {
     const [ox, oy] = options.labelOffset ?? [8, -8];
-    ctx.font = `600 11.5px ${YOUYUAN_FONT_FAMILY}`;
+    const hasCjk = /[\u4e00-\u9fff]/.test(options.label);
+    ctx.font = hasCjk
+      ? `600 11.5px ${UI_FONT_FAMILY}`
+      : `italic 700 12px ${MATH_SERIF_FONT_FAMILY}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     const tf = ctx.getTransform();

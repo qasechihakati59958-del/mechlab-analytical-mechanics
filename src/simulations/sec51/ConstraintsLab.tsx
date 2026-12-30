@@ -10,6 +10,7 @@ import {
   Canvas2D,
   PHYS_COLORS,
   YOUYUAN_FONT_FAMILY,
+  computeIsotropicBounds,
   drawAcademicAxes,
   drawVectorArrow,
 } from '../../components/interactive/Canvas2D';
@@ -27,6 +28,30 @@ type TabKey = 'rheonomic' | 'unilateral' | 'nonholonomic' | 'generalized';
 
 const G = 9.8;
 
+function makeT2Init(newV0: number, newR: number) {
+  const th0 = 0.04;
+  const dth0 = Math.sqrt((newV0 / newR) ** 2 + (2 * G / newR) * (1 - Math.cos(th0)));
+  const vAtTh0 = newR * dth0;
+  return {
+    t: 0,
+    theta: th0,
+    dtheta: dth0,
+    detached: false,
+    detachTheta: null as number | null,
+    x: newR * Math.sin(th0),
+    y: newR * Math.cos(th0),
+    vx: vAtTh0 * Math.cos(th0),
+    vy: -vAtTh0 * Math.sin(th0),
+    trail: [{ x: newR * Math.sin(th0), y: newR * Math.cos(th0), free: false }],
+    nHistory: [{ thetaDeg: (th0 * 180) / Math.PI, nRatio: Math.cos(th0) - (newR * dth0 * dth0) / G }],
+  };
+}
+
+function normDeg360(rad: number): number {
+  const deg = ((rad * 180) / Math.PI) % 360;
+  return deg < 0 ? deg + 360 : deg;
+}
+
 export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | null }> = ({
   activePreset,
 }) => {
@@ -38,7 +63,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
   const [ampA, setAmpA] = useState(0.75);
   const [driveW, setDriveW] = useState(2.2);
   const [t1Playing, setT1Playing] = useState(true);
-  const t1Ref = useRef({ t: 0, u: 0.95, du: 0, trail: [] as { x: number; y: number }[] });
+  const t1Ref = useRef({ t: 0, phase: 0, u: 0.95, du: 0, trail: [] as { x: number; y: number }[] });
   const [, setT1Tick] = useState(0);
 
   // Tab 2: 双面 vs 单面（球面滑落）
@@ -46,19 +71,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
   const [radiusR, setRadiusR] = useState(1.8);
   const [unilateralMode, setUnilateralMode] = useState(true);
   const [t2Playing, setT2Playing] = useState(true);
-  const t2Ref = useRef({
-    t: 0,
-    theta: 0.05,
-    dtheta: 0,
-    detached: false,
-    detachTheta: null as number | null,
-    x: 0,
-    y: 1.8,
-    vx: 0,
-    vy: 0,
-    trail: [] as { x: number; y: number; free: boolean }[],
-    nHistory: [] as { thetaDeg: number; nRatio: number }[],
-  });
+  const t2Ref = useRef(makeT2Init(0.0, 1.8));
   const [, setT2Tick] = useState(0);
 
   // Tab 3: 3D 纯滚动圆盘（不完整约束）
@@ -88,26 +101,12 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
   const [, setT4Tick] = useState(0);
 
   const resetT1 = () => {
-    t1Ref.current = { t: 0, u: 0.95, du: 0, trail: [] };
+    t1Ref.current = { t: 0, phase: 0, u: 0.95, du: 0, trail: [] };
     setT1Tick((n) => n + 1);
   };
 
   const resetT2 = (newV0 = v0, newR = radiusR) => {
-    const th0 = 0.04;
-    const dth0 = newV0 / newR;
-    t2Ref.current = {
-      t: 0,
-      theta: th0,
-      dtheta: dth0,
-      detached: false,
-      detachTheta: null,
-      x: newR * Math.sin(th0),
-      y: newR * Math.cos(th0),
-      vx: newV0 * Math.cos(th0),
-      vy: -newV0 * Math.sin(th0),
-      trail: [{ x: newR * Math.sin(th0), y: newR * Math.cos(th0), free: false }],
-      nHistory: [{ thetaDeg: (th0 * 180) / Math.PI, nRatio: Math.cos(th0) - (newR * dth0 * dth0) / G }],
-    };
+    t2Ref.current = makeT2Init(newV0, newR);
     setT2Tick((n) => n + 1);
   };
 
@@ -152,31 +151,34 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePreset]);
 
-  // Tab 1 RK4 动画循环（移动抛物线导轨 y = 0.5 k (x - X0(t))^2）
+  // Tab 1 RK4 动画循环（连续相位积分，拖动频率 ω 绝不瞬移跳变）
   useEffect(() => {
     if (tab !== 'rheonomic' || !t1Playing) return;
     const k = 0.9;
     let raf = 0;
     let last = performance.now();
 
-    const f = (t: number, y: readonly number[]) => {
-      const [u, du] = y;
-      const ddX0 = -ampA * driveW * driveW * Math.sin(driveW * t);
-      const denom = 1 + k * k * u * u;
-      const ddu = (-k * k * u * du * du - G * k * u - ddX0) / denom;
-      return [du, ddu];
-    };
-
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
       const dt = Math.min((now - last) / 1000, 0.035) * animSpeed;
       last = now;
       const s = t1Ref.current;
-      const res = rk4Substep(f, s.t, [s.u, s.du], dt, 6);
+      const phaseStart = s.phase;
+      const tStart = s.t;
+      const f = (t: number, y: readonly number[]) => {
+        const [u, du] = y;
+        const ph = phaseStart + driveW * (t - tStart);
+        const ddX0 = -ampA * driveW * driveW * Math.sin(ph);
+        const denom = 1 + k * k * u * u;
+        const ddu = (-k * k * u * du * du - G * k * u - ddX0) / denom;
+        return [du, ddu];
+      };
+      const res = rk4Substep(f, tStart, [s.u, s.du], dt, 6);
       s.t = res.t;
+      s.phase = phaseStart + driveW * dt;
       s.u = res.y[0];
       s.du = res.y[1];
-      const X0 = ampA * Math.sin(driveW * s.t);
+      const X0 = ampA * Math.sin(s.phase);
       const xLab = X0 + s.u;
       const yLab = 0.5 * k * s.u * s.u;
       s.trail.push({ x: xLab, y: yLab });
@@ -320,11 +322,12 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
   const formulaLatex = useMemo(() => {
     if (tab === 'rheonomic') {
       const s = t1Ref.current;
-      const X0 = ampA * Math.sin(driveW * s.t);
+      const X0 = ampA * Math.sin(s.phase);
       const isStatic = ampA < 0.02;
+      const xShift = Math.abs(X0) < 0.005 ? 'x' : X0 > 0 ? `x - ${fmt(X0, 2)}` : `x + ${fmt(-X0, 2)}`;
       return isStatic
         ? `\\textcolor{#4F6D9A}{f(x,y) = y - 0.45x^2 = 0} \\;\\;(\\text{定常约束},\\; A=0), \\quad \\textcolor{#D99B26}{\\text{轨迹严格贴合导轨}}`
-        : `\\textcolor{#D99B26}{f(x,y,t) = y - 0.45\\big(x - ${fmt(X0, 2)}\\big)^2 = 0}, \\quad A = ${fmt(ampA, 2)},\\; \\omega = ${fmt(driveW, 1)}\\;\\;(\\textcolor{#E11D48}{\\text{显含时间 } t})`;
+        : `\\textcolor{#D99B26}{f(x,y,t) = y - 0.45\\big(${xShift}\\big)^2 = 0}, \\quad A = ${fmt(ampA, 2)},\\; \\omega = ${fmt(driveW, 1)}\\;\\;(\\textcolor{#E11D48}{\\text{显含时间 } t})`;
     }
     if (tab === 'unilateral') {
       const s = t2Ref.current;
@@ -339,7 +342,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
       const R = 0.55;
       const vx = R * spinRate * Math.cos(d.theta);
       const vy = R * spinRate * Math.sin(d.theta);
-      return `\\textcolor{#4F6D9A}{\\dot{x} - R\\dot{\\phi}\\cos\\theta = ${fmt(vx - R * spinRate * Math.cos(d.theta), 2)}}, \\quad \\textcolor{#0D9488}{\\dot{y} - R\\dot{\\phi}\\sin\\theta = ${fmt(vy - R * spinRate * Math.sin(d.theta), 2)}}, \\quad (x,y,\\theta,\\phi)=\\textcolor{#D99B26}{(${fmt(d.x, 2)},\\,${fmt(d.y, 2)},\\,${fmt(((d.theta % (2 * Math.PI)) * 180) / Math.PI, 0)}^\\circ,\\,${fmt(((d.phi % (2 * Math.PI)) * 180) / Math.PI, 0)}^\\circ)}`;
+      return `\\textcolor{#4F6D9A}{\\dot{x} = R\\dot{\\phi}\\cos\\theta = ${fmt(vx, 2)}}, \\quad \\textcolor{#0D9488}{\\dot{y} = R\\dot{\\phi}\\sin\\theta = ${fmt(vy, 2)}}, \\quad (x,y,\\theta,\\phi)=\\textcolor{#D99B26}{(${fmt(d.x, 2)},\\,${fmt(d.y, 2)},\\,${fmt(normDeg360(d.theta), 0)}^\\circ,\\,${fmt(normDeg360(d.phi), 0)}^\\circ)}`;
     }
     const [th1, , th2] = t4Ref.current.y;
     return `s = 2N - k = 4 - 2 = \\textcolor{#0D9488}{2}, \\quad \\text{广义坐标 } (\\theta_1,\\theta_2) = \\big(\\textcolor{#4F6D9A}{${fmt(th1, 2)}},\\; \\textcolor{#D99B26}{${fmt(th2, 2)}}\\big)\\,\\text{rad}`;
@@ -544,12 +547,12 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
                 ctx,
                 w,
                 h,
-                { xMin: -2.8, xMax: 2.8, yMin: -0.3, yMax: 2.3 },
+                { xMin: -2.8, xMax: 2.8, yMin: -0.3, yMax: 2.8 },
                 { xLabel: 'x', yLabel: 'y' }
               );
               const k = 0.9;
               const s = t1Ref.current;
-              const X0 = ampA * Math.sin(driveW * s.t);
+              const X0 = ampA * Math.sin(s.phase);
 
               ctx.save();
               ctx.beginPath();
@@ -577,10 +580,10 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
               ctx.strokeStyle = PHYS_COLORS.amber;
               ctx.lineWidth = 2.4;
               ctx.beginPath();
-              for (let u = -2.1; u <= 2.1; u += 0.05) {
+              for (let u = -2.7; u <= 2.7; u += 0.05) {
                 const px = tf.toX(X0 + u);
                 const py = tf.toY(0.5 * k * u * u);
-                if (u === -2.1) ctx.moveTo(px, py);
+                if (u === -2.7) ctx.moveTo(px, py);
                 else ctx.lineTo(px, py);
               }
               ctx.stroke();
@@ -624,7 +627,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
                 ctx,
                 w,
                 h,
-                { xMin: -2.8, xMax: 2.8, yMin: -0.3, yMax: 2.3 },
+                { xMin: -2.8, xMax: 2.8, yMin: -0.3, yMax: 2.8 },
                 { xLabel: 'x', yLabel: 'y' }
               );
               const k = 0.9;
@@ -638,16 +641,16 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
               // 绘制若干历史瞬时约束曲线残影
               const offsets = [-0.6, -0.3, 0];
               offsets.forEach((dtOff, idx) => {
-                const Xsnap = ampA * Math.sin(driveW * Math.max(0, s.t + dtOff));
+                const Xsnap = ampA * Math.sin(Math.max(0, s.phase + driveW * dtOff));
                 ctx.save();
                 ctx.strokeStyle = idx === 2 ? PHYS_COLORS.amber : '#CBD5E1';
                 ctx.lineWidth = idx === 2 ? 2 : 1.2;
                 if (idx < 2) ctx.setLineDash([4, 3]);
                 ctx.beginPath();
-                for (let u = -2.0; u <= 2.0; u += 0.06) {
+                for (let u = -2.7; u <= 2.7; u += 0.06) {
                   const px = tf.toX(Xsnap + u);
                   const py = tf.toY(0.5 * k * u * u);
-                  if (u === -2.0) ctx.moveTo(px, py);
+                  if (u === -2.7) ctx.moveTo(px, py);
                   else ctx.lineTo(px, py);
                 }
                 ctx.stroke();
@@ -697,21 +700,25 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
             title="光滑球面滑落与临界角脱离动画"
             deps={[t2Ref.current.t, radiusR, v0, unilateralMode]}
             draw={(ctx, w, h) => {
-              const lim = Math.max(2.6, radiusR * 1.65);
-              const tf = drawAcademicAxes(
-                ctx,
+              const lim = Math.max(2.6, radiusR * 1.6);
+              const isoBounds = computeIsotropicBounds(
+                { xMin: -0.45, xMax: lim * 1.28, yMin: -0.25, yMax: lim * 1.12 },
                 w,
-                h,
-                { xMin: -0.5, xMax: lim * 1.45, yMin: -0.25, yMax: lim * 1.15 },
-                { xLabel: 'x', yLabel: 'y' }
+                h
               );
+              const tf = drawAcademicAxes(ctx, w, h, isoBounds, { xLabel: 'x', yLabel: 'y' });
               const s = t2Ref.current;
 
-              // 半球体填充 + 轮廓
+              // 半球体填充 + 轮廓（等比例画布下严格为正圆弧）
               const cx = tf.toX(0);
               const cy = tf.toY(0);
               const rx = Math.abs(tf.toX(radiusR) - cx);
               const ry = Math.abs(cy - tf.toY(radiusR));
+
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(tf.plotLeft, tf.plotTop, tf.plotRight - tf.plotLeft, tf.plotBottom - tf.plotTop);
+              ctx.clip();
 
               ctx.save();
               ctx.beginPath();
@@ -778,21 +785,20 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
                 ctx.restore();
               }
 
-              // 当前质点及支持力矢量 N（按屏幕椭圆真实外法向绘制，严格垂直于所绘球面）
+              // 当前质点及支持力矢量 N（等比例画布下严格沿径向法线）
               const px = tf.toX(s.x);
               const py = tf.toY(s.y);
               if (!s.detached) {
                 const nRatio = Math.cos(s.theta) - (radiusR * s.dtheta * s.dtheta) / G;
-                const rawNx = ry * Math.sin(s.theta);
-                const rawNy = -rx * Math.cos(s.theta);
-                const nNorm = Math.hypot(rawNx, rawNy) || 1;
-                const vecLen = nRatio * 48;
+                const rawNx = Math.sin(s.theta);
+                const rawNy = -Math.cos(s.theta);
+                const vecLen = Math.max(-72, Math.min(72, nRatio * 48));
                 drawVectorArrow(
                   ctx,
                   px,
                   py,
-                  px + (rawNx / nNorm) * vecLen,
-                  py + (rawNy / nNorm) * vecLen,
+                  px + rawNx * vecLen,
+                  py + rawNy * vecLen,
                   nRatio >= 0 ? PHYS_COLORS.red : PHYS_COLORS.teal,
                   {
                     label: nRatio >= 0 ? 'N' : 'N<0 (向内拉)',
@@ -805,8 +811,8 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
                 ctx.font = `600 11.5px ${YOUYUAN_FONT_FAMILY}`;
                 const detachLabel = '已脱离：自由抛体 (N = 0)';
                 const dtw = ctx.measureText(detachLabel).width;
-                const dlx = Math.max(8, Math.min(w - dtw - 8, px + 8));
-                const dly = Math.max(18, Math.min(h - 10, py - 10));
+                const dlx = Math.max(tf.plotLeft + 6, Math.min(tf.plotRight - dtw - 6, px + 8));
+                const dly = Math.max(tf.plotTop + 16, Math.min(tf.plotBottom - 10, py - 10));
                 ctx.fillText(detachLabel, dlx, dly);
                 ctx.restore();
               }
@@ -820,6 +826,8 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
               ctx.lineWidth = 1.6;
               ctx.stroke();
               ctx.restore();
+
+              ctx.restore();
             }}
           />
 
@@ -832,14 +840,19 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
                 ctx,
                 w,
                 h,
-                { xMin: 0, xMax: 90, yMin: -0.9, yMax: 1.2 },
+                { xMin: 0, xMax: 90, yMin: -2.6, yMax: 1.2 },
                 {
                   xLabel: 'θ (°)',
                   yLabel: 'N/mg',
                   xTicks: [0, 30, 48.2, 60, 90],
-                  yTicks: [-0.5, 0, 0.5, 1.0],
+                  yTicks: [-2, -1, 0, 1],
                 }
               );
+
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(tf.plotLeft, tf.plotTop, tf.plotRight - tf.plotLeft, tf.plotBottom - tf.plotTop);
+              ctx.clip();
 
               // 单面约束禁止区 (N < 0)
               if (unilateralMode) {
@@ -862,19 +875,13 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
               ctx.strokeStyle = PHYS_COLORS.blue;
               ctx.lineWidth = 2;
               ctx.beginPath();
-              let started = false;
               for (let deg = 0; deg <= 90; deg += 1) {
                 const rad = (deg * Math.PI) / 180;
                 const val = 3 * Math.cos(rad) - 2 - (v0 * v0) / (G * radiusR);
-                if (val < -0.9) continue;
                 const px = tf.toX(deg);
                 const py = tf.toY(val);
-                if (!started) {
-                  ctx.moveTo(px, py);
-                  started = true;
-                } else {
-                  ctx.lineTo(px, py);
-                }
+                if (deg === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
               }
               ctx.stroke();
               ctx.restore();
@@ -906,11 +913,13 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
               ctx.save();
               ctx.fillStyle = PHYS_COLORS.amber;
               ctx.beginPath();
-              ctx.arc(tf.toX(curDeg), tf.toY(Math.max(-0.9, curN)), 5.5, 0, Math.PI * 2);
+              ctx.arc(tf.toX(curDeg), tf.toY(curN), 5.5, 0, Math.PI * 2);
               ctx.fill();
               ctx.strokeStyle = '#FFFFFF';
               ctx.lineWidth = 1.6;
               ctx.stroke();
+              ctx.restore();
+
               ctx.restore();
             }}
           />
@@ -1023,11 +1032,12 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
                   const dt = rawDt * p.speed;
                   const s = diskStateRef.current;
                   if (p.playing) {
+                    const thMid = s.theta + 0.5 * p.steerRate * dt;
                     s.theta += p.steerRate * dt;
                     s.phi += p.spinRate * dt;
                     const v = R * p.spinRate;
-                    s.x += v * Math.cos(s.theta) * dt;
-                    s.y += v * Math.sin(s.theta) * dt;
+                    s.x += v * Math.cos(thMid) * dt;
+                    s.y += v * Math.sin(thMid) * dt;
                     if (Math.hypot(s.x, s.y) > 2.65) {
                       s.x = 0;
                       s.y = 0;
@@ -1066,7 +1076,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
                   trailGeo.attributes.position.needsUpdate = true;
 
                   frameCounter++;
-                  if (p.playing || frameCounter % 2 === 0) {
+                  if (p.playing && frameCounter % 2 === 0) {
                     setT3Tick((n) => (n + 1) % 10000);
                   }
                 },
@@ -1079,13 +1089,12 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
             title="俯视位形空间：速度锁死于切向，位置全域可达"
             deps={[diskStateRef.current.phi, diskStateRef.current.theta, spinRate, steerRate]}
             draw={(ctx, w, h) => {
-              const tf = drawAcademicAxes(
-                ctx,
+              const isoBounds = computeIsotropicBounds(
+                { xMin: -2.6, xMax: 2.6, yMin: -2.4, yMax: 2.4 },
                 w,
-                h,
-                { xMin: -2.8, xMax: 2.8, yMin: -2.4, yMax: 2.4 },
-                { xLabel: 'x', yLabel: 'y' }
+                h
               );
+              const tf = drawAcademicAxes(ctx, w, h, isoBounds, { xLabel: 'x', yLabel: 'y' });
               const d = diskStateRef.current;
 
               // 轨迹
@@ -1109,7 +1118,7 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
               const dirX = Math.cos(d.theta);
               const dirY = Math.sin(d.theta);
 
-              // 圆盘投影线段
+              // 圆盘投影线段（等比例画布下严格沿轨迹切线）
               ctx.save();
               ctx.strokeStyle = PHYS_COLORS.ink;
               ctx.lineWidth = 4;
@@ -1170,13 +1179,12 @@ export const ConstraintsLab: React.FC<{ activePreset: SimulationPresetProp | nul
             title="双摆物理装置：4 个笛卡尔坐标 vs 2 个广义角"
             deps={[t4Ref.current.t, th1Init, th2Init]}
             draw={(ctx, w, h) => {
-              const tf = drawAcademicAxes(
-                ctx,
+              const isoBounds = computeIsotropicBounds(
+                { xMin: -2.25, xMax: 2.25, yMin: -2.25, yMax: 2.15 },
                 w,
-                h,
-                { xMin: -2.4, xMax: 2.4, yMin: -2.3, yMax: 2.15 },
-                { xLabel: 'x', yLabel: 'y' }
+                h
               );
+              const tf = drawAcademicAxes(ctx, w, h, isoBounds, { xLabel: 'x', yLabel: 'y' });
               const wrapAngle = (a: number) => {
                 let r = ((a + Math.PI) % (2 * Math.PI)) - Math.PI;
                 if (r < -Math.PI) r += 2 * Math.PI;

@@ -35,13 +35,13 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
   const paramsRef = useRef({ kind: 'elliptic' as SurfaceKind, sliceC: 0.55, playing: true, speed: 1 });
   paramsRef.current = { kind, sliceC, playing, speed: animSpeed };
 
-  // 测试质点状态 [q1, q2, dq1, dq2]
+  // 测试质点状态 [q1, q2, dq1, dq2]（与 resetParticle('elliptic') 完全一致，且总能量 E ≈ 0.42 <= c = 0.55）
   const particleRef = useRef({
     t: 0,
-    y: [0.45, 0.35, 0.0, 0.0],
-    trail: [] as { q1: number; q2: number }[],
+    y: [0.55, 0.42, -0.32, 0.18],
+    trail: [{ q1: 0.55, q2: 0.42 }] as { q1: number; q2: number }[],
   });
-  const [, setTick] = useState(0);
+  const [tick, setTick] = useState(0);
 
   // 势能函数与海森矩阵系数
   const coeffs = useMemo(() => {
@@ -59,12 +59,12 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
   const resetParticle = (k = kind) => {
     const start =
       k === 'elliptic'
-        ? [0.68, 0.52, -0.35, 0.2]
+        ? [0.55, 0.42, -0.32, 0.18]
         : k === 'peak'
           ? [0.18, 0.14, 0.05, 0.02]
           : [0.52, 0.14, 0.0, 0.04];
     particleRef.current = { t: 0, y: start, trail: [{ q1: start[0], q2: start[1] }] };
-    setTick((n) => n + 1);
+    setTick((n) => (n + 1) % 10000);
   };
 
   const defaultSliceFor = (k: SurfaceKind) => (k === 'elliptic' ? 0.55 : k === 'peak' ? -0.45 : 0.25);
@@ -99,7 +99,7 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
 
   const formulaLatex = `V(q_1,q_2) = \\frac{1}{2}\\big(${fmt(coeffs.v11, 1)}q_1^2 ${
     coeffs.v12 !== 0 ? `${coeffs.v12 > 0 ? '+' : ''}${fmt(2 * coeffs.v12, 1)}q_1 q_2` : ''
-  } ${coeffs.v22 > 0 ? '+' : ''}${fmt(coeffs.v22, 1)}q_2^2\\big), \\quad \\textcolor{#D99B26}{z = ${fmt(sliceC, 2)}}, \\quad \\det(V) = ${fmt(detH, 2)}\\;\\Rightarrow\\;${stabilityTag}`;
+  } ${coeffs.v22 > 0 ? '+' : ''}${fmt(coeffs.v22, 1)}q_2^2\\big), \\quad \\textcolor{#D99B26}{V = ${fmt(sliceC, 2)}}, \\quad \\det(V) = ${fmt(detH, 2)}\\;\\Rightarrow\\;${stabilityTag}`;
 
   return (
     <InteractiveCard
@@ -140,11 +140,11 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
       formulaLatex={formulaLatex}
     >
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        {/* 左侧 3D 势能曲面（严格呼应参考截图 1 的学术半透明蓝网格 + 金色截痕风格） */}
+        {/* 左侧 3D 势能曲面 */}
         <ThreeViewport
           key={kind}
           height={295}
-          title="3D 势能曲面 V(q₁, q₂) 与截平面 z = c"
+          title="3D 势能曲面 V(q₁, q₂) 与截平面 V = c"
           cameraPosition={[3.6, 2.55, 3.6]}
           cameraTarget={[0, -0.05, 0]}
           legend={[
@@ -182,7 +182,7 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
             geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
             geom.computeVertexNormals();
 
-            // 高度渐变着色半透明学术曲面（立体起伏层次分明）
+            // 高度渐变着色半透明学术曲面
             const surfaceMesh = new THREE.Mesh(
               geom,
               new THREE.MeshStandardMaterial({
@@ -215,7 +215,7 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
             wire.renderOrder = 2;
             scene.add(wire);
 
-            // 截平面 z = c
+            // 截平面 V = c
             const slicePlane = new THREE.Mesh(
               new THREE.PlaneGeometry(range * 2.15, range * 2.15),
               new THREE.MeshBasicMaterial({
@@ -232,7 +232,7 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
             scene.add(slicePlane);
 
             // 截痕金色高亮线（动态更新）
-            const contourPts = new Float32Array(260 * 3);
+            const contourPts = new Float32Array(360 * 3);
             const contourGeo = new THREE.BufferGeometry();
             contourGeo.setAttribute('position', new THREE.BufferAttribute(contourPts, 3));
             contourGeo.setDrawRange(0, 0);
@@ -256,13 +256,13 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
             ball.castShadow = true;
             scene.add(ball);
 
-            // 广义力矢量箭头 F = -∇V（直观看出谷底往里拉、马鞍沿沟往外推）
+            // 广义力矢量箭头 F = -∇V
             const forceArrow = createVectorArrow3D(0xe11d48, { shaftRadius: 0.017, headRadius: 0.048, headLength: 0.13 });
             const forceLabel = createBadgeSprite('F=-∇V', '#BE123C', '#FB7185', 0.23);
             scene.add(forceArrow.group, forceLabel);
 
             // 质点曲面轨迹
-            const maxTr = 200;
+            const maxTr = 220;
             const trPos = new Float32Array(maxTr * 3);
             const trGeo = new THREE.BufferGeometry();
             trGeo.setAttribute('position', new THREE.BufferAttribute(trPos, 3));
@@ -270,9 +270,9 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
             const trLine = new THREE.Line(trGeo, new THREE.LineBasicMaterial({ color: 0xe11d48 }));
             scene.add(trLine);
 
-            // 使用 Marching Squares 计算 3D 截面等值线段
+            // 使用 Marching Squares（含鞍点 4 边渐近消歧）计算 3D 截面等值线段
             const updateContour = (level: number) => {
-              const gridN = 24;
+              const gridN = 28;
               const segs: number[] = [];
               const step = (2 * range) / gridN;
               for (let ix = 0; ix < gridN; ix++) {
@@ -296,14 +296,22 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
                       edges.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
                     }
                   }
-                  if (edges.length >= 2 && segs.length < 258 * 3) {
+                  if (edges.length === 2 && segs.length < 358 * 3) {
                     segs.push(edges[0][0], level + 0.015, -edges[0][1]);
                     segs.push(edges[1][0], level + 0.015, -edges[1][1]);
+                  } else if (edges.length === 4 && segs.length < 356 * 3) {
+                    const centerVal = evalV(0.5 * (x0 + x1), 0.5 * (y0 + y1), kind) - level;
+                    const pair03 = (corners[0][2] > 0) !== (centerVal > 0);
+                    const [a0, b0, a1, b1] = pair03
+                      ? [edges[0], edges[3], edges[1], edges[2]]
+                      : [edges[0], edges[1], edges[2], edges[3]];
+                    segs.push(a0[0], level + 0.015, -a0[1], b0[0], level + 0.015, -b0[1]);
+                    segs.push(a1[0], level + 0.015, -a1[1], b1[0], level + 0.015, -b1[1]);
                   }
                 }
               }
               const arr = contourGeo.attributes.position.array as Float32Array;
-              const count = Math.min(segs.length / 3, 260);
+              const count = Math.min(segs.length / 3, 360);
               for (let i = 0; i < count * 3; i++) arr[i] = segs[i];
               contourGeo.setDrawRange(0, count);
               contourGeo.attributes.position.needsUpdate = true;
@@ -328,12 +336,13 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
                   updateContour(p.sliceC);
                 }
 
-                const s = particleRef.current;
                 if (p.playing) {
+                  const s = particleRef.current;
                   const ode = (_t: number, y: readonly number[]) => {
                     const [q1, q2, dq1, dq2] = y;
                     const [g1, g2] = gradV(q1, q2);
-                    const damp = kind === 'elliptic' ? 0.14 : 0.05;
+                    // 椭圆盆严格保守（无阻尼），直观验证李雅普诺夫稳定性（轨迹永驻等能椭圆内）
+                    const damp = kind === 'elliptic' ? 0 : 0.04;
                     return [dq1, dq2, -g1 - damp * dq1, -g2 - damp * dq2];
                   };
                   const res = rk4Substep(ode, s.t, s.y, dt, 6);
@@ -348,7 +357,9 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
                   }
                 }
 
-                const [q1, q2] = s.y;
+                // 若刚刚触发 resetParticle，此处必须重读最新引用，避免 1 帧陈旧状态
+                const cur = particleRef.current;
+                const [q1, q2] = cur.y;
                 const vBall = Math.max(-1.6, Math.min(1.6, evalV(q1, q2, kind)));
                 ball.position.set(q1, vBall + 0.09, -q2);
 
@@ -369,17 +380,19 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
                 }
 
                 const arr = trGeo.attributes.position.array as Float32Array;
-                for (let i = 0; i < s.trail.length; i++) {
-                  const pt = s.trail[i];
+                for (let i = 0; i < cur.trail.length; i++) {
+                  const pt = cur.trail[i];
                   arr[i * 3] = pt.q1;
                   arr[i * 3 + 1] = Math.max(-1.6, Math.min(1.6, evalV(pt.q1, pt.q2, kind))) + 0.03;
                   arr[i * 3 + 2] = -pt.q2;
                 }
-                trGeo.setDrawRange(0, s.trail.length);
+                trGeo.setDrawRange(0, cur.trail.length);
                 trGeo.attributes.position.needsUpdate = true;
 
-                fCnt++;
-                if (fCnt % 2 === 0) setTick((n) => (n + 1) % 10000);
+                if (p.playing) {
+                  fCnt++;
+                  if (fCnt % 2 === 0) setTick((n) => (n + 1) % 10000);
+                }
               },
             };
           }}
@@ -389,7 +402,7 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
         <Canvas2D
           height={295}
           title="2D 等势截痕 V(q₁, q₂) = c 与微小扰动轨迹"
-          deps={[kind, sliceC, particleRef.current.t]}
+          deps={[kind, sliceC, tick]}
           draw={(ctx, w, h) => {
             const tf = drawAcademicAxes(
               ctx,
@@ -399,9 +412,53 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
               { xLabel: 'q₁', yLabel: 'q₂', xTicks: [-1.5, -0.75, 0, 0.75, 1.5], yTicks: [-1.5, -0.75, 0, 0.75, 1.5] }
             );
 
-            // 辅助函数：绘制 2D 等值线
-            const drawLevel = (level: number, color: string, lw: number, fillSoft = false) => {
-              const gridN = 40;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(tf.plotLeft, tf.plotTop, tf.plotRight - tf.plotLeft, tf.plotBottom - tf.plotTop);
+            ctx.clip();
+
+            // 光滑解析椭圆填充（代替块状像素网格填充，精确匹配二次型海森本征轴）
+            const drawSmoothQuadraticFill = (a: number, b: number, d: number, rhs: number, fillStyle: string) => {
+              if (rhs <= 1e-5) return;
+              const tr = a + d;
+              const disc = Math.sqrt((a - d) * (a - d) + 4 * b * b);
+              const lam1 = 0.5 * (tr + disc);
+              const lam2 = 0.5 * (tr - disc);
+              if (lam1 <= 0 || lam2 <= 0) return;
+              const r1 = Math.sqrt((2 * rhs) / lam1);
+              const r2 = Math.sqrt((2 * rhs) / lam2);
+              const phi = 0.5 * Math.atan2(2 * b, a - d);
+              const cPhi = Math.cos(phi);
+              const sPhi = Math.sin(phi);
+              ctx.save();
+              ctx.fillStyle = fillStyle;
+              ctx.beginPath();
+              const steps = 120;
+              for (let i = 0; i <= steps; i++) {
+                const ang = (2 * Math.PI * i) / steps;
+                const u = r1 * Math.cos(ang);
+                const v = r2 * Math.sin(ang);
+                const q1 = u * cPhi - v * sPhi;
+                const q2 = u * sPhi + v * cPhi;
+                const px = tf.toX(q1);
+                const py = tf.toY(q2);
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+              }
+              ctx.closePath();
+              ctx.fill();
+              ctx.restore();
+            };
+
+            if (kind === 'elliptic' && sliceC > 0) {
+              drawSmoothQuadraticFill(1.4, 0.25, 0.9, sliceC, 'rgba(217, 155, 38, 0.14)');
+            } else if (kind === 'peak' && sliceC < 0) {
+              drawSmoothQuadraticFill(1.2, 0.2, 0.9, -sliceC, 'rgba(217, 155, 38, 0.13)');
+            }
+
+            // 辅助函数：绘制 2D 等值线（含 4 边鞍点消歧）
+            const drawLevel = (level: number, color: string, lw: number) => {
+              const gridN = 44;
               const range = 1.6;
               const step = (2 * range) / gridN;
               ctx.save();
@@ -418,10 +475,6 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
                   const v10 = evalV(x1, y0, kind) - level;
                   const v11 = evalV(x1, y1, kind) - level;
                   const v01 = evalV(x0, y1, kind) - level;
-                  if (fillSoft && v00 < 0 && v11 < 0 && kind === 'elliptic') {
-                    ctx.fillStyle = 'rgba(217, 155, 38, 0.13)';
-                    ctx.fillRect(tf.toX(x0), tf.toY(y1), tf.toX(x1) - tf.toX(x0), tf.toY(y0) - tf.toY(y1));
-                  }
                   const corners = [
                     [x0, y0, v00],
                     [x1, y0, v10],
@@ -437,9 +490,19 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
                       pts.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
                     }
                   }
-                  if (pts.length >= 2) {
+                  if (pts.length === 2) {
                     ctx.moveTo(tf.toX(pts[0][0]), tf.toY(pts[0][1]));
                     ctx.lineTo(tf.toX(pts[1][0]), tf.toY(pts[1][1]));
+                  } else if (pts.length === 4) {
+                    const centerVal = evalV(0.5 * (x0 + x1), 0.5 * (y0 + y1), kind) - level;
+                    const pair03 = (v00 > 0) !== (centerVal > 0);
+                    const [a0, b0, a1, b1] = pair03
+                      ? [pts[0], pts[3], pts[1], pts[2]]
+                      : [pts[0], pts[1], pts[2], pts[3]];
+                    ctx.moveTo(tf.toX(a0[0]), tf.toY(a0[1]));
+                    ctx.lineTo(tf.toX(b0[0]), tf.toY(b0[1]));
+                    ctx.moveTo(tf.toX(a1[0]), tf.toY(a1[1]));
+                    ctx.lineTo(tf.toX(b1[0]), tf.toY(b1[1]));
                   }
                 }
               }
@@ -452,7 +515,7 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
               drawLevel(lv, '#CBD5E1', 1);
             }
             // 当前截高金色截痕
-            drawLevel(sliceC, PHYS_COLORS.amber, 2.5, true);
+            drawLevel(sliceC, PHYS_COLORS.amber, 2.5);
 
             // 质点轨迹
             const tr = particleRef.current.trail;
@@ -486,6 +549,8 @@ export const StabilitySurfaceLab: React.FC<{ activePreset?: SimulationPresetProp
             ctx.strokeStyle = '#FFFFFF';
             ctx.lineWidth = 1.6;
             ctx.stroke();
+            ctx.restore();
+
             ctx.restore();
           }}
         />

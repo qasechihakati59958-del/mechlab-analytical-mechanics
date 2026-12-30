@@ -13,7 +13,7 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react';
-import { ExamProblem } from '../../types/curriculum';
+import { ExamProblem, SectionId } from '../../types/curriculum';
 import { MathText } from '../math/MathFormula';
 
 interface ExamProblemCardProps {
@@ -21,6 +21,7 @@ interface ExamProblemCardProps {
   isMastered: boolean;
   checkSolved: Record<string, boolean>;
   defaultOpen?: boolean;
+  focusNonce?: number;
   nextProblemCode?: string;
   onGoNextProblem?: () => void;
   onToggleMastered: (problemId: string) => void;
@@ -31,23 +32,27 @@ interface ExamProblemCardProps {
     totalSteps: number
   ) => void;
   onJumpToSim?: (sim: NonNullable<ExamProblem['linkedSim']>) => void;
+  onJumpToKnowledge?: (sectionId: SectionId) => void;
 }
 
 /**
- * 期末原题精刷交互卡片（v0.3.1 强引导版）：
- * - 干净清爽呈现标准满分推导与考场防扣分红线
+ * 期末原题精刷交互卡片：
+ * - 干净克制的学术层级呈现标准满分推导与考场防扣分红线
  * - 双模式无缝衔接：逐步防剧透推演 → 一键跳转原题拆步自测 → 全对自动打卡并引导进入下一题
+ * - 切换下一题时通过 focusNonce 自动收起上一题、展开目标题
  */
 export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
   problem,
   isMastered,
   checkSolved,
   defaultOpen = false,
+  focusNonce,
   nextProblemCode,
   onGoNextProblem,
   onToggleMastered,
   onAnswerCheckStep,
   onJumpToSim,
+  onJumpToKnowledge,
 }) => {
   const [open, setOpen] = useState(defaultOpen);
   const [mode, setMode] = useState<'steps' | 'check'>('steps');
@@ -58,8 +63,12 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
   const [wrongHint, setWrongHint] = useState(false);
 
   useEffect(() => {
-    if (defaultOpen) setOpen(true);
-  }, [defaultOpen]);
+    if (focusNonce !== undefined && focusNonce > 0) {
+      setOpen(defaultOpen);
+    } else if (defaultOpen) {
+      setOpen(true);
+    }
+  }, [defaultOpen, focusNonce]);
 
   const solvedStepsCount = problem.checkSteps.filter((_, i) =>
     Boolean(checkSolved[`${problem.id}#${i}`])
@@ -78,6 +87,37 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
     onAnswerCheckStep(problem.id, checkIdx, ok, totalCheckSteps);
   };
 
+  const handleCheckKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (mode !== 'check' || !curCheck) return;
+    const target = e.target as HTMLElement | null;
+    if (
+      target &&
+      (target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
+    if (!curCheckSolved && e.key >= '1' && e.key <= '4') {
+      const idx = Number(e.key) - 1;
+      if (idx < curCheck.choices.length) {
+        e.preventDefault();
+        handlePickCheck(idx);
+      }
+    } else if (curCheckSolved && e.key === 'Enter') {
+      if (checkIdx < totalCheckSteps - 1) {
+        e.preventDefault();
+        setCheckIdx((i) => i + 1);
+        setPickedChoice(null);
+        setWrongHint(false);
+      } else if (allChecksSolved && onGoNextProblem) {
+        e.preventDefault();
+        onGoNextProblem();
+      }
+    }
+  };
+
   const priorityBadgeCls =
     problem.priority === '压轴拉分'
       ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]'
@@ -85,12 +125,14 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
         ? 'border-[#DBEAFE] bg-[#EFF6FF] text-[#1E3A5F]'
         : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#334155]';
 
+  const knowledgeSectionId = problem.sectionId !== 'rigid' ? problem.sectionId : null;
+
   return (
     <article
       id={`exam-card-${problem.id}`}
       className={`scroll-mt-20 overflow-hidden rounded-xl border transition-colors ${
         isMastered
-          ? 'border-[#99F6E4] bg-[#F0FDFA]/25'
+          ? 'border-[#99F6E4] bg-[#F0FDFA]/20'
           : open
             ? 'border-[#93C5FD] bg-white shadow-xs'
             : 'border-[#E2E8F0] bg-white hover:border-[#CBD5E1]'
@@ -119,7 +161,7 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
                 {problem.sectionLabel}
               </span>
               {totalCheckSteps > 0 && (
-                <span className="font-mono text-[11px] text-[#64748B]">
+                <span className="font-mono text-[11px] tabular-nums text-[#64748B]">
                   自测 {solvedStepsCount}/{totalCheckSteps}
                 </span>
               )}
@@ -154,7 +196,7 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
 
       {/* 展开主体 */}
       {open && (
-        <div className="space-y-4 border-t border-[#E2E8F0] bg-[#FAFBFD]/60 px-4 py-4">
+        <div className="step-fade-in space-y-4 border-t border-[#E2E8F0] bg-[#FAFBFD]/70 px-4 py-4">
           {/* 原题干 */}
           <div className="overflow-x-auto rounded-lg border border-[#E2E8F0] bg-white px-4 py-3 text-[14px] leading-[1.82] text-[#0F172A]">
             <div className="mb-1 text-[11.5px] font-semibold uppercase tracking-wider text-[#4F6D9A]">
@@ -163,8 +205,8 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
             <MathText text={problem.statement} />
           </div>
 
-          {/* 费曼一眼抓题眼 */}
-          <div className="flex items-start gap-2.5 rounded-lg border border-[#DBEAFE] bg-[#F8FAFF] px-3.5 py-2.5 text-[13px] leading-relaxed text-[#1E3A5F]">
+          {/* 费曼一眼抓题眼（简洁左accent，去嵌套重框） */}
+          <div className="flex items-start gap-2.5 rounded-r-lg border-l-[3px] border-[#4F6D9A] bg-[#F8FAFF] px-3.5 py-2.5 text-[13px] leading-relaxed text-[#1E3A5F]">
             <Compass className="mt-0.5 h-4 w-4 shrink-0 text-[#4F6D9A]" />
             <div className="min-w-0 flex-1 overflow-x-auto">
               <span className="font-semibold">① 费曼一秒抓题眼：</span>
@@ -172,7 +214,7 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
             </div>
           </div>
 
-          {/* 内部模式切换：逐步满分推演 vs 原题拆步自测 */}
+          {/* 内部模式切换 + 关联讲义/实验快捷入口 */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div
               role="tablist"
@@ -202,31 +244,46 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
                   }`}
                 >
                   <Target className="h-3.5 w-3.5 shrink-0" />
-                  <span>
+                  <span className="tabular-nums">
                     ③ 原题拆步自测 ({solvedStepsCount}/{totalCheckSteps})
                   </span>
                 </button>
               )}
             </div>
 
-            {problem.linkedSim && onJumpToSim && (
-              <button
-                type="button"
-                onClick={() => onJumpToSim(problem.linkedSim!)}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[#DBEAFE] bg-white px-3 py-1 text-[12px] font-medium text-[#2E486E] hover:border-[#4F6D9A] hover:bg-[#F8FAFF] cursor-pointer"
-              >
-                <FlaskConical className="h-3.5 w-3.5 shrink-0 text-[#4F6D9A]" />
-                <span>{problem.linkedSim.label}</span>
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {knowledgeSectionId && onJumpToKnowledge && (
+                <button
+                  type="button"
+                  onClick={() => onJumpToKnowledge(knowledgeSectionId)}
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-2.5 py-1 text-[12px] font-medium text-[#475569] hover:border-[#4F6D9A] hover:text-[#0F172A] cursor-pointer"
+                >
+                  <BookOpen className="h-3.5 w-3.5 shrink-0 text-[#4F6D9A]" />
+                  <span>回 §{knowledgeSectionId} 讲义</span>
+                </button>
+              )}
+              {problem.linkedSim && onJumpToSim && (
+                <button
+                  type="button"
+                  onClick={() => onJumpToSim(problem.linkedSim!)}
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[#DBEAFE] bg-white px-3 py-1 text-[12px] font-medium text-[#2E486E] hover:border-[#4F6D9A] hover:bg-[#F8FAFF] cursor-pointer"
+                >
+                  <FlaskConical className="h-3.5 w-3.5 shrink-0 text-[#4F6D9A]" />
+                  <span>{problem.linkedSim.label}</span>
+                </button>
+              )}
+            </div>
           </div>
 
           {/* 模式 A：逐步防剧透推演 */}
           {mode === 'steps' && (
             <div className="space-y-2.5">
               {revealedCount === 0 && (
-                <p className="text-[12.2px] text-[#64748B]">
-                  💡 先自己在草稿纸或心里想一下第 1 步怎么起手；卡壳再点「思路提示」，想好了点「展开第 1 步推导」核对：
+                <p className="flex items-start gap-1.5 text-[12.2px] text-[#64748B]">
+                  <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D99B26]" />
+                  <span>
+                    先自己在草稿纸或心里想一下第 1 步怎么起手；卡壳再点「思路提示」，想好了点「展开第 1 步推导」核对：
+                  </span>
                 </p>
               )}
 
@@ -281,7 +338,7 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
               </div>
 
               {hintOpenIdx !== null && problem.steps[hintOpenIdx] && (
-                <div className="flex items-start gap-2 rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5 text-[12.8px] leading-relaxed text-[#78350F]">
+                <div className="step-fade-in flex items-start gap-2 rounded-r-md border-l-[3px] border-[#D99B26] bg-[#FFFBEB] px-3.5 py-2.5 text-[12.8px] leading-relaxed text-[#78350F]">
                   <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#D99B26]" />
                   <div className="min-w-0 flex-1 overflow-x-auto">
                     <strong>
@@ -297,7 +354,7 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
                   {problem.steps.slice(0, revealedCount).map((st, idx) => (
                     <div
                       key={idx}
-                      className="overflow-x-auto rounded-lg border border-[#E2E8F0] bg-white px-4 py-3 text-[13.5px] leading-[1.82] text-[#1E293B]"
+                      className="step-fade-in overflow-x-auto rounded-r-lg border border-l-[3px] border-[#E2E8F0] border-l-[#4F6D9A] bg-white px-4 py-3 text-[13.5px] leading-[1.82] text-[#1E293B]"
                     >
                       <div className="mb-1 text-[12.5px] font-semibold text-[#2E486E]">
                         <MathText text={st.label} />
@@ -311,15 +368,15 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
               )}
 
               {revealedCount >= problem.steps.length && (
-                <>
-                  <div className="overflow-x-auto rounded-lg border border-[#99F6E4] bg-[#F0FDFA] px-4 py-3 text-[13.5px] leading-relaxed text-[#0F766E]">
+                <div className="step-fade-in space-y-2.5">
+                  <div className="overflow-x-auto rounded-r-lg border-l-[3px] border-[#0D9488] bg-[#F0FDFA] px-4 py-3 text-[13.5px] leading-relaxed text-[#0F766E]">
                     <div className="mb-1 flex items-center gap-1.5 text-[12px] font-semibold">
                       <Sparkles className="h-3.5 w-3.5 shrink-0" />
                       <span>考场标准结论</span>
                     </div>
                     <MathText text={problem.finalAnswer} />
                   </div>
-                  <div className="overflow-x-auto rounded-lg border border-[#FDE68A] bg-[#FFFDF5] px-4 py-2.5 text-[12.8px] leading-relaxed text-[#78350F]">
+                  <div className="overflow-x-auto rounded-r-lg border-l-[3px] border-[#D99B26] bg-[#FFFDF5] px-4 py-2.5 text-[12.8px] leading-relaxed text-[#78350F]">
                     <strong>考场防扣分红线：</strong>
                     <MathText text={problem.examChecklist} />
                   </div>
@@ -328,8 +385,8 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#DBEAFE] bg-[#F8FAFF] px-3.5 py-2.5">
                     <span className="text-[12.5px] text-[#334155]">
                       {allChecksSolved
-                        ? '✓ 本题自测已全部通过，继续刷下一题保持手感！'
-                        : '👉 推导看懂了吗？做 1–2 道拆步小自测检验一下，全对自动打卡 ✓'}
+                        ? '本题自测已全部通过，继续刷下一题保持手感。'
+                        : '推导看懂了吗？做 1–2 道拆步自测检验一下，全对自动打卡。'}
                     </span>
                     {!allChecksSolved && totalCheckSteps > 0 ? (
                       <button
@@ -352,14 +409,18 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
                       </button>
                     ) : null}
                   </div>
-                </>
+                </div>
               )}
             </div>
           )}
 
-          {/* 模式 B：原题拆步自测 */}
+          {/* 模式 B：原题拆步自测（支持 1-4 选答案、Enter 下一步） */}
           {mode === 'check' && curCheck && (
-            <div className="space-y-3 rounded-lg border border-[#E2E8F0] bg-white p-4">
+            <div
+              tabIndex={-1}
+              onKeyDown={handleCheckKeyDown}
+              className="step-fade-in space-y-3 rounded-lg border border-[#E2E8F0] bg-white p-4 focus:outline-none"
+            >
               {totalCheckSteps > 1 && (
                 <div className="flex flex-wrap gap-1.5">
                   {problem.checkSteps.map((_, idx) => {
@@ -415,6 +476,7 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
                       key={cIdx}
                       type="button"
                       disabled={curCheckSolved}
+                      title={!curCheckSolved ? `点击或按数字键 ${cIdx + 1} 选择` : undefined}
                       onClick={() => handlePickCheck(cIdx)}
                       className={`flex min-h-[42px] items-start gap-2 rounded-md border px-3 py-2 text-left text-[13px] transition-colors ${cls}`}
                     >
@@ -433,7 +495,7 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
                 <div
                   role="status"
                   aria-live="polite"
-                  className="overflow-x-auto overflow-y-hidden rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2.5 text-[12.5px] leading-relaxed text-[#92400E]"
+                  className="step-fade-in overflow-x-auto overflow-y-hidden rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2.5 text-[12.5px] leading-relaxed text-[#92400E]"
                 >
                   <strong>提示：</strong>
                   <MathText text={curCheck.hint} />
@@ -444,7 +506,7 @@ export const ExamProblemCard: React.FC<ExamProblemCardProps> = ({
                 <div
                   role="status"
                   aria-live="polite"
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#99F6E4] bg-[#F0FDFA] px-3.5 py-2.5 text-[12.8px] leading-relaxed text-[#0F766E]"
+                  className="step-fade-in flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#99F6E4] bg-[#F0FDFA] px-3.5 py-2.5 text-[12.8px] leading-relaxed text-[#0F766E]"
                 >
                   <div className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden py-0.5">
                     <strong>✓ 正确！</strong>

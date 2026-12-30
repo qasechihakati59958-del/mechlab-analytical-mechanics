@@ -204,6 +204,10 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
 
     const trueAction = computeAction(0);
     const curAction = computeAction(curAlpha);
+    const quadCoeff = Math.max(
+      1e-6,
+      0.5 * (computeAction(1).S + computeAction(-1).S) - trueAction.S
+    );
 
     const epsMin = mode === 'drag' ? -1.4 : -2.2;
     const epsMax = mode === 'drag' ? 1.6 : 2.2;
@@ -220,6 +224,7 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
       trueAction,
       curAction,
       curAlpha,
+      quadCoeff,
       curve,
       epsMin,
       epsMax,
@@ -453,10 +458,11 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
             mode === 'drag'
               ? '时空图 (t, q)：上下拖动蓝色圆点，试试能不能赢过大自然（金线）！'
               : mode === 'blip'
-                ? '费曼局部小凸起 η(t)：只拨动 t₀ 一瞬间，迫使该时刻 F(t₀)=0'
+                ? '费曼局部小凸起 η(t)：只拨动 t₀ 一瞬间，迫使欧拉-拉格朗日余项 M(t₀) = ∂L/∂q − d/dt(∂L/∂q̇) = 0'
                 : '时空图 (t, q)：金色真实路径 vs 蓝色等时变分试探路径'
           }
           cursor={mode === 'drag' ? 'ns-resize' : 'default'}
+          interactiveDrag={mode === 'drag'}
           onPointerDown={
             mode === 'drag'
               ? (_nx, _ny, px, py, w, h) => updateKnotFromPointer(px, py, w, h, true)
@@ -484,7 +490,7 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
               { xLabel: 't (s)', yLabel: 'q(t)', xTicks: [0, 0.5, 1.0, 1.5, 2.0] }
             );
 
-            // 裁剪到绘图区防止大变分或拖拽手柄曲线越界
+            // 裁剪到绘图区防止大变分、红箭头或拖拽手柄曲线越界
             ctx.save();
             ctx.beginPath();
             ctx.rect(
@@ -547,9 +553,8 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
             ctx.stroke();
             ctx.setLineDash([]);
             ctx.restore();
-            ctx.restore();
 
-            // 竖直等时变分微箭 δq(t)
+            // 竖直等时变分微箭 δq(t)（在裁剪区内绘制，绝不溢出坐标系边框）
             const arrowTimes =
               mode === 'blip' ? [blipT0] : mode === 'drag' ? [...KNOT_TIMES] : [0.44, 0.84, 1.24, 1.6];
             if (Math.abs(model.curAlpha) > 0.04) {
@@ -563,7 +568,7 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
                   });
                   if (aIdx === (mode === 'blip' ? 0 : 1)) {
                     const lx = tf.toX(t) + 8;
-                    const ly = (y0 + y1) * 0.5;
+                    const ly = Math.max(tf.plotTop + 12, Math.min(tf.plotBottom - 12, (y0 + y1) * 0.5));
                     const lbl = mode === 'blip' ? 'η(t₀)' : 'δq(t)';
                     ctx.save();
                     ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
@@ -578,6 +583,7 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
                 }
               });
             }
+            ctx.restore();
 
             // 手拖模式下的 3 个可拖拽蓝色圆手柄
             if (mode === 'drag') {
@@ -724,18 +730,20 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
 
             // 费曼量子相位箭头叠加可视化（e^{i(S-S0)/ħ}）
             if (showQuantum) {
-              // 顶部一排沿路径采样的量子相位钟表箭头
+              // 顶部一排沿路径均匀采样的量子相位钟表箭头（按物理菲涅尔相干区 ΔS/ħ < 1 着色）
+              const maxAlpha = Math.max(Math.abs(model.epsMin), Math.abs(model.epsMax));
+              const maxDeltaS = model.quadCoeff * maxAlpha * maxAlpha;
+              // 校准有效 ħ 使边界累积相位约 18 rad（~3 圈清晰 Cornu 螺线且零奈奎斯特混叠）
+              const hbarEff = Math.max(0.08, maxDeltaS / 18.0);
               const sampleCount = 13;
-              const hbarEff = Math.max(0.35, span * 0.045);
               const arrowRowY = tf.plotTop + 16;
               const arrowLen = 11;
 
               for (let i = 0; i < sampleCount; i++) {
-                const idx = Math.round((i / (sampleCount - 1)) * (model.curve.length - 1));
-                const pt = model.curve[idx];
-                const px = tf.toX(pt.eps);
-                const phase = (pt.S - model.trueAction.S) / hbarEff;
-                const nearValley = Math.abs(pt.eps) < 0.38;
+                const a = model.epsMin + ((model.epsMax - model.epsMin) * i) / (sampleCount - 1);
+                const px = tf.toX(a);
+                const phase = (model.quadCoeff * a * a) / hbarEff;
+                const nearValley = phase < 1.0;
                 const color = nearValley ? PHYS_COLORS.teal : '#94A3B8';
 
                 drawVectorArrow(
@@ -749,9 +757,9 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
                 );
               }
 
-              // 居中置于抛物线碗内部空旷区：迷你 Cornu 螺线首尾相接展示相长干涉 vs 相消卷曲
-              const boxW = w < 360 ? 116 : 132;
-              const boxH = 66;
+              // 居中置于抛物线碗内部空旷区：对称均匀细网格（N = 161）精确绘制 Cornu 螺线
+              const boxW = w < 360 ? 118 : 136;
+              const boxH = 68;
               const bx = Math.max(tf.plotLeft + 8, Math.min(tf.plotRight - boxW - 6, minX - boxW * 0.5));
               const by = tf.plotTop + 34;
 
@@ -761,17 +769,16 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
               ctx.fillRect(bx, by, boxW, boxH);
               ctx.strokeRect(bx, by, boxW, boxH);
 
-              const steps = 41;
+              const steps = 161;
               const pts: { x: number; y: number; near: boolean }[] = [{ x: 0, y: 0, near: false }];
               let sx = 0;
               let sy = 0;
               for (let i = 0; i < steps; i++) {
-                const idx = Math.round((i / (steps - 1)) * (model.curve.length - 1));
-                const pt = model.curve[idx];
-                const phase = (pt.S - model.trueAction.S) / hbarEff;
+                const a = -maxAlpha + (2 * maxAlpha * i) / (steps - 1);
+                const phase = (model.quadCoeff * a * a) / hbarEff;
                 sx += Math.cos(phase);
                 sy -= Math.sin(phase);
-                pts.push({ x: sx, y: sy, near: Math.abs(pt.eps) < 0.35 });
+                pts.push({ x: sx, y: sy, near: phase < 1.0 });
               }
               const xs = pts.map((p) => p.x);
               const ys = pts.map((p) => p.y);
@@ -784,7 +791,7 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
                 (boxH - 22) / Math.max(1e-3, maxPy - minPy)
               );
               const ox = bx + boxW * 0.5 - ((minPx + maxPx) * 0.5) * scale;
-              const oy = by + boxH * 0.56 - ((minPy + maxPy) * 0.5) * scale;
+              const oy = by + boxH * 0.57 - ((minPy + maxPy) * 0.5) * scale;
 
               for (let i = 1; i < pts.length; i++) {
                 ctx.strokeStyle = pts[i].near ? PHYS_COLORS.teal : '#94A3B8';
@@ -835,8 +842,15 @@ export const HamiltonPrincipleLab: React.FC<{ activePreset: SimulationPresetProp
             if (Math.abs(deltaS) >= 0.03) {
               ctx.fillStyle = PHYS_COLORS.red;
               ctx.font = `600 11px ${YOUYUAN_FONT_FAMILY}`;
-              const labelX = model.curAlpha > 0 ? Math.max(tf.plotLeft + 8, curX - 78) : curX + 10;
-              ctx.fillText(`ΔS = +${fmt(deltaS, 2)}`, labelX, curY - 10);
+              const labelX = Math.max(
+                tf.plotLeft + 8,
+                Math.min(tf.plotRight - 84, model.curAlpha > 0 ? curX - 78 : curX + 10)
+              );
+              const labelY = Math.max(
+                tf.plotTop + (showQuantum ? 34 : 14),
+                Math.min(tf.plotBottom - 10, curY - 10)
+              );
+              ctx.fillText(`ΔS = +${fmt(deltaS, 2)}`, labelX, labelY);
             }
             ctx.restore();
           }}

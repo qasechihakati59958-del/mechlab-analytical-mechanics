@@ -10,6 +10,7 @@ import {
   Canvas2D,
   PHYS_COLORS,
   YOUYUAN_FONT_FAMILY,
+  computeIsotropicBounds,
   drawAcademicAxes,
   drawVectorArrow,
 } from '../../components/interactive/Canvas2D';
@@ -71,7 +72,7 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
     trail: [] as { x: number; y: number; z: number }[],
     Lhist: [] as { t: number; Lx: number; Ly: number; Lz: number; rMag: number }[],
   });
-  const [, setKTick] = useState(0);
+  const [kTick, setKTick] = useState(0);
 
   const resetKepler = (e = ecc, tilt = tiltDeg) => {
     keplerRef.current = {
@@ -80,7 +81,7 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
       trail: [],
       Lhist: [],
     };
-    setKTick((n) => n + 1);
+    setKTick((n) => (n + 1) % 10000);
   };
 
   useEffect(() => {
@@ -178,7 +179,7 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
     const Lz = x * vy - y * vx;
     return { Lx, Ly, Lz, mag: Math.hypot(Lx, Ly, Lz) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [keplerRef.current.t, ecc, tiltDeg]);
+  }, [kTick, ecc, tiltDeg]);
 
   const formulaLatex = useMemo(() => {
     if (tab === 'geometry') {
@@ -336,16 +337,18 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
             title="相空间 (q, p)：∇f 与 ∇H 张成的有向平行四边形面积 = {f, H}"
             deps={[obs, omega, phaseAngle]}
             draw={(ctx, w, h) => {
-              const lim = Math.max(3.2, Math.sqrt((2 * geo.E0) / (omega * omega)) * 1.18);
-              const tf = drawAcademicAxes(
-                ctx,
-                w,
-                h,
+              const lim = Math.max(3.1, Math.sqrt((2 * geo.E0) / (omega * omega)) * 1.16);
+              // 等比例各向同性坐标系：严格保证 ∇H ⊥ (H=E)、∇H ⊥ v_H、∇f ⊥ (f=C)
+              const isoBounds = computeIsotropicBounds(
                 { xMin: -lim, xMax: lim, yMin: -lim, yMax: lim },
-                { xLabel: 'q', yLabel: 'p' }
+                w,
+                h
               );
+              const tf = drawAcademicAxes(ctx, w, h, isoBounds, { xLabel: 'q', yLabel: 'p' });
+              const xBound = Math.max(Math.abs(isoBounds.xMin), Math.abs(isoBounds.xMax));
+              const yBound = Math.max(Math.abs(isoBounds.yMin), Math.abs(isoBounds.yMax));
 
-              // 裁剪曲线族到绘图区，防止 ω 较小时椭圆越界压住刻度
+              // 裁剪曲线族到绘图区
               ctx.save();
               ctx.beginPath();
               ctx.rect(
@@ -376,28 +379,44 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
                 ctx.restore();
               }
 
-              // 绘制 f(q,p)=C 等值线族（青绿色虚线）
+              // 绘制 f(q,p)=C 等值线族（青绿色虚线，并高亮过当前相点的实时等值线）
               ctx.save();
-              ctx.strokeStyle = 'rgba(13, 148, 136, 0.45)';
+              ctx.strokeStyle = 'rgba(13, 148, 136, 0.42)';
               ctx.setLineDash([4, 3]);
-              ctx.lineWidth = 1.3;
+              ctx.lineWidth = 1.25;
               if (obs === 'q') {
-                for (const val of [-2, -1, geo.q, 1, 2]) {
+                for (const val of [-2, -1, 1, 2]) {
                   ctx.beginPath();
                   ctx.moveTo(tf.toX(val), tf.plotTop);
                   ctx.lineTo(tf.toX(val), tf.plotBottom);
                   ctx.stroke();
                 }
+                ctx.strokeStyle = PHYS_COLORS.teal;
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.moveTo(tf.toX(geo.q), tf.plotTop);
+                ctx.lineTo(tf.toX(geo.q), tf.plotBottom);
+                ctx.stroke();
               } else if (obs === 'p') {
-                for (const val of [-2, -1, geo.p, 1, 2]) {
+                for (const val of [-2, -1, 1, 2]) {
                   ctx.beginPath();
                   ctx.moveTo(tf.plotLeft, tf.toY(val));
                   ctx.lineTo(tf.plotRight, tf.toY(val));
                   ctx.stroke();
                 }
+                ctx.strokeStyle = PHYS_COLORS.teal;
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.moveTo(tf.plotLeft, tf.toY(geo.p));
+                ctx.lineTo(tf.plotRight, tf.toY(geo.p));
+                ctx.stroke();
               } else if (obs === 'circle' || obs === 'H') {
                 const isH = obs === 'H';
-                for (const lv of [0.6, geo.fVal, 2.4]) {
+                const levels = [0.6, 2.4, geo.fVal];
+                levels.forEach((lv, idx) => {
+                  const isCur = idx === 2;
+                  ctx.strokeStyle = isCur ? PHYS_COLORS.teal : 'rgba(13, 148, 136, 0.35)';
+                  ctx.lineWidth = isCur ? 1.8 : 1.15;
                   ctx.beginPath();
                   const rx = isH ? Math.sqrt((2 * lv) / (omega * omega)) : Math.sqrt(2 * lv);
                   const ry = Math.sqrt(2 * lv);
@@ -410,17 +429,28 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
                   }
                   ctx.closePath();
                   ctx.stroke();
-                }
+                });
               } else {
-                // f = q p 双曲线族
-                for (const lv of [-1.4, -0.5, 0.5, 1.4]) {
+                // f = q p 双曲线族 + 过当前相点的实时等值双曲线（或退化坐标轴）
+                const drawHyperbola = (lv: number, stroke: string, lw: number) => {
+                  ctx.strokeStyle = stroke;
+                  ctx.lineWidth = lw;
+                  if (Math.abs(lv) <= 0.03) {
+                    ctx.beginPath();
+                    ctx.moveTo(tf.toX(0), tf.plotTop);
+                    ctx.lineTo(tf.toX(0), tf.plotBottom);
+                    ctx.moveTo(tf.plotLeft, tf.toY(0));
+                    ctx.lineTo(tf.plotRight, tf.toY(0));
+                    ctx.stroke();
+                    return;
+                  }
                   for (const sgn of [-1, 1]) {
                     ctx.beginPath();
                     let started = false;
-                    for (let i = 1; i <= 60; i++) {
-                      const qq = sgn * (0.15 + (lim * i) / 60);
+                    for (let i = 1; i <= 90; i++) {
+                      const qq = sgn * (0.08 + (xBound * i) / 90);
                       const pp = lv / qq;
-                      if (Math.abs(pp) > lim) continue;
+                      if (Math.abs(pp) > yBound * 1.05) continue;
                       if (!started) {
                         ctx.moveTo(tf.toX(qq), tf.toY(pp));
                         started = true;
@@ -430,19 +460,32 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
                     }
                     ctx.stroke();
                   }
+                };
+                for (const lv of [-1.4, -0.5, 0.5, 1.4]) {
+                  drawHyperbola(lv, 'rgba(13, 148, 136, 0.34)', 1.15);
                 }
+                drawHyperbola(geo.fVal, PHYS_COLORS.teal, 1.85);
               }
               ctx.restore();
               ctx.restore();
 
-              // 当前相点处绘制 ∇f, ∇H 所张成的有向平行四边形面积
+              // 当前相点处通过等比例坐标变换一致映射 ∇f, ∇H, v_H，严格保垂直与面积比例
               const ox = tf.toX(geo.q);
               const oy = tf.toY(geo.p);
-              const vecScale = 26;
-              const fdx = geo.dfdq * vecScale;
-              const fdy = -geo.dfdp * vecScale;
-              const hdx = geo.dHdq * vecScale;
-              const hdy = -geo.dHdp * vecScale;
+              const pxPerUnit = Math.abs(tf.toX(1) - tf.toX(0)) || 30;
+              const hNorm = Math.hypot(geo.dHdq, geo.dHdp) || 1;
+              const fNorm = Math.hypot(geo.dfdq, geo.dfdp) || 1;
+              const maxVec = Math.max(1.5, hNorm, fNorm);
+              const vecScale = Math.min(0.68, 56 / (pxPerUnit * maxVec));
+
+              const fTipX = tf.toX(geo.q + geo.dfdq * vecScale);
+              const fTipY = tf.toY(geo.p + geo.dfdp * vecScale);
+              const hTipX = tf.toX(geo.q + geo.dHdq * vecScale);
+              const hTipY = tf.toY(geo.p + geo.dHdp * vecScale);
+              const fdx = fTipX - ox;
+              const fdy = fTipY - oy;
+              const hdx = hTipX - ox;
+              const hdy = hTipY - oy;
 
               ctx.save();
               ctx.fillStyle =
@@ -460,33 +503,25 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
               ctx.fill();
               ctx.restore();
 
-              // 矢量箭头：∇H、∇f、相流速度 v_H（共线或近共线时错开标签避免重叠）
-              const hNorm = Math.hypot(geo.dHdq, geo.dHdp) || 1;
-              const fNorm = Math.hypot(geo.dfdq, geo.dfdp) || 1;
+              // 矢量箭头：∇H、∇f、相流速度 v_H（三者共用等比例标尺，严格满足 ∇H ⊥ v_H）
               const nearCollinear = (geo.dHdq * geo.dfdq + geo.dHdp * geo.dfdp) / (hNorm * fNorm) > 0.96;
 
-              drawVectorArrow(ctx, ox, oy, ox + hdx, oy + hdy, PHYS_COLORS.blue, {
+              drawVectorArrow(ctx, ox, oy, hTipX, hTipY, PHYS_COLORS.blue, {
                 label: '∇H',
                 labelOffset: nearCollinear ? [8, -14] : [8, -8],
                 lineWidth: 2,
               });
-              drawVectorArrow(ctx, ox, oy, ox + fdx, oy + fdy, PHYS_COLORS.teal, {
+              drawVectorArrow(ctx, ox, oy, fTipX, fTipY, PHYS_COLORS.teal, {
                 label: '∇f',
                 labelOffset: nearCollinear ? [8, 12] : [8, -8],
                 lineWidth: 2,
               });
-
-              // 相流速度 v_H 通过数据坐标变换绘制，确保严格与各向异性椭圆切向一致
-              const rawDx = tf.toX(geo.q + geo.vHq) - ox;
-              const rawDy = tf.toY(geo.p + geo.vHp) - oy;
-              const rawLen = Math.hypot(rawDx, rawDy) || 1;
-              const vStep = Math.min(0.45, 50 / rawLen);
               drawVectorArrow(
                 ctx,
                 ox,
                 oy,
-                tf.toX(geo.q + geo.vHq * vStep),
-                tf.toY(geo.p + geo.vHp * vStep),
+                tf.toX(geo.q + geo.vHq * vecScale),
+                tf.toY(geo.p + geo.vHp * vecScale),
                 PHYS_COLORS.amber,
                 { label: 'v_H', lineWidth: 2.3 }
               );
@@ -535,7 +570,7 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
                 h,
                 { xMin: 0, xMax: 2 * Math.PI, yMin: -yLim, yMax: yLim },
                 {
-                  xLabel: 'φ',
+                  xLabel: 'φ = ωt',
                   yLabel: 'f, {f,H}',
                   xTicks: [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2, 2 * Math.PI],
                   xTickFormat: (v) =>
@@ -635,9 +670,10 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
             cameraPosition={[3.7, 2.75, 3.9]}
             cameraTarget={[0, -0.05, 0]}
             legend={[
-              { color: '#D99B26', label: '金箭 总角动量 L（垂直轨道面）' },
+              { color: '#D99B26', label: '金箭 总角动量 L' },
+              { color: '#4F6D9A', label: '蓝箭 Lₓ 与锁定轨道面' },
+              { color: '#0D9488', label: '青箭 Lᵧ 分量' },
               { color: '#E11D48', label: '红箭 中心引力 F' },
-              { color: '#4F6D9A', label: '蓝盘 被 L 锁死的轨道平面' },
             ]}
             setup={({ scene }) => {
               addAcademicAxes3D(scene, 2.2, ['x', 'z', 'y'], { invertZ: true });
@@ -789,8 +825,10 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
                   tGeo.setDrawRange(0, s.trail.length);
                   tGeo.attributes.position.needsUpdate = true;
 
-                  fCnt++;
-                  if (fCnt % 2 === 0) setKTick((n) => (n + 1) % 10000);
+                  if (p.playing) {
+                    fCnt++;
+                    if (fCnt % 2 === 0) setKTick((n) => (n + 1) % 10000);
+                  }
                 },
               };
             }}
@@ -799,7 +837,7 @@ export const PoissonBracketLab: React.FC<{ activePreset: SimulationPresetProp | 
           <Canvas2D
             height={295}
             title="泊松定理数值校验：Lₓ, Lᵧ 守恒 ⇒ {Lₓ, Lᵧ} = L_z 亦严格守恒"
-            deps={[keplerRef.current.t, showLx, showLy, ecc, tiltDeg]}
+            deps={[kTick, showLx, showLy, ecc, tiltDeg]}
             draw={(ctx, w, h) => {
               const hist = keplerRef.current.Lhist;
               const t0 = hist[0]?.t ?? 0;

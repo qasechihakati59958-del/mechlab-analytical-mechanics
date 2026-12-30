@@ -316,7 +316,7 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
     title: '位形空间相比物理坐标空间有什么区别？',
     statement: '位形空间相比物理坐标空间有什么区别？',
     feynmanIntuition:
-      '物理空间是一间 3 维屋子，双摆两个球要在屋里标出 2 个点（4 个受约束的坐标）；位形空间是一张抽象的 2 维平面 $(\\theta_1, \\theta_2)$，用**单独一个点**就一次性拍下了整个双摆的全部姿势！',
+      '对竖直平面内的双摆，两个小球在平面物理空间里要标出 2 个点（共 4 个受约束坐标；若放在 3 维屋子里则是 6 个）；而在位形空间里，它只是一张抽象的 2 维平面 $(\\theta_1, \\theta_2)$，用**单独一个点**就一次性拍下了整个双摆的全部姿势！',
     steps: [
       {
         label: '① 维数与坐标独立性对比',
@@ -441,7 +441,7 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
       },
     ],
     finalAnswer: '$\\dot{\\varphi}^2 = \\frac{3g}{2l\\cos\\theta}, \\qquad T = 2\\pi\\sqrt{\\frac{2l\\cos\\theta}{3g}}$',
-    examChecklist: '切勿把惯性力负号写反成 `(dF + dm r̈)`！一定要写成 `(dF - dm r̈)·δr = 0`，并用直觉复核：$\\theta$ 增大时重力做负功、离心惯性力做正功，一负一正才能抵消！',
+    examChecklist: '切勿把惯性力负号写反成 $(d\\mathbf{F} + dm\\,\\ddot{\\mathbf{r}})$！一定要写成 $(d\\mathbf{F} - dm\\,\\ddot{\\mathbf{r}})\\cdot\\delta\\mathbf{r} = 0$，并用直觉复核：$\\theta$ 增大时重力做负功、离心惯性力做正功，一负一正才能抵消！',
     checkSteps: [
       {
         prompt: '使用达朗贝尔原理求解本题时，正确的连续体方程是？',
@@ -806,7 +806,7 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
     statement:
       '光滑刚性抛物面 $R^2 = 2pz$ 以常角速度 $\\omega$ 绕着铅直轴 $z$ 旋转，其上套有质量为 $m$ 的小环，求小环的拉格朗日函数及运动方程；如果小环稳定在抛物线某处，求 $\\omega$。',
     feynmanIntuition:
-      '抛物面有个惊人几何性质：斜率 $\\frac{dz}{dR} = \\frac{R}{p}$ 正比于半径 $R$！因此重力沿斜面向下拉的分量正比于 $R$，离心力向外甩的分量 $m\\omega^2 R$ 也正比于 $R$！于是平衡条件 $\\omega = \\sqrt{g/p}$ 竟然**与半径 $R_0$ 无关**——正好对应液体在旋转水桶里形成的自由液面！',
+      '抛物面有个惊人几何性质：切线斜率 $\\tan\\alpha = \\frac{dz}{dR} = \\frac{R}{p}$ 正比于半径 $R$！水平向心力平衡要求 $mg\\tan\\alpha = m\\omega^2 R$，左右两边的 $R$ 恰好约掉——于是平衡条件 $\\omega = \\sqrt{g/p}$ 竟然**与半径 $R_0$ 无关**，正好对应液体在旋转水桶里形成的自由液面！',
     steps: [
       {
         label: '① 柱坐标 $(R, \\varphi, z)$ 下消去 $z = \\frac{R^2}{2p}$ 写拉格朗日量',
@@ -1158,7 +1158,7 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
     ],
     finalAnswer:
       '纵向（2 频）：$\\omega^4 - \\left[k_1(\\frac{1}{m_1}+\\frac{1}{m_2}) + k_2(\\frac{1}{m_2}+\\frac{1}{m_3})\\right]\\omega^2 + \\frac{k_1 k_2(m_1+m_2+m_3)}{m_1 m_2 m_3} = 0$；横向（二重简并）：$\\omega_\\perp^2 = \\frac{k\'(l_1+l_2)^2}{4l_1^2 l_2^2}\\left[\\frac{l_2^2}{m_1} + \\frac{(l_1+l_2)^2}{m_2} + \\frac{l_1^2}{m_3}\\right]$',
-    examChecklist: '① 算完纵向二次方程后，立刻代入 $\\text{CO}_2$ 特例（$m_1=m_3=m,\\; k_1=k_2=k$）检验：韦达定理两根之和 $= \\frac{2k}{m} + \\frac{2k}{m_2}$，两根之积 $= \\frac{k^2(2m+m_2)}{m^2 m_2}$，瞬间确保零失误！② 横向记住“秩 1 矩阵唯一非零根 = $\\operatorname{Tr}(M^{-1}K_y)$”，省掉 10 分钟硬算三阶行列式！',
+    examChecklist: '① 算完纵向二次方程后，立刻代入 $\\text{CO}_2$ 特例（$m_1=m_3=m,\\; k_1=k_2=k$）检验：韦达定理两根之和 $= \\frac{2k}{m} + \\frac{2k}{m_2}$，两根之积 $= \\frac{k^2(2m+m_2)}{m^2 m_2}$，瞬间确保零失误！② 横向记住“秩 1 矩阵唯一非零根 = $\\operatorname{Tr}(M^{-1}K_y)$”，省掉 10 分钟硬算三阶行列式！③ 注：不同教材对弯曲势能常数 $c$ 写法略有差异（有的直接令 $V_y = \\frac{1}{2}c(\\Delta\\theta)^2$，有的用平均键长记作 $c = k\'\\frac{(l_1+l_2)^2}{4}$），答题时按题面给定的 $c$ 或 $k\'$ 代入即可，通用结构 $\\omega_\\perp^2 = c\\left[\\frac{1}{m_1 l_1^2} + \\frac{(l_1+l_2)^2}{m_2 l_1^2 l_2^2} + \\frac{1}{m_3 l_2^2}\\right]$ 完全一致。',
     checkSteps: [
       {
         prompt: '线性三原子分子在三维空间共有 9 个自由度，扣除整体平动和转动后，真振动自由度共有几个？',
@@ -1474,7 +1474,7 @@ export const EXAM_PROBLEMS: ExamProblem[] = [
         ],
         correctIndex: 1,
         hint: '如果把 $\\dot{q}_2 = p_2(a+bq_1^2)$ 直接代进 $L$ 而不做劳斯变换，就会掉进选 A 的陷阱！',
-        explanation: '通过劳斯函数 $R = p_2\\dot{q}_2 - L$，动能项变号成 $+\\frac{1}{2}bp_2^2 q_1^2$，等效增强了谐振子刚度为 $k_1 + bp_2^2$！',
+        explanation: '注意这里采用的是 $R = p_2\\dot{q}_2 - L$（此时对非循环坐标 $q_1$ 相当于有效拉氏量 $L_{\\text{eff}} = -R = \\frac{1}{2}\\dot{q}_1^2 - \\frac{1}{2}(k_1 + bp_2^2)q_1^2 - \\text{const}$），因此原动能中的循环项经勒让德变换变号成等效势能 $+\\frac{1}{2}bp_2^2 q_1^2$，增强谐振子刚度为 $k_1 + bp_2^2$！',
       },
     ],
   },
@@ -1611,12 +1611,14 @@ export function getExamProblemsBySection(sectionId: ExamProblemSection): ExamPro
 }
 
 /**
- * 专门针对 6 次作业 28 道期末原题设计的 14 道高频抽考选择题（无缝接入 10 题期末模拟考与错题本！）
+ * 专门针对 6 次作业 28 道期末原题设计的 16 道高频抽考选择题（无缝接入 10 题期末模拟考与错题本！）
  */
 export const EXAM_TARGETED_QUESTIONS: ArenaQuestion[] = [
   {
     id: 'exq-hw1-2',
     sectionId: '5.1',
+    badgeLabel: '作业 1 · 刚体',
+    isRigidBody: true,
     kind: '快速手算',
     question: '【作业 1 原题】刚体欧拉角 $\\varphi = 4t,\\; \\theta = \\frac{\\pi}{3},\\; \\psi = \\frac{\\pi}{2} - 2t$，则本体系角速度分量 $(\\omega_x, \\omega_y, \\omega_z)$ 为？',
     options: [
@@ -1631,11 +1633,41 @@ export const EXAM_TARGETED_QUESTIONS: ArenaQuestion[] = [
   {
     id: 'exq-hw1-3',
     sectionId: '5.1',
+    badgeLabel: '作业 1 · 刚体',
+    isRigidBody: true,
     kind: '快速手算',
     question: '【作业 1 原题】三质点 $4m(a,-a,a),\\; 3m(-a,a,a),\\; 2m(a,a,a)$ 绕过原点方向为 $(1,1,0)$ 的轴的转动惯量 $I_u$ 等于？',
     options: ['$13ma^2$', '$18ma^2$', '$23ma^2$', '$46ma^2$'],
     correctIndex: 2,
     explanation: '$I_{xx}=I_{yy}=18ma^2,\\; I_{xy} = -\\sum m_i x_i y_i = +5ma^2$，故 $I_u = \\frac{1}{2}(18 + 2\\times 5 + 18)ma^2 = 23ma^2$！',
+  },
+  {
+    id: 'exq-hw2-q2',
+    sectionId: '5.1',
+    kind: '直觉辨析',
+    question: '【作业 2 原题问答】对于由 $N$ 个质点组成、受 $k$ 个独立完整约束的体系，其位形空间中“一个点”与“一条曲线”的物理含义分别是？',
+    options: [
+      '物理空间固定 3 维中的单个质点位置；单个质点的速度曲线',
+      '整个质点系在某时刻的完整构型（$s = 3N - k$ 维）；整个系统随时间协同演化的全局历史',
+      '体系的动能和势能数值；能量随时间变化曲线',
+      '约束方程的个数；约束反力的变化轨迹',
+    ],
+    correctIndex: 1,
+    explanation: '位形空间维数等于独立自由度 $s = 3N - k$：其中一点 $(q_1,\\dots,q_s)$ 同时确定全部 $N$ 个质点的完整构型，一条曲线表示整个体系的演化全过程！',
+  },
+  {
+    id: 'exq-hw2-1-7',
+    sectionId: '5.1',
+    kind: '快速手算',
+    question: '【作业 2 原题 1.7】固定铅直圆环（半径 $R$）上滑动质点取 $x = R\\cos\\theta,\\; y = R\\sin\\theta$，则直角坐标组合 $y\\ddot{x} - x\\ddot{y}$ 恒等于？',
+    options: [
+      '$+R^2\\ddot{\\theta}$',
+      '$-R^2\\dot{\\theta}^2$',
+      '$0$',
+      '$-R^2\\ddot{\\theta}$',
+    ],
+    correctIndex: 3,
+    explanation: '求导展开后向心交叉项 $\\dot{\\theta}^2\\sin\\theta\\cos\\theta$ 正负抵消，故 $y\\ddot{x} - x\\ddot{y} = -R^2\\ddot{\\theta}$，由此立即证出 $y\\ddot{x} - x\\ddot{y} - gx = -R(R\\ddot{\\theta} + g\\cos\\theta)$ 两方程双向等价！',
   },
   {
     id: 'exq-hw2-1-8',

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Lock, Move3d } from 'lucide-react';
-import { YOUYUAN_FONT_FAMILY } from './Canvas2D';
+import { MATH_SERIF_FONT_FAMILY, UI_FONT_FAMILY } from './Canvas2D';
 
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 
@@ -41,13 +41,13 @@ function getViewportProfile(baseHeight: number) {
   }
   const w = window.innerWidth;
   const coarse = window.matchMedia('(pointer: coarse)').matches;
-  const isTouchLayout = coarse || w < 1024;
+  const isTouchLayout = coarse;
   const responsiveHeight =
     w < 640 ? Math.min(baseHeight, 250) : w < 1024 ? Math.min(baseHeight, 275) : baseHeight;
   return { isTouchLayout, height: responsiveHeight };
 }
 
-/** 创建极简学术风 3D 坐标轴字母精灵（高分清晰） */
+/** 创建极简学术风 3D 坐标轴字母精灵（经典衬线斜体，高分清晰） */
 export function createAxisLabelSprite(text: string, color = '#475569', scale = 0.34): THREE.Sprite {
   const canvas = document.createElement('canvas');
   canvas.width = 160;
@@ -55,7 +55,7 @@ export function createAxisLabelSprite(text: string, color = '#475569', scale = 0
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.clearRect(0, 0, 160, 160);
-    ctx.font = `italic 600 68px ${YOUYUAN_FONT_FAMILY}`;
+    ctx.font = `italic 700 72px ${MATH_SERIF_FONT_FAMILY}`;
     ctx.fillStyle = color;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -71,7 +71,7 @@ export function createAxisLabelSprite(text: string, color = '#475569', scale = 0
   return sprite;
 }
 
-/** 创建高分学术胶囊文字精灵（按文字宽度动态紧凑排版，确保 mg / N / T / ω / θ 等短标签清晰醒目不发虚） */
+/** 创建高分学术胶囊文字精灵（纯数学字母用衬线斜体，含中文则用 UI 字体） */
 export function createBadgeSprite(
   text: string,
   color = '#0F172A',
@@ -80,7 +80,10 @@ export function createBadgeSprite(
 ): THREE.Sprite {
   const measureCanvas = document.createElement('canvas');
   const mctx = measureCanvas.getContext('2d');
-  const font = `700 46px ${YOUYUAN_FONT_FAMILY}`;
+  const hasCjk = /[\u4e00-\u9fff]/.test(text);
+  const font = hasCjk
+    ? `700 44px ${UI_FONT_FAMILY}`
+    : `italic 700 48px ${MATH_SERIF_FONT_FAMILY}`;
   let textW = 64;
   if (mctx) {
     mctx.font = font;
@@ -409,7 +412,7 @@ export const ThreeViewport: React.FC<ThreeViewportProps> = ({
       return;
     }
     setWebglFailed(false);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(initW, initH);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = true;
@@ -459,10 +462,16 @@ export const ThreeViewport: React.FC<ThreeViewportProps> = ({
     const hooks = setupRef.current({ scene, camera, renderer, controls }) || {};
 
     let rafId = 0;
+    let isVisible = true;
+    let isDisposed = false;
     let lastTime = performance.now();
     const startTime = lastTime;
 
     const animate = (now: number) => {
+      if (isDisposed || !isVisible) {
+        rafId = 0;
+        return;
+      }
       rafId = requestAnimationFrame(animate);
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
@@ -472,7 +481,39 @@ export const ThreeViewport: React.FC<ThreeViewportProps> = ({
       controls.update();
       renderer.render(scene, camera);
     };
-    rafId = requestAnimationFrame(animate);
+
+    const startLoop = () => {
+      if (!rafId && !isDisposed && isVisible) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(animate);
+      }
+    };
+
+    // 首次立即渲染一帧，避免离屏或首帧空白
+    if (hooks.onFrame) {
+      hooks.onFrame(0, 0);
+    }
+    controls.update();
+    renderer.render(scene, camera);
+    startLoop();
+
+    const visObserver =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              const entry = entries[0];
+              isVisible = entry ? entry.isIntersecting : true;
+              if (isVisible) {
+                startLoop();
+              } else if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = 0;
+              }
+            },
+            { threshold: 0.01 }
+          )
+        : null;
+    visObserver?.observe(container);
 
     const observer = new ResizeObserver(() => {
       if (!container) return;
@@ -480,12 +521,16 @@ export const ThreeViewport: React.FC<ThreeViewportProps> = ({
       const h = Math.max(180, container.clientHeight || height);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(w, h);
+      if (!isVisible) renderer.render(scene, camera);
     });
     observer.observe(container);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      isDisposed = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      visObserver?.disconnect();
       observer.disconnect();
       controlsRef.current = null;
       domElementRef.current = null;

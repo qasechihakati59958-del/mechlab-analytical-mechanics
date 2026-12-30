@@ -70,15 +70,15 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
       st.t += dt;
       if (tab === 'wedge') {
         const aRad = (alphaDeg * Math.PI) / 180;
-        st.s += (0.85 + 0.55 * G * Math.sin(aRad) * Math.min(st.t, 1.6)) * dt * 0.65;
+        st.s += (0.85 + G * Math.sin(aRad) * Math.min(st.t, 1.0)) * dt * 0.45;
         if (st.s > 2.2) {
           st.s = 0.35;
           st.t = 0;
         }
       } else {
         st.rodAngle += omega * dt;
-        // 与 physics.vRad 系数严格一致
-        st.rBead += 0.65 * Math.abs(omega) * st.rBead * dt;
+        // 严格满足无摩擦转动直杆径向方程 r̈ = ω²r 的指数本征解 r(t) = r₀ e^{|ω|t} => ṙ = |ω|r，保持 dT/dt ≡ N·v
+        st.rBead += Math.abs(omega) * st.rBead * dt;
         if (st.rBead > 2.05) {
           st.rBead = 0.65;
         }
@@ -89,7 +89,7 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
     return () => cancelAnimationFrame(raf);
   }, [frozen, tab, alphaDeg, uVel, omega, animSpeed]);
 
-  // 计算当前实位移 dr、虚位移 δr、约束反力 N 及其所做实功与虚功
+  // 计算当前实位移 dr、虚位移 δr、约束反力 N 及其所做实功与虚功（m = 1 kg，采样时间微元 Δt = 0.25 s）
   const physics = useMemo(() => {
     const dtSample = 0.25;
     if (tab === 'wedge') {
@@ -98,16 +98,16 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
       const ty = -Math.sin(a); // 沿斜面向下切向量
       const nx = Math.sin(a);
       const ny = Math.cos(a); // 斜面外法向（支持力方向）
-      const Nmag = G * Math.cos(a); // 质量 m=1，匀速平移斜面支持力 N = mg cosα
+      const Nmag = G * Math.cos(a); // 质量 m=1 kg，匀速平移斜面支持力 N = mg cosα
 
-      const dsReal = 0.85 * dtSample + 0.5 * G * Math.sin(a) * dtSample * dtSample * 0.5;
+      const dsReal = 0.85 * dtSample + 0.5 * G * Math.sin(a) * dtSample * dtSample;
       const drx = uVel * dtSample + dsReal * tx;
       const dry = dsReal * ty;
 
       const dRxVirt = deltaS * tx;
       const dRyVirt = deltaS * ty;
 
-      const realWork = Nmag * (nx * drx + ny * dry); // = N * u * sinα * dt ≠ 0
+      const realWork = Nmag * (nx * drx + ny * dry); // = N * u * sinα * Δt ≠ 0
       const virtWork = Nmag * (nx * dRxVirt + ny * dRyVirt); // ≡ 0
 
       return { Nmag, nx, ny, drx, dry, dRxVirt, dRyVirt, realWork, virtWork };
@@ -118,8 +118,8 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
       const ery = Math.sin(th);
       const ethx = -Math.sin(th);
       const ethy = Math.cos(th);
-      const vRad = 0.65 * Math.abs(omega) * r;
-      // 科里奥利法向约束反力 N = 2 m ω ṙ（沿 e_θ 方向）
+      // 严格本征解 ṙ = |ω|r（满足 r̈ = ω²r），科里奥利法向反力 N = 2 m ω ṙ 沿 e_θ，且 dT/dt ≡ N·v
+      const vRad = Math.abs(omega) * r;
       const Nmag = 2 * omega * vRad;
 
       const drx = (vRad * erx + r * omega * ethx) * dtSample;
@@ -128,7 +128,7 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
       const dRxVirt = deltaS * erx;
       const dRyVirt = deltaS * ery;
 
-      const realWork = Nmag * (ethx * drx + ethy * dry); // = N * r * ω * dt ≠ 0
+      const realWork = Nmag * (ethx * drx + ethy * dry); // = N * r * ω * Δt ≠ 0
       const virtWork = Nmag * (ethx * dRxVirt + ethy * dRyVirt); // ≡ 0
 
       return { Nmag, nx: ethx, ny: ethy, drx, dry, dRxVirt, dRyVirt, realWork, virtWork };
@@ -139,7 +139,7 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
   const formulaLatex = useMemo(() => {
     return `\\textcolor{#E11D48}{\\mathbf{N}\\cdot d\\mathbf{r} = ${fmt(physics.realWork, 2)}\\,\\text{J}} ${
       Math.abs(physics.realWork) > 0.01 ? '\\neq 0' : '= 0'
-    }, \\qquad \\textcolor{#D99B26}{\\mathbf{N}\\cdot \\delta\\mathbf{r} \\equiv 0.00\\,\\text{J}} \\quad (\\delta t = 0,\\; \\mathbf{N}\\perp\\delta\\mathbf{r})`;
+    }, \\qquad \\textcolor{#D99B26}{\\mathbf{N}\\cdot \\delta\\mathbf{r} \\equiv 0.00\\,\\text{J}} \\quad (m=1\\,\\text{kg},\\; \\Delta t=0.25\\,\\text{s},\\; \\delta t = 0)`;
   }, [physics.realWork]);
 
   return (
@@ -417,15 +417,16 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
                 const bx = ox + Math.cos(th) * r * scale;
                 const by = oy - Math.sin(th) * r * scale;
 
-                // 约束反力 N（垂直于杆，沿 e_θ 方向；ω = 0 时法向反力为零，不画幽灵箭头）
+                // 约束反力 N（垂直于杆，沿 sign(N)·e_θ 方向；ω = 0 时法向反力为零，不画幽灵箭头）
                 if (Math.abs(physics.Nmag) > 1e-3) {
+                  const dir = Math.sign(physics.Nmag) || 1;
                   const nScale = Math.min(72, Math.max(22, Math.abs(physics.Nmag) * 20));
                   drawVectorArrow(
                     ctx,
                     bx,
                     by,
-                    bx + physics.nx * nScale,
-                    by - physics.ny * nScale,
+                    bx + dir * physics.nx * nScale,
+                    by - dir * physics.ny * nScale,
                     PHYS_COLORS.red,
                     { label: 'N', lineWidth: 2.4 }
                   );
@@ -442,13 +443,13 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
                   { label: 'δr', lineWidth: 2.5 }
                 );
 
-                // 实位移 dr（含旋转牵连位移，斜离冻结直杆）
+                // 实位移 dr（使用与直杆一致的像素比例 scale，箭尖精确指向 t + dt 虚影直杆）
                 drawVectorArrow(
                   ctx,
                   bx,
                   by,
-                  bx + physics.drx * 70,
-                  by - physics.dry * 70,
+                  bx + physics.drx * scale,
+                  by - physics.dry * scale,
                   PHYS_COLORS.blue,
                   { label: 'dr', lineWidth: 2.4 }
                 );
@@ -558,7 +559,7 @@ export const VirtualDisplacementLab: React.FC<{ activePreset: SimulationPresetPr
               ctx.fillStyle = PHYS_COLORS.teal;
               ctx.font = `700 12px ${YOUYUAN_FONT_FAMILY}`;
               ctx.textAlign = 'center';
-              ctx.fillText('0.000 J (恒为零)', col2X, zeroY - 14);
+              ctx.fillText('0.00 J (恒为零)', col2X, zeroY - 14);
 
               ctx.fillStyle = PHYS_COLORS.ink;
               ctx.font = `600 12px ${YOUYUAN_FONT_FAMILY}`;

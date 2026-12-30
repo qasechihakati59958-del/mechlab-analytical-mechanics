@@ -72,14 +72,14 @@ export function solve2DNormalModes(
   const diff = a11 - a22;
   const disc = Math.sqrt(diff * diff + 4 * a12 * a12);
 
-  const lam1 = Math.max(0, 0.5 * (trace - disc));
-  const lam2 = Math.max(0, 0.5 * (trace + disc));
+  const rawLam1 = 0.5 * (trace - disc);
+  const rawLam2 = 0.5 * (trace + disc);
 
   // 退化脱耦特例（两振子固有频率完全相同且无耦合 k12=0）：直接返回正交的对称/反对称归一模
   if (Math.abs(a12) <= 1e-10 && Math.abs(a11 - a22) <= 1e-10) {
     return {
-      omega1: Math.sqrt(lam1),
-      omega2: Math.sqrt(lam2),
+      omega1: Math.sqrt(Math.max(0, rawLam1)),
+      omega2: Math.sqrt(Math.max(0, rawLam2)),
       v1: [Math.SQRT1_2 / Math.sqrt(m1), Math.SQRT1_2 / Math.sqrt(m2)],
       v2: [Math.SQRT1_2 / Math.sqrt(m1), -Math.SQRT1_2 / Math.sqrt(m2)],
     };
@@ -110,10 +110,10 @@ export function solve2DNormalModes(
   };
 
   return {
-    omega1: Math.sqrt(lam1),
-    omega2: Math.sqrt(lam2),
-    v1: getVec(lam1, 1),
-    v2: getVec(lam2, -1),
+    omega1: Math.sqrt(Math.max(0, rawLam1)),
+    omega2: Math.sqrt(Math.max(0, rawLam2)),
+    v1: getVec(rawLam1, 1),
+    v2: getVec(rawLam2, -1),
   };
 }
 

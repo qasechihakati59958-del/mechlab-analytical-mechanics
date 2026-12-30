@@ -10,8 +10,11 @@ interface ModelsOverviewProps {
   onOpenExamLab: (tab?: ExamLabTab) => void;
 }
 
+const CHAPTER_MODEL_COUNT = MODELS_REGISTRY.length;
+const TOTAL_LABS_COUNT = CHAPTER_MODEL_COUNT + 1;
+
 const SECTION_FILTERS: { id: 'all' | SectionId; label: string }[] = [
-  { id: 'all', label: '全部模型 (11)' },
+  { id: 'all', label: `章节模型 (${CHAPTER_MODEL_COUNT})` },
   { id: '5.1', label: '§5.1 约束' },
   { id: '5.2', label: '§5.2 虚功' },
   { id: '5.3', label: '§5.3 拉格朗日' },
@@ -42,10 +45,10 @@ export const ModelsOverview: React.FC<ModelsOverviewProps> = ({ onJumpToModel, o
           Interactive Atlas · 期末原题实验室 & §5.1–§5.7
         </div>
         <h1 className="mt-1.5 text-[26px] font-bold tracking-tight text-[#0F172A]">
-          全部交互模型总览（12 套数值实验室）
+          全部交互模型总览（共 {TOTAL_LABS_COUNT} 套数值实验室）
         </h1>
         <p className="mt-2 max-w-[740px] text-[14.5px] text-[#475569]">
-          包含专为你的 6 次作业打造的 <strong>「期末原题专属实验室」</strong>，以及第五章全部 7 节、11 个真实数值求解的交互实验模型。
+          包含 1 套专为 6 次作业打造的 <strong>「期末原题专属实验室」</strong>，以及第五章全部 7 节、共 {CHAPTER_MODEL_COUNT} 套真实数值求解的章节实验模型。
         </p>
 
         {/* 置顶：期末原题专属实验室快捷入口 */}
@@ -54,7 +57,7 @@ export const ModelsOverview: React.FC<ModelsOverviewProps> = ({ onJumpToModel, o
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1 rounded bg-[#0F172A] px-2 py-0.5 text-[11px] font-semibold text-white">
-                  <FlaskConical className="h-3 w-3" /> 新增 · 作业原题专属
+                  <FlaskConical className="h-3 w-3" /> 1 套 · 作业原题专属
                 </span>
                 <span className="text-[12px] font-semibold text-[#2E486E]">覆盖作业 1–4 六大核心原题</span>
               </div>

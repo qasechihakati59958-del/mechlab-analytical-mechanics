@@ -97,8 +97,40 @@ export const GuidedDrillCard: React.FC<GuidedDrillCardProps> = ({
         ? 'bg-[#EFF6FF] text-[#2E486E] border-[#DBEAFE]'
         : 'bg-[#FEF9EC] text-[#A16207] border-[#FDE68A]';
 
+  const handleCardKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    if (
+      target &&
+      (target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
+    if (!solvedCurrent && e.key >= '1' && e.key <= '4') {
+      const idx = Number(e.key) - 1;
+      if (idx < step.choices.length) {
+        e.preventDefault();
+        handleChoice(idx);
+      }
+    } else if (solvedCurrent && e.key === 'Enter') {
+      if (stepIdx < totalSteps - 1) {
+        e.preventDefault();
+        goToStep(stepIdx + 1);
+      } else if (firstUnsolvedIdx !== -1) {
+        e.preventDefault();
+        goToStep(firstUnsolvedIdx);
+      }
+    }
+  };
+
   return (
-    <div className="rounded-lg border border-[#E2E8F0] bg-white overflow-hidden">
+    <div
+      tabIndex={-1}
+      onKeyDown={handleCardKeyDown}
+      className="rounded-lg border border-[#E2E8F0] bg-white overflow-hidden focus:outline-none focus-within:border-[#CBD5E1]"
+    >
       {/* 卡片顶栏 */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F1F5F9] bg-[#FAFBFD] px-4 py-3">
         <div className="min-w-0">
@@ -123,7 +155,7 @@ export const GuidedDrillCard: React.FC<GuidedDrillCardProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="font-mono text-[11.5px] font-semibold text-[#D99B26]">
+          <span className="font-mono text-[11.5px] font-semibold tabular-nums text-[#D99B26]">
             +{drill.rewardXp} XP
           </span>
           <button
@@ -191,13 +223,14 @@ export const GuidedDrillCard: React.FC<GuidedDrillCardProps> = ({
                 key={cIdx}
                 type="button"
                 disabled={solvedCurrent}
+                title={!solvedCurrent ? `点击或按数字键 ${cIdx + 1} 选择` : undefined}
                 onClick={() => handleChoice(cIdx)}
-                className={`flex min-h-[44px] items-start gap-2 rounded-md border px-3 py-2.5 text-left text-[13px] transition-colors ${style}`}
+                className={`flex min-h-[44px] items-start gap-2 rounded-md border px-3 py-2 text-left text-[13px] transition-colors ${style}`}
               >
-                <span className="mt-0.5 shrink-0 font-mono text-[11.5px] opacity-75">
+                <span className="mt-1 shrink-0 font-mono text-[11.5px] opacity-75">
                   {String.fromCharCode(65 + cIdx)}.
                 </span>
-                <span className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden py-0.5 leading-relaxed">
+                <span className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden py-1.5 leading-relaxed">
                   <MathText text={choice} />
                 </span>
               </button>
@@ -207,7 +240,7 @@ export const GuidedDrillCard: React.FC<GuidedDrillCardProps> = ({
 
         {/* 答错先给费曼思路提示，不直接剧透答案 */}
         {pickedWrongIdx !== null && !solvedCurrent && (
-          <div className="flex items-start gap-2 rounded-md border border-[#FDE68A] bg-[#FFFDF5] px-3 py-2.5 text-[12.8px] leading-relaxed text-[#92400E]">
+          <div className="step-fade-in flex items-start gap-2 rounded-md border border-[#FDE68A] bg-[#FFFDF5] px-3 py-2.5 text-[12.8px] leading-relaxed text-[#92400E]">
             <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-[#D99B26]" />
             <div>
               <span className="font-semibold">费曼思路提示（再试一次）：</span>
@@ -218,7 +251,7 @@ export const GuidedDrillCard: React.FC<GuidedDrillCardProps> = ({
 
         {/* 答对展示解析 + 引导下一步或补完未做步骤 */}
         {solvedCurrent && (
-          <div className="rounded-md border border-[#CCFBF1] bg-[#F0FDFA]/80 px-3.5 py-2.5 text-[13px] leading-relaxed text-[#0F766E]">
+          <div className="step-fade-in rounded-md border border-[#CCFBF1] bg-[#F0FDFA]/80 px-3.5 py-2.5 text-[13px] leading-relaxed text-[#0F766E]">
             <div className="flex items-start gap-2">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
               <div className="min-w-0 flex-1">

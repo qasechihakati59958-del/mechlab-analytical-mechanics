@@ -38,6 +38,22 @@ function solveChargedEqAlpha(eps: number, ldRatio = CHARGED_LD_RATIO): number {
   return 0.5 * (lo + hi);
 }
 
+/** 计算异号电荷双单摆在平衡角 α 处的精确有限偏角简正频率比 ω₁/ω₀, ω₂/ω₀ */
+function solveChargedModeRatios(eps: number, ldRatio = CHARGED_LD_RATIO) {
+  const alphaEq = solveChargedEqAlpha(eps, ldRatio);
+  const cosA = Math.cos(alphaEq);
+  const sinA = Math.sin(alphaEq);
+  const r0 = Math.max(0.15, 1 - 2 * ldRatio * sinA);
+  const r0Cube = r0 * r0 * r0;
+  const w1Sq = Math.max(0.05, cosA + (eps * sinA) / r0Cube);
+  const w2Sq = Math.max(0.05, 1 / cosA - (4 * eps * ldRatio * cosA * cosA) / r0Cube);
+  return {
+    alphaEq,
+    w1Ratio: Math.sqrt(w1Sq),
+    w2Ratio: Math.sqrt(w2Sq),
+  };
+}
+
 /** 高 DPI（最高 3x Retina）精准像素对齐，使用缓存尺寸避免每帧强制回流 */
 function setupCanvas(canvas: HTMLCanvasElement, cached?: { width: number; height: number }) {
   const width = Math.max(220, cached?.width || canvas.clientWidth || 300);
@@ -78,7 +94,7 @@ function drawHaloText(
   ctx.restore();
 }
 
-/** 绘制统一幼圆字体的带下标单位基矢标签（避免 Windows 幼圆缺 Unicode 下标字形） */
+/** 绘制统一衬线斜体下标的单位基矢标签（避免缺 Unicode 下标字形） */
 function drawSubAxisLabel(
   ctx: CanvasRenderingContext2D,
   base: string,
@@ -89,8 +105,8 @@ function drawSubAxisLabel(
   align: CanvasTextAlign = 'center'
 ) {
   ctx.save();
-  const baseFont = `italic 700 12.5px ${YOUYUAN_FONT_FAMILY}`;
-  const subFont = `italic 700 9px ${YOUYUAN_FONT_FAMILY}`;
+  const baseFont = `italic 700 12.5px Georgia, "Times New Roman", serif`;
+  const subFont = `italic 700 9px Georgia, "Times New Roman", serif`;
   ctx.font = baseFont;
   const bw = ctx.measureText(base).width;
   ctx.font = subFont;
@@ -193,6 +209,12 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
 
   const simRef = useRef({
     t: 0,
+    resetSeq: 0,
+    psi: Math.PI / 2,
+    rYaw: 0.66,
+    conePhi: 0,
+    pendPhi1: 0,
+    pendPhi2: 0,
     R: 1.18,
     Rd: 0,
     phi: 0,
@@ -241,6 +263,12 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
     const omega0 = paramsRef.current.omegaRatio * wc;
     simRef.current = {
       t: 0,
+      resetSeq: simRef.current.resetSeq + 1,
+      psi: Math.PI / 2,
+      rYaw: 0.66,
+      conePhi: 0,
+      pendPhi1: 0,
+      pendPhi2: 0,
       R: 1.18,
       Rd: 0,
       phi: 0,
@@ -276,6 +304,7 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
   useEffect(() => {
     let rafId = 0;
     let lastTs = performance.now();
+    let lastDrawKey = '';
 
     const setReadout = (side: 'left' | 'right', text: string) => {
       if (lastReadoutRef.current[side] === text) return;
@@ -369,27 +398,50 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
 
       if (p.playing) {
         s.t += h;
-        if (p.tab === 'paraboloid') {
+        if (p.tab === 'rigid') {
+          s.psi += p.psiDot * h;
+          s.rYaw += 0.12 * h;
+        } else if (p.tab === 'rod') {
+          const coneTheta = (p.coneThetaDeg * Math.PI) / 180;
+          const coneOmega = Math.sqrt((3 * 9.8) / (2 * 1.2 * Math.cos(coneTheta)));
+          s.conePhi += coneOmega * h;
+        } else if (p.tab === 'paraboloid') {
           const g = 9.8;
           const wc = Math.sqrt(g);
           const omega = p.omegaRatio * wc;
           const sh = h / 4;
+          const phidOf = (R: number) => {
+            const safeR = Math.max(0.08, R);
+            return p.parabMode === 'surface' ? s.Lz / (safeR * safeR) : omega;
+          };
           const accel = (R: number, Rd: number) => {
             const safeR = Math.max(0.08, R);
-            const phid = p.parabMode === 'surface' ? s.Lz / (safeR * safeR) : omega;
+            const phid = phidOf(safeR);
             return (-safeR * Rd * Rd + safeR * phid * phid - g * safeR) / (1 + safeR * safeR);
           };
           for (let i = 0; i < 4; i++) {
             const k1r = s.Rd;
             const k1v = accel(s.R, s.Rd);
+            const k1p = phidOf(s.R);
+
+            const r2 = s.R + 0.5 * sh * k1r;
             const k2r = s.Rd + 0.5 * sh * k1v;
-            const k2v = accel(s.R + 0.5 * sh * k1r, k2r);
+            const k2v = accel(r2, k2r);
+            const k2p = phidOf(r2);
+
+            const r3 = s.R + 0.5 * sh * k2r;
             const k3r = s.Rd + 0.5 * sh * k2v;
-            const k3v = accel(s.R + 0.5 * sh * k2r, k3r);
+            const k3v = accel(r3, k3r);
+            const k3p = phidOf(r3);
+
+            const r4 = s.R + sh * k3r;
             const k4r = s.Rd + sh * k3v;
-            const k4v = accel(s.R + sh * k3r, k4r);
+            const k4v = accel(r4, k4r);
+            const k4p = phidOf(r4);
+
             s.R += (sh / 6) * (k1r + 2 * k2r + 2 * k3r + k4r);
             s.Rd += (sh / 6) * (k1v + 2 * k2v + 2 * k3v + k4v);
+            s.phi += (sh / 6) * (k1p + 2 * k2p + 2 * k3p + k4p);
             if (s.R < 0.08) {
               s.R = 0.08;
               s.Rd = Math.abs(s.Rd) * 0.5;
@@ -397,11 +449,22 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
               s.R = 1.85;
               s.Rd = -Math.abs(s.Rd) * 0.3;
             }
-            const phid = p.parabMode === 'surface' ? s.Lz / (s.R * s.R) : omega;
-            s.phi += phid * sh;
           }
+
+          // 带电双单摆增量相位积分（拖动库仑比滑块不产生跳变）
+          const { w1Ratio, w2Ratio } = solveChargedModeRatios(p.coulombEps, CHARGED_LD_RATIO);
+          const w0 = 2.6;
+          s.pendPhi1 += w0 * w1Ratio * h;
+          s.pendPhi2 += w0 * w2Ratio * h;
         }
       }
+
+      const drawKey = `${p.tab}|${p.phiDot}|${p.eulerThetaDeg}|${p.psiDot}|${p.axisAngleDeg}|${p.coneThetaDeg}|${p.rodRatio}|${p.rodCase}|${p.rodViewThetaDeg}|${p.parabMode}|${p.omegaRatio}|${p.coulombEps}|${p.pendMode}|${leftSizeRef.current.width}x${leftSizeRef.current.height}|${rightSizeRef.current.width}x${rightSizeRef.current.height}|${s.resetSeq}`;
+      if (!p.playing && drawKey === lastDrawKey) {
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+      lastDrawKey = drawKey;
 
       const leftCanvas = leftCanvasRef.current;
       const rightCanvas = rightCanvasRef.current;
@@ -432,19 +495,20 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           const axisRad = (p.axisAngleDeg * Math.PI) / 180;
           const IuCoeff = 18 + 5 * Math.sin(2 * axisRad);
 
-          // ---- LEFT: HW1-2 本体系角速度矢量 ω(t)（抬高俯仰角减小中段透视压缩 + 严格前后遮挡 + 平滑径向标签） ----
+          // ---- LEFT: HW1-2 本体系角速度矢量 ω(t) ----
           const lYaw = 0.62;
           const lPitch = 0.58;
-          const drawL3 = (x: number, y: number, z: number) => proj3D(x, y, z, cx, cy, sc, lYaw, lPitch);
           const cx = lw * 0.5;
           const cy = lh * 0.54;
           const maxExtent = Math.max(4.4, Math.hypot(wPerp, wz) + 0.65);
           const sc = Math.min((lw - 56) / (2.15 * maxExtent), (lh - 46) / (2.0 * maxExtent));
+          const drawL3 = (x: number, y: number, z: number) => proj3D(x, y, z, cx, cy, sc, lYaw, lPitch);
 
           const axisLen = Math.max(3.8, wPerp + 0.6);
           const axisZLen = Math.max(3.2, Math.abs(wz) + 0.8);
+          const negZLen = Math.max(axisZLen * 0.45, wz < 0 ? Math.abs(wz) + 0.5 : 0);
 
-          // 本体 xy 参考平面圆盘（增加空间立体感）
+          // 本体 xy 参考平面圆盘
           lctx.save();
           lctx.fillStyle = 'rgba(79, 109, 154, 0.055)';
           lctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
@@ -461,12 +525,12 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           lctx.stroke();
           lctx.restore();
 
-          // 坐标轴与统一幼圆下标标签
+          // 坐标轴
           const pO = drawL3(0, 0, 0);
           const pX = drawL3(axisLen, 0, 0);
           const pY = drawL3(0, axisLen, 0);
           const pZ = drawL3(0, 0, axisZLen);
-          const pZNeg = drawL3(0, 0, -axisZLen * 0.45);
+          const pZNeg = drawL3(0, 0, -negZLen);
           lctx.save();
           lctx.strokeStyle = '#CBD5E1';
           lctx.setLineDash([3, 3]);
@@ -511,9 +575,8 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           lctx.stroke();
           lctx.restore();
 
-          const psi = Math.PI / 2 + p.psiDot * s.t;
-          const wx = p.phiDot * Math.sin(eulerTheta) * Math.sin(psi);
-          const wy = p.phiDot * Math.sin(eulerTheta) * Math.cos(psi);
+          const wx = p.phiDot * Math.sin(eulerTheta) * Math.sin(s.psi);
+          const wy = p.phiDot * Math.sin(eulerTheta) * Math.cos(s.psi);
           const pW = drawL3(wx, wy, wz);
           const pWxy = drawL3(wx, wy, 0);
           const pCenter = drawL3(0, 0, wz);
@@ -545,7 +608,6 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
             drawArrow(lctx, pO.sx, pO.sy, pW.sx, pW.sy, '#1D4ED8', 2.8, true);
           };
 
-          // 根据深度排序：在 e_z 后方时先画 ω(t)，在前方时 ω(t) 覆盖 e_z，彻底避免中段粘连
           if (pW.depth > 0) {
             drawOmegaArrow();
             drawZAxis();
@@ -554,7 +616,6 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
             drawOmegaArrow();
           }
 
-          // 平滑径向偏移放置 ω(t) 标签：沿着轨道圆心->箭尖方向连续运动，彻底消除中段 32px 瞬移跳变
           const rdx = pW.sx - pCenter.sx;
           const rdy = pW.sy - pCenter.sy;
           const rLen = Math.hypot(rdx, rdy);
@@ -566,7 +627,7 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
             Math.max(24, Math.min(lw - 24, lx)),
             Math.max(16, Math.min(lh - 16, ly)),
             '#1D4ED8',
-            `700 12px ${YOUYUAN_FONT_FAMILY}`,
+            `italic 700 12px Georgia, "Times New Roman", serif`,
             'center'
           );
 
@@ -579,11 +640,10 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           const rcx = rw * 0.5;
           const rcy = rh * 0.62;
           const rsc = Math.min(rw, rh) * 0.24;
-          const rYaw = 0.66 + s.t * 0.12;
-          const drawR3 = (x: number, y: number, z: number) => proj3D(x, y, z, rcx, rcy, rsc, rYaw, 0.43);
+          const drawR3 = (x: number, y: number, z: number) => proj3D(x, y, z, rcx, rcy, rsc, s.rYaw, 0.43);
           const rO = drawR3(0, 0, 0);
 
-          // xy 参考网格底座（让三个质点的空间立体位置一眼看清）
+          // xy 参考网格底座
           rctx.save();
           rctx.strokeStyle = 'rgba(203, 213, 225, 0.55)';
           rctx.lineWidth = 0.9;
@@ -604,7 +664,7 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           }
           rctx.restore();
 
-          // 坐标三轴与径向外推标签（旋转 360° 永不压箭头）
+          // 坐标三轴与径向外推标签
           const rX = drawR3(1.68, 0, 0);
           const rY = drawR3(0, 1.68, 0);
           const rZ = drawR3(0, 0, 1.55);
@@ -621,7 +681,7 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
               Math.max(12, Math.min(rw - 12, pt.sx + (adx / alen) * 11)),
               Math.max(12, Math.min(rh - 12, pt.sy + (ady / alen) * 11)),
               '#64748B',
-              `italic 600 11.5px ${YOUYUAN_FONT_FAMILY}`,
+              `italic 600 11.5px Georgia, "Times New Roman", serif`,
               'center'
             );
           };
@@ -636,7 +696,7 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           const pU2 = drawR3(1.72 * ux, 1.72 * uy, 0);
           drawArrow(rctx, pU1.sx, pU1.sy, pU2.sx, pU2.sy, '#D99B26', 2.6);
 
-          // 三质点：按深度排序绘制（后方先画、前方后画，立即可见前后遮挡关系）
+          // 三质点按深度排序绘制
           const massesRaw = [
             { x: 1, y: -1, z: 1, m: 4, label: '4m(a,-a,a)', col: '#4F6D9A', hi: '#BFDBFE' },
             { x: -1, y: 1, z: 1, m: 3, label: '3m(-a,a,a)', col: '#0D9488', hi: '#99F6E4' },
@@ -653,7 +713,6 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           massesRaw.sort((a, b) => b.pos.depth - a.pos.depth);
 
           massesRaw.forEach((pt) => {
-            // xy 平面垂直投影点（增强 3D 高度空间感）
             rctx.save();
             rctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
             rctx.lineWidth = 1;
@@ -668,7 +727,6 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
             rctx.ellipse(pt.shadow.sx, pt.shadow.sy, 5, 2.3, 0, 0, Math.PI * 2);
             rctx.fill();
 
-            // 到转轴 e_u 的垂直距离线 d_i
             rctx.strokeStyle = pt.col;
             rctx.lineWidth = 1.45;
             rctx.setLineDash([3.5, 3]);
@@ -686,7 +744,6 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
             drawShadedSphere(rctx, pt.pos.sx, pt.pos.sy, 5.2 + pt.m * 1.15, pt.col, pt.hi);
           });
 
-          // 居中连续跟随布局：彻底消除穿越画布中线时的水平瞬移翻转
           const labelFont = `600 10.5px ${YOUYUAN_FONT_FAMILY}`;
           rctx.save();
           rctx.font = labelFont;
@@ -720,7 +777,6 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           });
           rctx.restore();
 
-          // 基于确定性顺序的柔和纵向避让，杜绝两两交换抖动
           for (let iter = 0; iter < 4; iter++) {
             for (let i = 0; i < labelBoxes.length; i++) {
               for (let j = i + 1; j < labelBoxes.length; j++) {
@@ -756,7 +812,7 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           const ox = lw * 0.5;
           const oy = lh * 0.14;
           const rodPx = Math.min((lw * 0.42) / Math.max(0.45, Math.sin(coneTheta)), lh * 0.66);
-          const phi = coneOmega * s.t;
+          const phi = s.conePhi;
           const ellRx = rodPx * Math.sin(coneTheta);
           const ellRy = ellRx * 0.24;
           const baseY = oy + rodPx * Math.cos(coneTheta);
@@ -777,7 +833,7 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           lctx.closePath();
           lctx.fill();
 
-          // 竖直轴线与 θ 夹角弧
+          // 竖直轴线
           lctx.strokeStyle = '#CBD5E1';
           lctx.lineWidth = 1.2;
           lctx.setLineDash([4, 3]);
@@ -816,9 +872,9 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           lctx.closePath();
           lctx.fill();
           lctx.restore();
-          drawHaloText(lctx, 'ω', ox + 22, oy + 14, '#B45309', `italic 700 11.5px ${YOUYUAN_FONT_FAMILY}`, 'left');
+          drawHaloText(lctx, 'ω', ox + 22, oy + 14, '#B45309', `italic 700 11.5px Georgia, "Times New Roman", serif`, 'left');
 
-          // 细直棒本体（带立体双层描边）
+          // 细直棒本体
           lctx.save();
           lctx.strokeStyle = '#0F172A';
           lctx.lineWidth = 5.4;
@@ -846,7 +902,7 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           const fY = oy + (tipY - oy) * 0.67;
           drawArrow(lctx, fX, fY, fX + cfDx, fY + cfDy, '#0D9488', 2.2, true);
 
-          drawHaloText(lctx, 'mg', comX + 10, comY + 30, '#E11D48', `700 11px ${YOUYUAN_FONT_FAMILY}`, 'left');
+          drawHaloText(lctx, 'mg', comX + 10, comY + 30, '#E11D48', `italic 700 11px Georgia, "Times New Roman", serif`, 'left');
           const cfLabel = '离心惯性力 −dm·r̈';
           const cfFont = `600 10.5px ${YOUYUAN_FONT_FAMILY}`;
           lctx.save();
@@ -922,7 +978,7 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           rctx.stroke();
           rctx.restore();
 
-          // 钉子与重心 + 重力箭头（钉子标签置于杆左上方留白区，彻底避开蓝色直棒与红箭 mg）
+          // 钉子与重心 + 重力箭头
           drawShadedSphere(rctx, nailX, nailY, 5, '#D99B26', '#FEF3C7');
           drawHaloText(
             rctx,
@@ -939,7 +995,7 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           const wyPos = aY + wFrac * (bY - aY);
           drawArrow(rctx, wxPos, wyPos, wxPos, wyPos + 30, '#E11D48', 2.0);
           drawShadedSphere(rctx, wxPos, wyPos, p.rodCase === 'tip' ? 6 : 4.8, '#E11D48', '#FECDD3');
-          drawHaloText(rctx, p.rodCase === 'tip' ? 'Q' : 'mg', wxPos + 8, wyPos + 24, '#E11D48', `700 10.5px ${YOUYUAN_FONT_FAMILY}`, 'left');
+          drawHaloText(rctx, p.rodCase === 'tip' ? 'Q' : 'mg', wxPos + 8, wyPos + 24, '#E11D48', `italic 700 10.5px Georgia, "Times New Roman", serif`, 'left');
 
           // 右侧势能曲线子图
           const gx0 = rw * 0.54;
@@ -1013,8 +1069,9 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           const baseY = lh * 0.88;
           const scR = Math.min(lw * 0.23, lh * 0.4);
           const scZ = scR * 0.94;
+          const rEq = p.parabMode === 'surface' ? Math.sqrt(Math.max(0.1, p.omegaRatio)) : 1.0;
 
-          // 抛物面碗底竖直轴 + 多条纬圈增强 3D 碗面立体感
+          // 抛物面碗底竖直轴 + 多条纬圈
           lctx.save();
           lctx.strokeStyle = '#CBD5E1';
           lctx.setLineDash([4, 3]);
@@ -1046,14 +1103,14 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           }
           lctx.stroke();
 
-          // 参考平衡圆 R₀ = 1.00
+          // 平衡圆（surface 模式严格绘于 R_eq = √(ω/ω_c)；wire 模式绘于参考圆 R₀ = 1）
           lctx.strokeStyle = '#0D9488';
           lctx.lineWidth = 1.7;
           lctx.beginPath();
-          lctx.ellipse(cx, baseY - 0.5 * scZ, scR, scR * 0.18, 0, 0, Math.PI * 2);
+          lctx.ellipse(cx, baseY - rEq * rEq * 0.5 * scZ, rEq * scR, rEq * scR * 0.18, 0, 0, Math.PI * 2);
           lctx.stroke();
           lctx.restore();
-          const refLabel = '参考圆 R₀=1';
+          const refLabel = p.parabMode === 'surface' ? `平衡圆 R*=${rEq.toFixed(2)}` : '参考圆 R₀=1';
           const refFont = `600 10px ${YOUYUAN_FONT_FAMILY}`;
           lctx.save();
           lctx.font = refFont;
@@ -1062,15 +1119,16 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           drawHaloText(
             lctx,
             refLabel,
-            Math.max(8, Math.min(lw - refTw - 8, cx + scR + 6)),
-            baseY - 0.5 * scZ,
+            Math.max(8, Math.min(lw - refTw - 8, cx + rEq * scR + 6)),
+            baseY - rEq * rEq * 0.5 * scZ,
             '#0F766E',
             refFont,
             'left'
           );
 
+          // 右手系投影：φ 增大时从俯视看沿逆时针绕 +z 旋转（-sin φ 对应向屏内/上方偏）
           const bx = cx + s.R * Math.cos(s.phi) * scR;
-          const by = baseY - s.R * s.R * 0.5 * scZ + s.R * Math.sin(s.phi) * scR * 0.18;
+          const by = baseY - s.R * s.R * 0.5 * scZ - s.R * Math.sin(s.phi) * scR * 0.18;
 
           if (p.parabMode === 'wire') {
             lctx.save();
@@ -1081,7 +1139,7 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
             for (let i = 0; i <= 30; i++) {
               const rv = (i / 30) * 1.8;
               const px = cx + rv * Math.cos(s.phi) * scR;
-              const py = baseY - rv * rv * 0.5 * scZ + rv * Math.sin(s.phi) * scR * 0.18;
+              const py = baseY - rv * rv * 0.5 * scZ - rv * Math.sin(s.phi) * scR * 0.18;
               if (i === 0) lctx.moveTo(px, py);
               else lctx.lineTo(px, py);
             }
@@ -1100,12 +1158,13 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
 
           setReadout(
             'left',
-            `当前 R = ${s.R.toFixed(2)}（初值 1.18，参考 R₀ = 1.00）· ${p.parabMode === 'surface' ? '2D 稳定振荡' : '1D 强迫细丝'}`
+            `当前 R = ${s.R.toFixed(2)}（初值 1.18，${
+              p.parabMode === 'surface' ? `平衡圆 R* = ${rEq.toFixed(2)} · 2D 稳定振荡` : '1D 强迫细丝'
+            }）`
           );
 
-          // ---- RIGHT: HW4-2.8 异号电荷双单摆 ----
-          const w2Ratio = Math.sqrt(Math.max(0.05, 1 - 4 * CHARGED_LD_RATIO * p.coulombEps));
-          const alphaEq = solveChargedEqAlpha(p.coulombEps, CHARGED_LD_RATIO);
+          // ---- RIGHT: HW4-2.8 异号电荷双单摆（精确有限偏角平衡与双简正频） ----
+          const { alphaEq, w1Ratio, w2Ratio } = solveChargedModeRatios(p.coulombEps, CHARGED_LD_RATIO);
           const topY = 26;
           const dPx = Math.min(rw * 0.5, (rh - 54) / CHARGED_LD_RATIO);
           const lPx = dPx * CHARGED_LD_RATIO;
@@ -1133,20 +1192,18 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           rctx.setLineDash([]);
           rctx.restore();
 
-          const w0 = 2.6;
-          const w2 = w0 * w2Ratio;
           const amp = 0.18;
           let e1 = 0;
           let e2 = 0;
           if (p.pendMode === 'sym') {
-            e1 = amp * Math.cos(w0 * s.t);
+            e1 = amp * Math.cos(s.pendPhi1);
             e2 = -e1;
           } else if (p.pendMode === 'antisym') {
-            e1 = amp * Math.cos(w2 * s.t);
+            e1 = amp * Math.cos(s.pendPhi2);
             e2 = e1;
           } else {
-            e1 = 0.5 * amp * (Math.cos(w0 * s.t) + Math.cos(w2 * s.t));
-            e2 = 0.5 * amp * (-Math.cos(w0 * s.t) + Math.cos(w2 * s.t));
+            e1 = 0.5 * amp * (Math.cos(s.pendPhi1) + Math.cos(s.pendPhi2));
+            e2 = 0.5 * amp * (-Math.cos(s.pendPhi1) + Math.cos(s.pendPhi2));
           }
 
           const b1x = p1x + lPx * Math.sin(alphaEq + e1);
@@ -1154,7 +1211,7 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
           const b2x = p2x - lPx * Math.sin(alphaEq + e2);
           const b2y = topY + lPx * Math.cos(alphaEq + e2);
 
-          // 库仑吸引虚线 + 按实时球间距自适应缩放的双向内拉箭头（窄屏绝不交叉穿模）
+          // 库仑吸引虚线 + 自适应双向内拉箭头
           rctx.save();
           rctx.strokeStyle = '#D99B26';
           rctx.lineWidth = 1.6;
@@ -1206,7 +1263,7 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
 
           setReadout(
             'right',
-            `l/d = 0.65 · ω₁/ω₀ = 1.000 · ω₂/ω₀ ≃ ${w2Ratio.toFixed(3)} · 平衡角 α = ${((alphaEq * 180) / Math.PI).toFixed(1)}°`
+            `l/d = 0.65 · ω₁/ω₀ = ${w1Ratio.toFixed(3)} · ω₂/ω₀ = ${w2Ratio.toFixed(3)} · 平衡角 α = ${((alphaEq * 180) / Math.PI).toFixed(1)}°`
           );
         }
       }
@@ -1226,14 +1283,14 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
   const conePeriod = (2 * Math.PI) / Math.sqrt((3 * 9.8) / (2 * 1.2 * Math.cos(coneTheta)));
   const sin3Target = rodCase === 'uniform' ? Math.min(0.98, 2 * rodRatio) : Math.min(0.98, rodRatio);
   const rodEqThetaDeg = (Math.asin(Math.cbrt(sin3Target)) * 180) / Math.PI;
-  const w2Ratio = Math.sqrt(Math.max(0.05, 1 - 4 * CHARGED_LD_RATIO * coulombEps));
+  const { w1Ratio, w2Ratio } = solveChargedModeRatios(coulombEps, CHARGED_LD_RATIO);
 
   const formulaLatex =
     tab === 'rigid'
       ? `\\omega_z = \\dot{\\varphi}\\cos\\theta + \\dot{\\psi} = ${wz.toFixed(2)}, \\qquad I_u(${axisAngleDeg}^\\circ) = (18 + 5\\sin 2\\alpha)ma^2 = ${IuCoeff.toFixed(2)}\\,ma^2`
       : tab === 'rod'
         ? `T = 2\\pi\\sqrt{\\frac{2l\\cos\\theta}{3g}} = ${conePeriod.toFixed(2)}\\,\\text{s}\\;(l=1.2\\,\\text{m}), \\qquad \\theta^* = \\arcsin\\sqrt[3]{${rodCase === 'uniform' ? '2d/l' : 'd/l'}} = ${rodEqThetaDeg.toFixed(1)}^\\circ`
-        : `\\omega_c = \\sqrt{\\frac{g}{p}}, \\qquad \\frac{\\omega_2}{\\omega_0} \\simeq \\sqrt{1 - \\frac{q^2 l}{\\pi\\varepsilon_0 m g d^3}} = ${w2Ratio.toFixed(3)}\\;(l/d = 0.65)`;
+        : `\\omega_c = \\sqrt{\\frac{g}{p}}, \\qquad \\frac{\\omega_1}{\\omega_0} = ${w1Ratio.toFixed(3)}, \\quad \\frac{\\omega_2}{\\omega_0} = ${w2Ratio.toFixed(3)}\\;(l/d = 0.65)`;
 
   const panelMeta =
     tab === 'rigid'
@@ -1254,7 +1311,7 @@ export const ExamOriginalsLab: React.FC<ExamOriginalsLabProps> = ({
             leftTitle: `作业 3 · 1.25：${parabMode === 'surface' ? '光滑旋转抛物面（2D Lz守恒·稳定）' : '强迫抛物线细丝（1D 随遇/失稳）'}`,
             leftSub: 'R² = 2pz（p=1），平衡转速 ωc = √(g/p) 与初始半径 R₀ 无关',
             rightTitle: '作业 4 · 2.8：异号电荷 (+q, −q) 双单摆小振动',
-            rightSub: '同相模 ω₁ ≈ ω₀；反相模因异号相吸恢复力变软 ω₂ < ω₀',
+            rightSub: '同相模 ω₁ ≈ ω₀（有限偏角略升）；反相模因异号相吸恢复力变软 ω₂ < ω₀',
           };
 
   const controls = (

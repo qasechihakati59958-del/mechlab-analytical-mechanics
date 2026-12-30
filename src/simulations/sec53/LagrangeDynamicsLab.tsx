@@ -10,6 +10,7 @@ import {
   Canvas2D,
   PHYS_COLORS,
   YOUYUAN_FONT_FAMILY,
+  computeIsotropicBounds,
   drawAcademicAxes,
 } from '../../components/interactive/Canvas2D';
 import {
@@ -20,13 +21,64 @@ import {
   createCurvedSpinArrow,
   createVectorArrow3D,
 } from '../../components/interactive/ThreeViewport';
-import { rk4Substep } from '../../physics/rk4';
+import { rk4Step, rk4Substep } from '../../physics/rk4';
 import { fmt } from '../../physics/analytical';
 import { SimulationPresetProp } from '../index';
 
 type TabKey = 'wedge' | 'hoop' | 'spherical' | 'doublePendulum';
 
 const G = 9.8;
+
+function calcDpEnergy(y: readonly number[]) {
+  const [t1, w1, t2, w2] = y;
+  const T = w1 * w1 + 0.5 * w2 * w2 + w1 * w2 * Math.cos(t1 - t2);
+  const V = -2 * G * Math.cos(t1) - G * Math.cos(t2);
+  return { T, V, E: T + V };
+}
+
+function evalSphVeff(th: number, pPhi: number, l: number): number {
+  const s = Math.max(1e-5, Math.sin(Math.max(1e-5, Math.min(Math.PI - 1e-5, th))));
+  return (pPhi * pPhi) / (2 * l * l * s * s) - G * l * Math.cos(th);
+}
+
+/** 精确二分求解球面摆等效势能极小点 θ* 与给定能量 E 的上下转折极角 [θ_min, θ_max] */
+function computeSphericalTurningPoints(pPhi: number, energy: number, l: number) {
+  // V_eff'(θ) = -pPhi² cosθ / (l² sin³θ) + g l sinθ 在 (0, π/2) 内严格递增
+  let lo = 1e-5;
+  let hi = Math.PI / 2;
+  for (let i = 0; i < 36; i++) {
+    const mid = 0.5 * (lo + hi);
+    const s = Math.sin(mid);
+    const dV = -(pPhi * pPhi * Math.cos(mid)) / (l * l * s * s * s) + G * l * s;
+    if (dV < 0) lo = mid;
+    else hi = mid;
+  }
+  const thStar = 0.5 * (lo + hi);
+  const vMin = evalSphVeff(thStar, pPhi, l);
+  if (energy <= vMin + 1e-6) {
+    return { thMin: thStar, thMax: thStar, thStar, vMin };
+  }
+
+  // 左转折点 ∈ (1e-5, thStar]
+  let lLo = 1e-5;
+  let lHi = thStar;
+  for (let i = 0; i < 36; i++) {
+    const mid = 0.5 * (lLo + lHi);
+    if (evalSphVeff(mid, pPhi, l) > energy) lLo = mid;
+    else lHi = mid;
+  }
+
+  // 右转折点 ∈ [thStar, π - 1e-5)
+  let rLo = thStar;
+  let rHi = Math.PI - 1e-5;
+  for (let i = 0; i < 36; i++) {
+    const mid = 0.5 * (rLo + rHi);
+    if (evalSphVeff(mid, pPhi, l) < energy) rLo = mid;
+    else rHi = mid;
+  }
+
+  return { thMin: 0.5 * (lLo + lHi), thMax: 0.5 * (rLo + rHi), thStar, vMin };
+}
 
 export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp | null }> = ({
   activePreset,
@@ -43,7 +95,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
   const [wPlaying, setWPlaying] = useState(true);
   const wedgeRef = useRef({
     t: 0,
-    y: [0, 0.4, 0.15, 0], // [X, dX, s, ds]
+    y: [0, 0.4, 0.12, 0], // [X, dX, s, ds]
     hist: [] as { t: number; pWedge: number; pBlock: number; pTotal: number }[],
   });
   const [, setWTick] = useState(0);
@@ -58,7 +110,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
   const hoopRef = useRef({
     t: 0,
     ringPhi: 0.58,
-    y: [0.42, 0.25], // [theta, dtheta]
+    y: [0.42, 0.2], // [theta, dtheta]
     hist: [] as { t: number; h: number; E: number }[],
     trail3D: [] as { x: number; y: number; z: number }[],
   });
@@ -208,13 +260,6 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
       return [w1, a1, w2, a2];
     };
 
-    const calcEnergy = (y: readonly number[]) => {
-      const [t1, w1, t2, w2] = y;
-      const T = w1 * w1 + 0.5 * w2 * w2 + w1 * w2 * Math.cos(t1 - t2);
-      const V = -2 * G * Math.cos(t1) - G * Math.cos(t2);
-      return { T, V, E: T + V };
-    };
-
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
       const dt = Math.min((now - last) / 1000, 0.03) * animSpeed;
@@ -235,7 +280,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
       if (s.trail1.length > 260) s.trail1.shift();
       if (s.trail2.length > 260) s.trail2.shift();
 
-      const en = calcEnergy(s.y1);
+      const en = calcDpEnergy(s.y1);
       s.energyHist.push({ t: s.t, ...en });
       if (s.energyHist.length > 240) s.energyHist.shift();
 
@@ -249,9 +294,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
   const sphEnergy = useMemo(() => {
     const l = 1.4;
     const [th, dth] = sphRef.current.y;
-    const sinT = Math.max(1e-4, Math.sin(Math.max(1e-4, Math.min(Math.PI - 1e-4, th))));
-    const Veff = (sphPphi * sphPphi) / (2 * l * l * sinT * sinT) - G * l * Math.cos(th);
-    return 0.5 * l * l * dth * dth + Veff;
+    return 0.5 * l * l * dth * dth + evalSphVeff(th, sphPphi, l);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sphPphi, sphTh0, sphRef.current.t]);
 
@@ -273,9 +316,13 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
       const EVal = T2 + T0 + V;
       const wc = Math.sqrt(G / R);
       const isStatic = Math.abs(hoopOmega) < 1e-3;
+      const eqSuffix =
+        hoopOmega > wc
+          ? `,\\; \\textcolor{#0D9488}{\\theta_{\\text{eq}} = ${fmt((Math.acos(G / (R * hoopOmega * hoopOmega)) * 180) / Math.PI, 1)}^\\circ}`
+          : '';
       return `\\omega = \\textcolor{#4F6D9A}{${fmt(hoopOmega, 2)}} ${
         hoopOmega > wc ? '>' : '<'
-      } \\omega_c=${fmt(wc, 2)}, \\quad \\textcolor{#D99B26}{h = ${fmt(hVal, 2)}\\,\\text{J}\\;(\\text{守恒})}, \\quad \\textcolor{${
+      } \\omega_c=${fmt(wc, 2)}${eqSuffix}, \\quad \\textcolor{#D99B26}{h = ${fmt(hVal, 2)}\\,\\text{J}\\;(\\text{守恒})}, \\quad \\textcolor{${
         isStatic ? '#0D9488' : '#E11D48'
       }}{E = T+V = ${fmt(EVal, 2)}\\,\\text{J}\\;(${isStatic ? '\\text{定常: }E=h' : '\\text{波动}'})}`;
     }
@@ -284,14 +331,63 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
       return `p_\\phi = ml^2\\sin^2\\theta\\,\\dot{\\phi} = \\textcolor{#D99B26}{${fmt(sphPphi, 2)}}, \\quad V_{\\text{eff}}(\\theta) = \\frac{p_\\phi^2}{2ml^2\\sin^2\\theta} - mgl\\cos\\theta, \\quad \\theta = \\textcolor{#4F6D9A}{${fmt((th * 180) / Math.PI, 1)}^\\circ}`;
     }
     const diff = Math.hypot(dpRef.current.y1[0] - dpRef.current.y2[0], dpRef.current.y1[2] - dpRef.current.y2[2]);
-    const lastE = dpRef.current.energyHist[dpRef.current.energyHist.length - 1];
-    return `E = T + V = \\textcolor{#D99B26}{${fmt(lastE?.E ?? 0, 2)}\\,\\text{J}}, \\quad ${
+    const liveE = calcDpEnergy(dpRef.current.y1).E;
+    return `E = T + V = \\textcolor{#D99B26}{${fmt(liveE, 2)}\\,\\text{J}}, \\quad ${
       twinMode
         ? `\\|\\Delta\\boldsymbol{\\theta}(t)\\| = \\textcolor{#E11D48}{${fmt(diff, 3)}\\,\\text{rad}} \\;(\\text{初值仅差 } 0.001)`
         : `(\\theta_1,\\theta_2) = (\\textcolor{#4F6D9A}{${fmt(dpRef.current.y1[0], 2)}},\\;\\textcolor{#0D9488}{${fmt(dpRef.current.y1[2], 2)}})`
     }`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, massRatio, wedgeAlphaDeg, initVx, hoopOmega, hoopTheta0, sphPphi, sphTh0, dpTh1, dpTh2, twinMode, wedgeRef.current.t, hoopRef.current.t, sphRef.current.t, dpRef.current.t]);
+
+  const secondaryControls =
+    tab === 'hoop' ? (
+      <>
+        <ToggleChip
+          active={hoopRightMode === 'veff'}
+          label="有效势能分岔"
+          accent="amber"
+          onClick={() => setHoopRightMode('veff')}
+        />
+        <ToggleChip
+          active={hoopRightMode === 'energy'}
+          label="广义能量 h vs 机械能 E"
+          accent="red"
+          onClick={() => setHoopRightMode('energy')}
+        />
+        <ToggleChip
+          active={showForces3D}
+          label="受力矢量 (mg, N)"
+          accent="blue"
+          onClick={() => setShowForces3D((v) => !v)}
+        />
+      </>
+    ) : tab === 'spherical' ? (
+      <ToggleChip
+        active={showForces3D}
+        label="受力矢量 (mg, T)"
+        accent="blue"
+        onClick={() => setShowForces3D((v) => !v)}
+      />
+    ) : tab === 'doublePendulum' ? (
+      <>
+        <ToggleChip
+          active={twinMode}
+          label="双生轨迹对比 (Δ=0.001)"
+          accent="red"
+          onClick={() => {
+            setTwinMode((v) => !v);
+            resetDp(dpTh1, dpTh2);
+          }}
+        />
+        <ToggleChip
+          active={dpRightMode === 'energy'}
+          label={dpRightMode === 'config' ? '切至能量曲线' : '切至位形空间'}
+          accent="amber"
+          onClick={() => setDpRightMode((m) => (m === 'config' ? 'energy' : 'config'))}
+        />
+      </>
+    ) : undefined;
 
   return (
     <InteractiveCard
@@ -393,24 +489,6 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                 resetHoop(v);
               }}
             />
-            <ToggleChip
-              active={hoopRightMode === 'veff'}
-              label="有效势能分岔"
-              accent="amber"
-              onClick={() => setHoopRightMode('veff')}
-            />
-            <ToggleChip
-              active={hoopRightMode === 'energy'}
-              label="广义能量 h vs 机械能 E"
-              accent="red"
-              onClick={() => setHoopRightMode('energy')}
-            />
-            <ToggleChip
-              active={showForces3D}
-              label="受力矢量 (mg, N)"
-              accent="blue"
-              onClick={() => setShowForces3D((v) => !v)}
-            />
             <PlayControls
               playing={hPlaying}
               onTogglePlay={() => setHPlaying((p) => !p)}
@@ -450,12 +528,6 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                 resetSph(v);
               }}
             />
-            <ToggleChip
-              active={showForces3D}
-              label="受力矢量 (mg, T)"
-              accent="blue"
-              onClick={() => setShowForces3D((v) => !v)}
-            />
             <PlayControls
               playing={sPlaying}
               onTogglePlay={() => setSPlaying((p) => !p)}
@@ -494,21 +566,6 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                 resetDp(dpTh1, v);
               }}
             />
-            <ToggleChip
-              active={twinMode}
-              label="双生轨迹对比 (Δ=0.001)"
-              accent="red"
-              onClick={() => {
-                setTwinMode((v) => !v);
-                resetDp(dpTh1, dpTh2);
-              }}
-            />
-            <ToggleChip
-              active={dpRightMode === 'energy'}
-              label={dpRightMode === 'config' ? '切至能量曲线' : '切至位形空间'}
-              accent="amber"
-              onClick={() => setDpRightMode((m) => (m === 'config' ? 'energy' : 'config'))}
-            />
             <PlayControls
               playing={dPlaying}
               onTogglePlay={() => setDPlaying((p) => !p)}
@@ -519,6 +576,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
           </>
         )
       }
+      secondaryControls={secondaryControls}
       formulaLatex={formulaLatex}
     >
       {/* TAB 1: 可动光滑斜面 */}
@@ -605,7 +663,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               const hist = wedgeRef.current.hist;
               const maxT = Math.max(1.2, hist[hist.length - 1]?.t ?? 1.2);
               const vals = hist.flatMap((d) => [d.pWedge, d.pBlock, d.pTotal]);
-              const vMax = Math.max(3.5, ...vals.map((v) => Math.abs(v))) * 1.18;
+              const vMax = Math.max(3.5, ...vals.map((v) => Math.abs(v))) * 1.42;
 
               const tf = drawAcademicAxes(
                 ctx,
@@ -642,9 +700,9 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               ctx.fillStyle = PHYS_COLORS.amber;
               ctx.fillText('— 总广义动量 p_X（严格守恒直线）', tf.plotLeft + 8, tf.plotTop + 16);
               ctx.fillStyle = PHYS_COLORS.blue;
-              ctx.fillText('-- 斜面动量 M Ẋ', tf.plotLeft + 8, tf.plotTop + 32);
+              ctx.fillText('-- 斜面动量 M·dX/dt', tf.plotLeft + 8, tf.plotTop + 32);
               ctx.fillStyle = PHYS_COLORS.teal;
-              ctx.fillText('-- 滑块水平动量 m(Ẋ+ṡ cosα)', tf.plotLeft + 8, tf.plotTop + 48);
+              ctx.fillText('-- 滑块水平动量 m(dX/dt + ds/dt·cosα)', tf.plotLeft + 8, tf.plotTop + 48);
               ctx.restore();
             }}
           />
@@ -663,7 +721,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               { color: '#E11D48', label: '红箭 mg 重力' },
               { color: '#2563EB', label: '蓝箭 N 圆环支持力' },
               { color: '#D99B26', label: '黄弧 ω 旋转与轨迹' },
-              { color: '#0D9488', label: '绿环 稳定平衡角 θ₀' },
+              { color: '#0D9488', label: '绿环 稳定平衡角 θ_eq' },
             ]}
             setup={({ scene }) => {
               addAcademicAxes3D(scene, 1.9, ['x', 'z', 'y'], { invertZ: true });
@@ -853,7 +911,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                   spinArrow.visible = omega > 0.05;
                   omegaLabel.visible = omega > 0.05;
 
-                  // 更新半径参考线、垂线与 θ 夹角弧
+                  // 更新半径参考线、垂线与 θ 夹角弧（将 th 包裹到 [-π, π]，绝不形成多圈星形折线）
                   const radArr = radialLineGeo.attributes.position.array as Float32Array;
                   radArr[3] = bx;
                   radArr[4] = by;
@@ -866,20 +924,27 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                   dArr[4] = floorY + 0.008;
                   dropGeo.attributes.position.needsUpdate = true;
 
+                  let thWrapped = ((th + Math.PI) % (2 * Math.PI)) - Math.PI;
+                  if (thWrapped < -Math.PI) thWrapped += 2 * Math.PI;
+
                   const arcR = 0.42;
-                  const showArc = Math.abs(th) > 0.14;
+                  const showArc = Math.abs(thWrapped) > 0.14;
                   thetaArc.visible = showArc;
                   thetaLabel.visible = showArc;
                   if (showArc) {
                     const tArr = thetaArcGeo.attributes.position.array as Float32Array;
                     for (let i = 0; i <= arcMaxSegs; i++) {
-                      const a = (th * i) / arcMaxSegs;
+                      const a = (thWrapped * i) / arcMaxSegs;
                       tArr[i * 3] = arcR * Math.sin(a);
                       tArr[i * 3 + 1] = -arcR * Math.cos(a);
                       tArr[i * 3 + 2] = 0;
                     }
                     thetaArcGeo.attributes.position.needsUpdate = true;
-                    thetaLabel.position.set((arcR + 0.17) * Math.sin(th * 0.5), -(arcR + 0.17) * Math.cos(th * 0.5), 0);
+                    thetaLabel.position.set(
+                      (arcR + 0.17) * Math.sin(thWrapped * 0.5),
+                      -(arcR + 0.17) * Math.cos(thWrapped * 0.5),
+                      0
+                    );
                   }
 
                   // 更新精确 3D 受力矢量：重力 mg 与圆环约束支持力 N（含垂直圆环平面的切向推力 N_φ）
@@ -945,7 +1010,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                   }
 
                   frameCnt++;
-                  if (frameCnt % 2 === 0) setHTick((n) => (n + 1) % 10000);
+                  if (playing && frameCnt % 2 === 0) setHTick((n) => (n + 1) % 10000);
                 },
               };
             }}
@@ -958,7 +1023,11 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               deps={[hoopOmega, hoopTheta0, hoopRef.current.t]}
               draw={(ctx, w, h) => {
                 const veff = (th: number) => -G * Math.cos(th) - 0.5 * hoopOmega * hoopOmega * Math.sin(th) ** 2;
-                const yMin = Math.min(-12, veff(Math.PI / 2) - 2);
+                const vMinExact =
+                  hoopOmega * hoopOmega > G
+                    ? -0.5 * hoopOmega * hoopOmega - (G * G) / (2 * hoopOmega * hoopOmega)
+                    : -G;
+                const yMin = Math.min(-12, vMinExact - 2.5);
                 const yMax = 12;
 
                 const tf = drawAcademicAxes(
@@ -1236,7 +1305,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                   const { pPhi, playing, speed, showForces } = sphParamsRef.current;
                   const dt = rawDt * speed;
                   const s = sphRef.current;
-                  if (playing) {
+                  if (playing && dt > 0) {
                     const ode = (_t: number, y: readonly number[]) => {
                       const [th, dth] = y;
                       const thSafe = Math.max(1e-4, Math.min(Math.PI - 1e-4, th));
@@ -1247,15 +1316,23 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                       const dphi = pPhi / (R * R * sinT * sinT);
                       return [dth, ddth, dphi];
                     };
-                    const curSin = Math.sin(Math.max(1e-4, Math.min(Math.PI - 1e-4, s.y[0])));
-                    const steps = curSin < 0.18 ? 32 : 10;
-                    const res = rk4Substep(ode, s.t, s.y, dt, steps);
-                    s.t = res.t;
-                    s.y = [
-                      Math.max(1e-3, Math.min(Math.PI - 1e-3, res.y[0])),
-                      res.y[1],
-                      res.y[2],
-                    ];
+                    // 极点自适应细步长 RK4，确保 1/sin³θ 离心势垒处能量严格守恒
+                    let rem = dt;
+                    let iter = 0;
+                    while (rem > 1e-12 && iter < 400) {
+                      const sinCur = Math.sin(Math.max(1e-4, Math.min(Math.PI - 1e-4, s.y[0])));
+                      const stepLimit = sinCur < 0.28 ? 0.0006 : 0.0025;
+                      const h = Math.min(rem, stepLimit);
+                      const nextY = rk4Step(ode, s.t, s.y, h);
+                      s.t += h;
+                      s.y = [
+                        Math.max(1e-4, Math.min(Math.PI - 1e-4, nextY[0])),
+                        nextY[1],
+                        nextY[2],
+                      ];
+                      rem -= h;
+                      iter++;
+                    }
                   }
 
                   const [th, dth, phi] = s.y;
@@ -1285,27 +1362,14 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                   dArr[5] = z;
                   dropGeo.attributes.position.needsUpdate = true;
 
-                  // 实时更新总能 E 对应的转折极角纬圆
-                  const safeSin = Math.max(1e-3, sinTh);
-                  const curE =
-                    0.5 * R * R * dth * dth +
-                    (pPhi * pPhi) / (2 * R * R * safeSin * safeSin) -
-                    G * R * cosTh;
-                  let thLo = th;
-                  let thHi = th;
-                  for (let k = 1; k <= 120; k++) {
-                    const tk = (k / 121) * Math.PI;
-                    const sk = Math.max(1e-3, Math.sin(tk));
-                    const vk = (pPhi * pPhi) / (2 * R * R * sk * sk) - G * R * Math.cos(tk);
-                    if (vk <= curE + 0.05) {
-                      thLo = Math.min(thLo, tk);
-                      thHi = Math.max(thHi, tk);
-                    }
-                  }
-                  minRing.scale.set(R * Math.sin(thLo), 1, R * Math.sin(thLo));
-                  minRing.position.y = -R * Math.cos(thLo);
-                  maxRing.scale.set(R * Math.sin(thHi), 1, R * Math.sin(thHi));
-                  maxRing.position.y = -R * Math.cos(thHi);
+                  // 精确二分更新总能 E 对应的转折极角纬圆
+                  const safeSin = Math.max(1e-4, sinTh);
+                  const curE = 0.5 * R * R * dth * dth + evalSphVeff(th, pPhi, R);
+                  const { thMin, thMax } = computeSphericalTurningPoints(pPhi, curE, R);
+                  minRing.scale.set(R * Math.sin(thMin), 1, R * Math.sin(thMin));
+                  minRing.position.y = -R * Math.cos(thMin);
+                  maxRing.scale.set(R * Math.sin(thMax), 1, R * Math.sin(thMax));
+                  maxRing.position.y = -R * Math.cos(thMax);
 
                   // 更新受力矢量：重力 mg（红）+ 精确径向张力 T（蓝，沿摆杆指向原点；若 T<0 则沿外推）
                   if (showForces) {
@@ -1345,7 +1409,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                   tGeo.attributes.position.needsUpdate = true;
 
                   fCnt++;
-                  if (fCnt % 2 === 0) setSTick((n) => (n + 1) % 10000);
+                  if (playing && fCnt % 2 === 0) setSTick((n) => (n + 1) % 10000);
                 },
               };
             }}
@@ -1357,10 +1421,8 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
             deps={[sphPphi, sphTh0, sphRef.current.t]}
             draw={(ctx, w, h) => {
               const l = 1.4;
-              const veff = (th: number) => {
-                const s = Math.max(1e-4, Math.sin(Math.max(1e-4, Math.min(Math.PI - 1e-4, th))));
-                return (sphPphi * sphPphi) / (2 * l * l * s * s) - G * l * Math.cos(th);
-              };
+              const veff = (th: number) => evalSphVeff(th, sphPphi, l);
+              const { thMin, thMax } = computeSphericalTurningPoints(sphPphi, sphEnergy, l);
 
               const tf = drawAcademicAxes(
                 ctx,
@@ -1376,16 +1438,40 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
                 }
               );
 
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(tf.plotLeft, tf.plotTop, tf.plotRight - tf.plotLeft, tf.plotBottom - tf.plotTop);
+              ctx.clip();
+
+              const eClamped = Math.max(-15, Math.min(23, sphEnergy));
+
+              // 可及势阱阴影区间 [θ_min, θ_max]
+              if (thMax - thMin > 0.02) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(tf.toX(thMin), tf.toY(eClamped));
+                const nSeg = 48;
+                for (let i = 0; i <= nSeg; i++) {
+                  const tk = thMin + ((thMax - thMin) * i) / nSeg;
+                  ctx.lineTo(tf.toX(tk), tf.toY(veff(tk)));
+                }
+                ctx.lineTo(tf.toX(thMax), tf.toY(eClamped));
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(13, 148, 136, 0.12)';
+                ctx.fill();
+                ctx.restore();
+              }
+
               // 绘制 V_eff(θ)
               ctx.save();
               ctx.strokeStyle = PHYS_COLORS.blue;
               ctx.lineWidth = 2.2;
               ctx.beginPath();
               let started = false;
-              for (let i = 4; i <= 176; i++) {
+              for (let i = 2; i <= 178; i++) {
                 const th = (Math.PI * i) / 180;
                 const val = veff(th);
-                if (val > 25) {
+                if (val > 26) {
                   started = false;
                   continue;
                 }
@@ -1400,8 +1486,7 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               }
               ctx.stroke();
 
-              // 总能水平线 E 及可及区域阴影
-              const eClamped = Math.max(-15, Math.min(23, sphEnergy));
+              // 总能水平线 E
               ctx.strokeStyle = PHYS_COLORS.amber;
               ctx.setLineDash([4, 3]);
               ctx.lineWidth = 1.7;
@@ -1411,9 +1496,28 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               ctx.stroke();
               ctx.setLineDash([]);
 
-              // 标出实时位置点（安全限制绘制范围）
-              const curTh = Math.max(0.02, Math.min(Math.PI - 0.02, sphRef.current.y[0]));
-              const curV = Math.max(-15.5, Math.min(23.5, veff(curTh)));
+              // 精确转折点 θ_min, θ_max 竖直虚线与交点标记
+              ctx.strokeStyle = PHYS_COLORS.teal;
+              ctx.setLineDash([3, 3]);
+              ctx.lineWidth = 1.2;
+              for (const tPt of [thMin, thMax]) {
+                const tx = tf.toX(tPt);
+                ctx.beginPath();
+                ctx.moveTo(tx, tf.toY(eClamped));
+                ctx.lineTo(tx, tf.plotBottom);
+                ctx.stroke();
+              }
+              ctx.setLineDash([]);
+              ctx.fillStyle = PHYS_COLORS.teal;
+              for (const tPt of [thMin, thMax]) {
+                ctx.beginPath();
+                ctx.arc(tf.toX(tPt), tf.toY(eClamped), 4, 0, Math.PI * 2);
+                ctx.fill();
+              }
+
+              // 标出实时位置点
+              const curTh = Math.max(0.01, Math.min(Math.PI - 0.01, sphRef.current.y[0]));
+              const curV = veff(curTh);
               ctx.fillStyle = PHYS_COLORS.amber;
               ctx.beginPath();
               ctx.arc(tf.toX(curTh), tf.toY(curV), 5.8, 0, Math.PI * 2);
@@ -1425,7 +1529,9 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
               ctx.fillStyle = PHYS_COLORS.amber;
               ctx.font = `700 11px ${YOUYUAN_FONT_FAMILY}`;
               ctx.textAlign = 'right';
-              ctx.fillText(`E = ${fmt(sphEnergy, 2)} J`, tf.plotRight - 6, tf.toY(eClamped) - 7);
+              ctx.fillText(`E = ${fmt(sphEnergy, 2)} J`, tf.plotRight - 6, Math.max(tf.plotTop + 14, tf.toY(eClamped) - 7));
+              ctx.restore();
+
               ctx.restore();
             }}
           />
@@ -1444,13 +1550,12 @@ export const LagrangeDynamicsLab: React.FC<{ activePreset: SimulationPresetProp 
             }
             deps={[dpRef.current.t, twinMode, dpTh1, dpTh2]}
             draw={(ctx, w, h) => {
-              const tf = drawAcademicAxes(
-                ctx,
+              const isoBounds = computeIsotropicBounds(
+                { xMin: -2.25, xMax: 2.25, yMin: -2.25, yMax: 2.0 },
                 w,
-                h,
-                { xMin: -2.35, xMax: 2.35, yMin: -2.25, yMax: 2.0 },
-                { xLabel: 'x', yLabel: 'y' }
+                h
               );
+              const tf = drawAcademicAxes(ctx, w, h, isoBounds, { xLabel: 'x', yLabel: 'y' });
               const ox = tf.toX(0);
               const oy = tf.toY(0);
               const s = dpRef.current;
